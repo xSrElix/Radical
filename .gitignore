@@ -1,35 +1,14 @@
-# Pastas de compilacao especificas desta source (L2jMega / L2JRadical)
+# Pastas de compilacao e temporarios
 L2jMega-JAR/
-L2jMega-Server/
 bin/
 build/
 dist/
 
-# Arquivos compilados e pacotes
-*.class
-*.jar
-!lib/*.jar
-*.war
-*.ear
-*.zip
-*.tar.gz
-
-# Logs, backups e dados temporarios do servidor
-log/
-logs/
-*.log
-*.bak
-
-# Configuracoes de IDEs e editores (opcional: remova se quiser salvar o projeto do Eclipse)
-.settings/
-.classpath
-.project
-.idea/
-*.iml
-.vscode/
-.antigravity/
-
-# Arquivos do Sistema Operacional
-Thumbs.db
-Desktop.ini
-.DS_Store
+# Ignora apenas logs, geodata e jars compilados dentro do Datapack (mantendo configs, xml, html, scripts e .bat)
+L2jMega-Server/log/
+L2jMega-Server/game/log/
+L2jMega-Server/login/log/
+L2jMega-Server/game/data/geodata/
+L2jMega-Server/game/data/pathnode/
+L2jMega-Server/game/libs/l2jmega.jar
+L2jMega-Server/login/libs/l2jmega.jar
