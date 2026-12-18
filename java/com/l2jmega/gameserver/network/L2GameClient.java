@@ -985,7 +985,6 @@ public final class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> i
 			player.sendMessage("Offline Farm ativado com sucesso!");
 			player.sendPacket(new ExShowScreenMessage("OFFLINE FARM ATIVADO!", 10000, ExShowScreenMessage.SMPOS.TOP_CENTER, true));
 			
-			player.getAppearance().setNameColor(0xFFFFFF);
 			player.setAutoFarm(true);
 			
 			player.setClient(null);

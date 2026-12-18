@@ -10567,18 +10567,21 @@ public class Player extends Playable
 	@Override
 	public void deleteMe()
 	{
-	    
-		               
-		               _bot.stop();
-		              
+		if (_bot != null)
+		{
+			_bot.stop();
+			_bot = null;
+		}
+		
 		cleanup();
 		store();
 		if (getAutofarmRoutine() != null)
 		{
-		    getAutofarmRoutine().stop();
-		    setAutofarmRoutine(null);
-		    setAutoFarm(false);
+			getAutofarmRoutine().stop();
+			setAutofarmRoutine(null);
 		}
+		setAutoFarm(false);
+		_ignoredMonster.clear();
 		super.deleteMe();
 	}
 	
@@ -14696,6 +14699,8 @@ public class Player extends Playable
 
    public void setAutofarmRoutine(AutofarmPlayerRoutine routine)
    {
+       if (_autofarmRoutine != null && _autofarmRoutine != routine)
+           _autofarmRoutine.stop();
        _autofarmRoutine = routine;
    }
 
@@ -14704,17 +14709,8 @@ public class Player extends Playable
        // CONDIÇÃO CORRETA E SIMPLES: só ativa se estiver em modo offline E tiver o flag ativado
        if (isInOfflineMode() && isAutoFarm() && !isOnline())
        {
-           if (_autofarmRoutine == null)
-           {
-               _autofarmRoutine = new AutofarmPlayerRoutine(this);
-               _autofarmRoutine.start();
-               _log.info("Autofarm RECRIADO e iniciado após restart/server load: " + getName());
-           }
-           else
-           {
-               _autofarmRoutine.start();
-           }
-
+           _autofarmRoutine = getBot();
+           _autofarmRoutine.start();
            getAI().setIntention(CtrlIntention.ACTIVE);
        }
    }
@@ -14835,7 +14831,8 @@ public class Player extends Playable
 
    public void ignoredMonster(Integer npcId)
    {
-       _ignoredMonster.add(npcId);
+       if (npcId != null && npcId > 0 && !_ignoredMonster.contains(npcId))
+           _ignoredMonster.add(npcId);
    }
 
    public void activeMonster(Integer npcId)
@@ -14971,6 +14968,17 @@ public class Player extends Playable
 // ====================== OFFLINE FARM ======================
 	private boolean _isOffline = false;
 	private boolean _isInOfflineMode = false;
+	private volatile boolean _offlineFarmPending = false;
+
+	public boolean isOfflineFarmPending()
+	{
+	    return _offlineFarmPending;
+	}
+
+	public void setOfflineFarmPending(boolean value)
+	{
+	    _offlineFarmPending = value;
+	}
 
 	public void setOffline(boolean value)
 	{
@@ -15085,6 +15093,7 @@ public class Player extends Playable
 	        _originalTitle = getTitle() != null ? getTitle() : "";
 	        _originalNameColor = getAppearance().getNameColor();
 	        _originalTitleColor = getAppearance().getTitleColor();
+	        saveOriginalAppearanceToDB();
 	    }
 
 	    // Aplica a aparência custom

@@ -4,6 +4,7 @@ import com.l2jmega.gameserver.handler.IVoicedCommandHandler;
 import com.l2jmega.gameserver.model.WorldObject;
 import com.l2jmega.gameserver.model.actor.instance.Monster;
 import com.l2jmega.gameserver.model.actor.instance.Player;
+import com.l2jmega.gameserver.model.olympiad.OlympiadManager;
 import com.l2jmega.gameserver.network.SystemMessageId;
 import com.l2jmega.gameserver.network.serverpackets.ExShowScreenMessage;
 import com.l2jmega.gameserver.network.serverpackets.ExShowScreenMessage.SMPOS;
@@ -45,13 +46,15 @@ public class VoicedAutoFarm implements IVoicedCommandHandler
        final AutofarmPlayerRoutine bot = activeChar.getBot();
        
        if (command.startsWith("autofarm"))
+       {
            showAutoFarm(activeChar);
-       
-       if (command.startsWith("radiusAutoFarm"))
+           return true;
+       }
+       else if (command.startsWith("radiusAutoFarm"))
        {
            StringTokenizer st = new StringTokenizer(command, " ");
            st.nextToken();
-           try
+           if (st.hasMoreTokens())
            {
                String param = st.nextToken();
 
@@ -67,17 +70,13 @@ public class VoicedAutoFarm implements IVoicedCommandHandler
                }
                activeChar.saveAutoFarmSettings();
            }
-           catch (Exception e)
-           {
-               e.printStackTrace();
-           }
+           return true;
        }
-       
-       if (command.startsWith("pageAutoFarm"))
+       else if (command.startsWith("pageAutoFarm"))
        {
            StringTokenizer st = new StringTokenizer(command, " ");
            st.nextToken();
-           try
+           if (st.hasMoreTokens())
            {
                String param = st.nextToken();
 
@@ -93,17 +92,13 @@ public class VoicedAutoFarm implements IVoicedCommandHandler
                }
                activeChar.saveAutoFarmSettings();
            }
-           catch (Exception e)
-           {
-               e.printStackTrace();
-           }
+           return true;
        }
-       
-       if (command.startsWith("healAutoFarm"))
+       else if (command.startsWith("healAutoFarm"))
        {
            StringTokenizer st = new StringTokenizer(command, " ");
            st.nextToken();
-           try
+           if (st.hasMoreTokens())
            {
                String param = st.nextToken();
 
@@ -119,17 +114,13 @@ public class VoicedAutoFarm implements IVoicedCommandHandler
                }
                activeChar.saveAutoFarmSettings();
            }
-           catch (Exception e)
-           {
-               e.printStackTrace();
-           }
+           return true;
        }
-       
-       if (command.startsWith("hpAutoFarm"))
+       else if (command.startsWith("hpAutoFarm"))
        {
            StringTokenizer st = new StringTokenizer(command, " ");
            st.nextToken();
-           try
+           if (st.hasMoreTokens())
            {
                String param = st.nextToken();
 
@@ -145,17 +136,13 @@ public class VoicedAutoFarm implements IVoicedCommandHandler
                }
                activeChar.saveAutoFarmSettings();
            }
-           catch (Exception e)
-           {
-               e.printStackTrace();
-           }
+           return true;
        }
-       
-       if (command.startsWith("mpAutoFarm"))
+       else if (command.startsWith("mpAutoFarm"))
        {
            StringTokenizer st = new StringTokenizer(command, " ");
            st.nextToken();
-           try
+           if (st.hasMoreTokens())
            {
                String param = st.nextToken();
 
@@ -171,13 +158,9 @@ public class VoicedAutoFarm implements IVoicedCommandHandler
                }
                activeChar.saveAutoFarmSettings();
            }
-           catch (Exception e)
-           {
-               e.printStackTrace();
-           }
+           return true;
        }
-       
-       if (command.startsWith("enableAutoFarm"))
+       else if (command.startsWith("enableAutoFarm"))
        {
            if (activeChar.isAutoFarm())
            {
@@ -186,55 +169,73 @@ public class VoicedAutoFarm implements IVoicedCommandHandler
            }
            else
            {
+               if (activeChar.isDead()
+                   || activeChar.isAlikeDead()
+                   || activeChar.isInStoreMode()
+                   || activeChar.isCrafting()
+                   || activeChar.isProcessingTransaction()
+                   || activeChar.isInOlympiadMode()
+                   || OlympiadManager.getInstance().isRegistered(activeChar)
+                   || activeChar.isInJail())
+               {
+                   activeChar.sendMessage("You cannot activate AutoFarm in your current state.");
+                   return true;
+               }
                bot.start();
                activeChar.setAutoFarm(true);
            }
 
            showAutoFarm(activeChar);
+           return true;
        }
-       
-       if (command.startsWith("enableBuffProtect"))
+       else if (command.startsWith("enableBuffProtect"))
        {
            activeChar.setNoBuffProtection(!activeChar.isNoBuffProtected());
            showAutoFarm(activeChar);
            activeChar.saveAutoFarmSettings();
+           return true;
        }
-       
-       if (command.startsWith("enableAntiKs"))
+       else if (command.startsWith("enableAntiKs"))
        {
            activeChar.setAntiKsProtection(!activeChar.isAntiKsProtected());
            
-           if(activeChar.isAntiKsProtected()) {
+           if (activeChar.isAntiKsProtected())
+           {
                activeChar.sendPacket(new SystemMessage(SystemMessageId.ACTIVATE_RESPECT_HUNT));
-               activeChar.sendPacket(new ExShowScreenMessage("Respct Hunt On" , 3*1000, SMPOS.TOP_CENTER, false));
-           }else {
+               activeChar.sendPacket(new ExShowScreenMessage("Respct Hunt On", 3 * 1000, SMPOS.TOP_CENTER, false));
+           }
+           else
+           {
                activeChar.sendPacket(new SystemMessage(SystemMessageId.DESACTIVATE_RESPECT_HUNT));
-               activeChar.sendPacket(new ExShowScreenMessage("Respct Hunt Off" , 3*1000, SMPOS.TOP_CENTER, false));
+               activeChar.sendPacket(new ExShowScreenMessage("Respct Hunt Off", 3 * 1000, SMPOS.TOP_CENTER, false));
            }
            
            activeChar.saveAutoFarmSettings();
            showAutoFarm(activeChar);
+           return true;
        }
-       
-       if (command.startsWith("enableSummonAttack"))
+       else if (command.startsWith("enableSummonAttack"))
        {
            activeChar.setSummonAttack(!activeChar.isSummonAttack());
-           if(activeChar.isSummonAttack()) {
+           if (activeChar.isSummonAttack())
+           {
                activeChar.sendPacket(new SystemMessage(SystemMessageId.ACTIVATE_SUMMON_ACTACK));
-               activeChar.sendPacket(new ExShowScreenMessage("Auto Farm Summon Attack On" , 3*1000, SMPOS.TOP_CENTER, false));
-           }else {
+               activeChar.sendPacket(new ExShowScreenMessage("Auto Farm Summon Attack On", 3 * 1000, SMPOS.TOP_CENTER, false));
+           }
+           else
+           {
                activeChar.sendPacket(new SystemMessage(SystemMessageId.DESACTIVATE_SUMMON_ACTACK));
-               activeChar.sendPacket(new ExShowScreenMessage("Auto Farm Summon Attack Off" , 3*1000, SMPOS.TOP_CENTER, false));
+               activeChar.sendPacket(new ExShowScreenMessage("Auto Farm Summon Attack Off", 3 * 1000, SMPOS.TOP_CENTER, false));
            }
            activeChar.saveAutoFarmSettings();
            showAutoFarm(activeChar);
+           return true;
        }
-       
-       if (command.startsWith("summonSkillAutoFarm"))
+       else if (command.startsWith("summonSkillAutoFarm"))
        {
            StringTokenizer st = new StringTokenizer(command, " ");
            st.nextToken();
-           try
+           if (st.hasMoreTokens())
            {
                String param = st.nextToken();
 
@@ -250,44 +251,37 @@ public class VoicedAutoFarm implements IVoicedCommandHandler
                }
                activeChar.saveAutoFarmSettings();
            }
-           catch (Exception e)
-           {
-               e.printStackTrace();
-           }
+           return true;
        }
-       
-       if (command.startsWith("ignoreMonster"))
+       else if (command.startsWith("ignoreMonster"))
        {
-           int monsterId = 0;
            WorldObject target = activeChar.getTarget();
-           if (target instanceof Monster)
-               monsterId = ((Monster) target).getNpcId();
-           
-           if (target == null)
+           if (!(target instanceof Monster))
            {
-               activeChar.sendMessage("You dont have a target");
-               return false;
+               activeChar.sendMessage("Select a valid monster target.");
+               return true;
            }
            
-           activeChar.sendMessage(target.getName() + " has been added to the ignore list.");
+           int monsterId = ((Monster) target).getNpcId();
            activeChar.ignoredMonster(monsterId);
+           activeChar.saveAutoFarmSettings();
+           activeChar.sendMessage(target.getName() + " has been added to the ignore list.");
+           return true;
        }
-       
-       if (command.startsWith("activeMonster"))
+       else if (command.startsWith("activeMonster"))
        {
-           int monsterId = 0;
            WorldObject target = activeChar.getTarget();
-           if (target instanceof Monster)
-               monsterId = ((Monster) target).getNpcId();
-           
-           if (target == null)
+           if (!(target instanceof Monster))
            {
-               activeChar.sendMessage("You dont have a target");
-               return false;
+               activeChar.sendMessage("Select a valid monster target.");
+               return true;
            }
            
-           activeChar.sendMessage(target.getName() + " has been removed from the ignore list.");
+           int monsterId = ((Monster) target).getNpcId();
            activeChar.activeMonster(monsterId);
+           activeChar.saveAutoFarmSettings();
+           activeChar.sendMessage(target.getName() + " has been removed from the ignore list.");
+           return true;
        }
        
         return false;

@@ -3,20 +3,15 @@ package com.l2jmega.gameserver.model;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.logging.Logger;
 
 import com.l2jmega.Config;
-import com.l2jmega.commons.concurrent.ThreadPool;
 import com.l2jmega.L2DatabaseFactory;
-import com.l2jmega.gameserver.model.actor.ai.CtrlIntention;
 import com.l2jmega.gameserver.model.actor.instance.Player;
-import com.l2jmega.gameserver.model.World;
-import com.l2jmega.gameserver.LoginServerThread;
+import com.l2jmega.gameserver.model.zone.ZoneId;
 import com.l2jmega.gameserver.data.PlayerNameTable;
 import com.l2jmega.gameserver.instancemanager.VipManager;
-import com.l2jmega.gameserver.taskmanager.AutoGoldBar;  // NOVA IMPORTAÇÃO: Para acessar o AutoGoldBar
+import com.l2jmega.gameserver.taskmanager.AutoGoldBar;
 
 public class OfflineFarmManager
 {
@@ -58,13 +53,24 @@ public class OfflineFarmManager
                     int objId = PlayerNameTable.getInstance().getPlayerObjectId(charName);
                     if (objId <= 0 || !VipManager.getInstance().hasVipPrivileges(objId))
                     {
-                        _log.info("FREE Offline Farm ignorado no restart: " + charName);
+                        clearOfflineStatus(account);
+                        _log.info("FREE Offline Farm ignorado e limpo no restart: " + charName);
                         continue;
                     }
 
                     Player player = Player.restore(objId);
                     if (player == null)
+                    {
+                        clearOfflineStatus(account);
                         continue;
+                    }
+
+                    if (player.isDead() || player.isAlikeDead() || player.isInJail() || player.isInsideZone(ZoneId.PEACE) || player.isInsideZone(ZoneId.SIEGE))
+                    {
+                        clearOfflineStatus(account);
+                        player.deleteMe();
+                        continue;
+                    }
 
                     player.setOfflineIp(ip);  // salva o IP corretamente
 
@@ -73,7 +79,7 @@ public class OfflineFarmManager
                     player.setOffline(true);
                     player.setIsInOfflineMode(true);
                     player.setOnlineStatus(false, false);
-                    player.setIsInvul(true);
+                    player.setIsInvul(true); // Mantém invul durante Offline Farm
 
                     World.getInstance().addPlayer(player);
                     player.spawnMe(player.getX(), player.getY(), player.getZ());
@@ -84,11 +90,8 @@ public class OfflineFarmManager
                     player.setAutoFarm(true);
                     player.startAutofarmIfOffline();
 
-                 // === RESTAURA AUTO POTION AUTOMATICAMENTE (SÓ PARA VIPs) ===
-                    if (VipManager.getInstance().hasVipPrivileges(player.getObjectId()))
-                    {
-                        player.restoreAutoPotionIfEnabled();
-                    }
+                    // === RESTAURA AUTO POTION AUTOMATICAMENTE (SÓ PARA VIPs) ===
+                    player.restoreAutoPotionIfEnabled();
                     
                     // NOVA LINHA: Ativa o AutoGoldBar para esse player VIP offline
                     AutoGoldBar.getInstance().add(player);
@@ -125,72 +128,46 @@ public class OfflineFarmManager
         if (account == null || account.isEmpty())
             return;
 
-        account = account.toLowerCase();
+        final String offlineCharName = getOfflineCharFromAccount(account);
+        if (offlineCharName == null || offlineCharName.isEmpty())
+            return;
 
-        _log.info("=================================================================");
-        _log.info("kickOfflineForAccount chamado para conta: " + account);
-        _log.info("=================================================================");
-
-        boolean found = false;
-
-        for (Player player : World.getInstance().getPlayers())
+        final Player player = World.getInstance().getPlayer(offlineCharName);
+        if (player != null && player.isInOfflineMode())
         {
-            if (player == null || !player.isInOfflineMode())
-                continue;
+            player.restoreOriginalAppearance();
+            player.setIsInOfflineMode(false);
+            player.setOffline(false);
+            player.setAutoFarm(false);
 
-            // Como getAccountName() retorna "OFFLINE_FARM", vamos usar outro jeito seguro
-            String charName = player.getName();
-            if (charName == null || charName.isEmpty())
-                continue;
+            if (player.getBot() != null)
+                player.getBot().stop();
+            if (player.getAutofarmRoutine() != null)
+                player.getAutofarmRoutine().stop();
 
-            // Busca no banco qual conta tem esse char como offline_char_name
-            String ownerAccount = getAccountFromOfflineChar(charName);
-
-            _log.info(">>> Verificando Offline Player: " + charName 
-                      + " | getAccountName(): " + player.getAccountName() 
-                      + " | Conta dona (do banco): " + (ownerAccount == null ? "NULL" : ownerAccount.toLowerCase()));
-
-            if (ownerAccount != null && ownerAccount.toLowerCase().equals(account))
-            {
-                _log.info(">>> OFFLINE FARM ENCONTRADO E REMOVIDO: " + player.getName() + " (conta: " + ownerAccount + ")");
-
-                player.restoreOriginalAppearance();
-                player.setIsInOfflineMode(false);
-                player.setOffline(false);
-                player.setAutoFarm(false);
-
-                if (player.getBot() != null) player.getBot().stop();
-                if (player.getAutofarmRoutine() != null) player.getAutofarmRoutine().stop();
-
-                AutoGoldBar.getInstance().remove(player);
-
-                World.getInstance().removePlayer(player);
-                player.deleteMe();
-                clearOfflineStatus(account);
-                found = true;
-            }
+            AutoGoldBar.getInstance().remove(player);
+            player.deleteMe();
+            _log.info("Offline Farm removido para login da conta: " + player.getName());
         }
 
-        if (!found)
-            _log.info("Nenhum Offline Farm encontrado para a conta: " + account);
+        clearOfflineStatus(account);
     }
 
-    // === MÉTODO NOVO AUXILIAR (adicione na classe) ===
-    private String getAccountFromOfflineChar(String charName)
+    private String getOfflineCharFromAccount(String account)
     {
         try (Connection con = L2DatabaseFactory.getInstance().getConnection();
-             PreparedStatement ps = con.prepareStatement("SELECT login FROM accounts WHERE offline_char_name = ? AND offline_mode = 1"))
+             PreparedStatement ps = con.prepareStatement("SELECT offline_char_name FROM accounts WHERE login = ? AND offline_mode = 1"))
         {
-            ps.setString(1, charName);
+            ps.setString(1, account);
             try (ResultSet rs = ps.executeQuery())
             {
                 if (rs.next())
-                    return rs.getString("login");
+                    return rs.getString("offline_char_name");
             }
         }
         catch (Exception e)
         {
-            _log.warning("Erro ao buscar conta do offline char " + charName + ": " + e);
+            _log.warning("Erro ao buscar offline char da conta " + account + ": " + e);
         }
         return null;
     }

@@ -22,6 +22,7 @@ import com.l2jmega.gameserver.model.actor.instance.Monster;
 import com.l2jmega.gameserver.model.actor.instance.Pet;
 import com.l2jmega.gameserver.model.actor.instance.Player;
 import com.l2jmega.gameserver.model.item.instance.ItemInstance;
+import com.l2jmega.gameserver.model.zone.ZoneId;
 import com.l2jmega.gameserver.network.SystemMessageId;
 import com.l2jmega.gameserver.network.serverpackets.ActionFailed;
 import com.l2jmega.gameserver.network.serverpackets.ExShowScreenMessage;
@@ -43,6 +44,7 @@ public class AutofarmPlayerRoutine
 	};
 
 	private final Player player;
+	private final List<Monster> _candidates = new ArrayList<>();
 	private ScheduledFuture<?> _task;
 	private Creature committedTarget = null;
 
@@ -76,6 +78,7 @@ public class AutofarmPlayerRoutine
 		}
 
 		committedTarget = null;
+		_candidates.clear();
 
 		if (player.isOnline())
 		{
@@ -92,13 +95,33 @@ public class AutofarmPlayerRoutine
 			return;
 		}
 
-		if (player.isNoBuffProtected() && player.getAllEffects().length <= 8)
+		if (player.isDead()
+			|| player.isAlikeDead()
+			|| player.isInStoreMode()
+			|| player.isCrafting()
+			|| player.isProcessingTransaction()
+			|| player.isInOlympiadMode()
+			|| player.isInJail()
+			|| player._inEventTvT
+			|| player._inEventCTF
+			|| player.isInLastHero()
+			|| player.isArenaProtection())
 		{
-			player.sendMessage("You don't have buffs to use autofarm.");
-			player.broadcastUserInfo();
 			stop();
 			player.setAutoFarm(false);
-			VoicedAutoFarm.showAutoFarm(player);
+			return;
+		}
+
+		if (player.isNoBuffProtected() && player.getAllEffects().length <= 8)
+		{
+			stop();
+			player.setAutoFarm(false);
+			if (player.isOnline() && !player.isInOfflineMode())
+			{
+				player.sendMessage("You don't have buffs to use autofarm.");
+				player.broadcastUserInfo();
+				VoicedAutoFarm.showAutoFarm(player);
+			}
 			return;
 		}
 
@@ -192,7 +215,8 @@ public class AutofarmPlayerRoutine
 
 	private void checkSpoil()
 	{
-		if (canBeSweepedByMe() && getMonsterTarget().isDead())
+		final Monster target = getMonsterTarget();
+		if (target != null && target.isDead() && target.getSpoilerId() == player.getObjectId())
 		{
 			L2Skill sweeper = player.getSkill(42);
 			if (sweeper == null)
@@ -241,7 +265,8 @@ public class AutofarmPlayerRoutine
 
 	private boolean canBeSweepedByMe()
 	{
-		return getMonsterTarget() != null && getMonsterTarget().isDead() && getMonsterTarget().getSpoilerId() == player.getObjectId();
+		final Monster target = getMonsterTarget();
+		return target != null && target.isDead() && target.getSpoilerId() == player.getObjectId();
 	}
 
 	private void castSpellWithAppropriateTarget(L2Skill skill, Boolean forceOnSelf)
@@ -273,10 +298,6 @@ public class AutofarmPlayerRoutine
 				player.getAI().setIntention(CtrlIntention.ATTACK, target);
 				player.onActionRequest();
 				triggerSummonAttack(target);
-			}
-			else if (target.isAutoAttackable(player) && canSee)
-			{
-				player.getAI().setIntention(CtrlIntention.FOLLOW, target);
 			}
 		}
 		else
@@ -311,30 +332,40 @@ public class AutofarmPlayerRoutine
 	{
 		if (player.getTarget() == null)
 		{
+			committedTarget = null;
 			selectNewTarget();
 			return;
 		}
 
 		if (committedTarget != null)
 		{
-			final boolean canSee = GeoEngine.getInstance().canSeeTarget(player, committedTarget);
-			if (!committedTarget.isDead() && canSee)
+			if (!committedTarget.isDead())
 			{
-				attack();
-				return;
-			}
-			else if (!canSee)
-			{
+				if (GeoEngine.getInstance().canSeeTarget(player, committedTarget))
+				{
+					attack();
+					return;
+				}
 				committedTarget = null;
 				selectNewTarget();
 				return;
 			}
-			player.getAI().setIntention(CtrlIntention.FOLLOW, committedTarget);
+
+			if (committedTarget instanceof Monster && ((Monster) committedTarget).getSpoilerId() == player.getObjectId() && player.getSkill(42) != null)
+			{
+				checkSpoil();
+				if (((Monster) committedTarget).getSpoilerId() == player.getObjectId())
+					return;
+			}
+
 			committedTarget = null;
 			player.setTarget(null);
+			selectNewTarget();
+			return;
 		}
 
-		if (committedTarget instanceof Summon)
+		final Monster currentTarget = getMonsterTarget();
+		if (currentTarget != null && currentTarget.isDead() && currentTarget.getSpoilerId() == player.getObjectId() && player.getSkill(42) != null)
 			return;
 
 		selectNewTarget();
@@ -349,7 +380,8 @@ public class AutofarmPlayerRoutine
 		final int radius = player.getRadius();
 		final boolean antiKs = player.isAntiKsProtected();
 		final Summon pet = player.getPet();
-		final List<Monster> candidates = new ArrayList<>();
+		final int playerZ = player.getZ();
+		_candidates.clear();
 
 		for (WorldRegion reg : region.getSurroundingRegions())
 		{
@@ -365,31 +397,40 @@ public class AutofarmPlayerRoutine
 				if ("NpcProtector".equalsIgnoreCase(mob.getTemplate().getType()) || player.ignoredMonsterContain(mob.getNpcId()))
 					continue;
 
+				if (mob.isInsideZone(ZoneId.PEACE))
+					continue;
+
 				if (antiKs && mob.getTarget() != null && mob.getTarget() != player && mob.getTarget() != pet)
+					continue;
+
+				if (Math.abs(playerZ - mob.getZ()) > 400)
 					continue;
 
 				if (!MathUtil.checkIfInRange(radius, player, mob, true))
 					continue;
 
-				candidates.add(mob);
+				_candidates.add(mob);
 			}
 		}
 
-		if (candidates.isEmpty())
+		if (_candidates.isEmpty())
 			return;
 
-		candidates.sort((o1, o2) -> Double.compare(player.getDistanceSq(o1), player.getDistanceSq(o2)));
+		if (_candidates.size() > 1)
+			_candidates.sort((o1, o2) -> Double.compare(player.getDistanceSq(o1), player.getDistanceSq(o2)));
 
-		for (Monster mob : candidates)
+		for (Monster mob : _candidates)
 		{
-if (GeoEngine.getInstance().canMoveToTarget(player.getX(), player.getY(), player.getZ(), mob.getX(), mob.getY(), mob.getZ()))
-{
-committedTarget = mob;
-player.setTarget(mob);
-return;
-}
-}
-}
+			if (GeoEngine.getInstance().canSeeTarget(player, mob))
+			{
+				committedTarget = mob;
+				player.setTarget(mob);
+				_candidates.clear();
+				return;
+			}
+		}
+		_candidates.clear();
+	}
 public final static List getKnownMonstersInRadius(Player player, int radius, Function<Monster, Boolean> condition)
 {
 final WorldRegion region = player.getRegion();
@@ -469,6 +510,8 @@ forceUseItem(728);
 }
 private void forceUseItem(int itemId)
 {
+if (player.isDead() || player.isAlikeDead() || player.isInOlympiadMode() || player.isOutOfControl() || player.isAllSkillsDisabled())
+return;
 final ItemInstance potion = player.getInventory().getItemByItemId(itemId);
 if (potion == null)
 return;
