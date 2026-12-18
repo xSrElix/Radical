@@ -49,6 +49,8 @@ import java.sql.Connection;
 import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.text.SimpleDateFormat;
+import java.util.Map;
+import java.util.Set;
 import java.util.StringTokenizer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -61,6 +63,41 @@ import Base.AutoFarm.AutofarmPlayerRoutine;
 public final class RequestBypassToServer extends L2GameClientPacket
 {
 	private static final Logger GMAUDIT_LOG = Logger.getLogger("gmaudit");
+	
+	private static final Set<String> VALID_BALANCE_STATS = Set.of("patk", "matk", "pdef", "mdef", "acc", "ev", "patksp", "matksp", "hp", "mp");
+	
+	private static final Map<String, Integer> CLASS_CHANGE_TARGETS = Map.ofEntries(
+		Map.entry("Duelist", 88),
+		Map.entry("DreadNought", 89),
+		Map.entry("Phoenix_Knight", 90),
+		Map.entry("Hell_Knight", 91),
+		Map.entry("Sagittarius", 92),
+		Map.entry("Adventurer", 93),
+		Map.entry("Archmage", 94),
+		Map.entry("Soultaker", 95),
+		Map.entry("Arcana_Lord", 96),
+		Map.entry("Cardinal", 97),
+		Map.entry("Hierophant", 98),
+		Map.entry("Eva_Templar", 99),
+		Map.entry("Sword_Muse", 100),
+		Map.entry("Wind_Rider", 101),
+		Map.entry("Moonli_Sentinel", 102),
+		Map.entry("Mystic_Muse", 103),
+		Map.entry("Elemental_Master", 104),
+		Map.entry("Eva_Saint", 105),
+		Map.entry("Shillien_Templar", 106),
+		Map.entry("Spectral_Dancer", 107),
+		Map.entry("Ghost_Hunter", 108),
+		Map.entry("Ghost_Sentinel", 109),
+		Map.entry("Storm_Screamer", 110),
+		Map.entry("Spectral_Master", 111),
+		Map.entry("Shillen_Saint", 112),
+		Map.entry("Titan", 113),
+		Map.entry("Grand_Khauatari", 114),
+		Map.entry("Dominator", 115),
+		Map.entry("Doomcryer", 116),
+		Map.entry("Fortune_Seeker", 117),
+		Map.entry("Maestro", 118));
 	
 	private String _command;
 	
@@ -75,7 +112,7 @@ public final class RequestBypassToServer extends L2GameClientPacket
 	@Override
 	protected void runImpl()
 	{
-		if (!FloodProtectors.performAction(getClient(), Action.SERVER_BYPASS) && !_command.startsWith("voiced_getbuff"))
+		if (!FloodProtectors.performAction(getClient(), Action.SERVER_BYPASS))
 			return;
 		
 		final Player activeChar = getClient().getActiveChar();
@@ -84,7 +121,7 @@ public final class RequestBypassToServer extends L2GameClientPacket
 		
 		final AutofarmPlayerRoutine bot = activeChar.getBot();
 		
-		if (_command.isEmpty())
+		if (_command == null || _command.isEmpty())
 		{
 			_log.info(activeChar.getName() + " sent an empty requestBypass packet.");
 			activeChar.logout();
@@ -142,7 +179,7 @@ public final class RequestBypassToServer extends L2GameClientPacket
 				               
 				           }
 				           
-				           if (_command.startsWith("_pageAutoFarm"))
+				           else if (_command.startsWith("_pageAutoFarm"))
 				           {
 				               StringTokenizer st = new StringTokenizer(_command, " ");
 				               st.nextToken();
@@ -193,8 +230,7 @@ public final class RequestBypassToServer extends L2GameClientPacket
 				                   e.printStackTrace();
 				               }
 				           }
-				           
-				           if (_command.startsWith("_enableBuffProtect"))
+				           else if (_command.startsWith("_enableBuffProtect"))
 				           {
 				               activeChar.setNoBuffProtection(!activeChar.isNoBuffProtected());
 				               if (activeChar.isNoBuffProtected())
@@ -207,7 +243,7 @@ public final class RequestBypassToServer extends L2GameClientPacket
 				               }
 				               activeChar.saveAutoFarmSettings();
 				           }
-				           if (_command.startsWith("_enableSummonAttack"))
+				           else if (_command.startsWith("_enableSummonAttack"))
 				           {
 				               activeChar.setSummonAttack(!activeChar.isSummonAttack());
 				               if (activeChar.isSummonAttack())
@@ -246,9 +282,9 @@ public final class RequestBypassToServer extends L2GameClientPacket
 			}
 			else if (_command.startsWith("tele_tournament"))
 			{
-				if (activeChar.isOlympiadProtection())
+				if (activeChar.isOlympiadProtection() || !canUseServiceBypass(activeChar))
 				{
-					activeChar.sendMessage("Are you participating in the Olympiad..");
+					activeChar.sendMessage("You cannot do that right now.");
 					return;
 				}
 				
@@ -258,6 +294,7 @@ public final class RequestBypassToServer extends L2GameClientPacket
 					{
 						activeChar.teleToLocation(Config.Tournament_locx + Rnd.get(-100, 100), Config.Tournament_locy + Rnd.get(-100, 100), Config.Tournament_locz, 0);
 						activeChar.setTournamentTeleport(true);
+						break;
 					}
 				}
 			}
@@ -276,65 +313,68 @@ public final class RequestBypassToServer extends L2GameClientPacket
 				try
 				{
 					final WorldObject object = World.getInstance().getObject(Integer.parseInt(id));
-					if (_command.substring(endOfId + 1).startsWith("tvt_player_join "))
+					if (object instanceof Npc && endOfId > 0 && ((Npc) object).canInteract(activeChar))
 					{
-						final String teamName = _command.substring(endOfId + 1).substring(16);
-						
-						if (TvT.is_joining())
-							TvT.addPlayer(activeChar, teamName);
-						else
-							activeChar.sendMessage("The event is already started. You can not join now!");
-					}
-					else if (_command.substring(endOfId + 1).startsWith("tvt_player_leave"))
-					{
-						if (TvT.is_joining())
-							TvT.removePlayer(activeChar);
-						else
-							activeChar.sendMessage("The event is already started. You can not leave now!");
-					}
-					else if (_command.substring(endOfId + 1).startsWith("tvt_watch"))
-					{
-						if (activeChar._inEventTvT)
-							return;
-						else if (TvT.is_teleport() || TvT.is_started())
+						final String subCmd = _command.substring(endOfId + 1);
+						if (subCmd.startsWith("tvt_player_join "))
 						{
-							activeChar.setEventObserver(true);
-							activeChar.enterTvTObserverMode(Config.TVT_OBSERVER_X, Config.TVT_OBSERVER_Y, Config.TVT_OBSERVER_Z);
+							final String teamName = subCmd.substring(16);
+							
+							if (TvT.is_joining())
+								TvT.addPlayer(activeChar, teamName);
+							else
+								activeChar.sendMessage("The event is already started. You can not join now!");
+						}
+						else if (subCmd.startsWith("tvt_player_leave"))
+						{
+							if (TvT.is_joining())
+								TvT.removePlayer(activeChar);
+							else
+								activeChar.sendMessage("The event is already started. You can not leave now!");
+						}
+						else if (subCmd.startsWith("tvt_watch"))
+						{
+							if (activeChar._inEventTvT)
+								return;
+							else if (TvT.is_teleport() || TvT.is_started())
+							{
+								activeChar.setEventObserver(true);
+								activeChar.enterTvTObserverMode(Config.TVT_OBSERVER_X, Config.TVT_OBSERVER_Y, Config.TVT_OBSERVER_Z);
+							}
+							else
+								activeChar.sendMessage("The event is Is offline.");
+						}
+						else if (subCmd.startsWith("ctf_watch"))
+						{
+							if (activeChar._inEventCTF)
+								return;
+							else if (CTF.is_teleport() || CTF.is_started())
+							{
+								activeChar.setEventObserver(true);
+								activeChar.enterTvTObserverMode(Config.CTF_OBSERVER_X, Config.CTF_OBSERVER_Y, Config.CTF_OBSERVER_Z);
+							}
+							else
+								activeChar.sendMessage("The event is Is offline.");
+						}
+						else if (subCmd.startsWith("ctf_player_join "))
+						{
+							final String teamName = subCmd.substring(16);
+							
+							if (CTF.is_joining())
+								CTF.addPlayer(activeChar, teamName);
+							else
+								activeChar.sendMessage("The event is already started. You can not join now!");
+						}
+						else if (subCmd.startsWith("ctf_player_leave"))
+						{
+							if (CTF.is_joining())
+								CTF.removePlayer(activeChar);
+							else
+								activeChar.sendMessage("The event is already started. You can not leave now!");
 						}
 						else
-							activeChar.sendMessage("The event is Is offline.");
+							((Npc) object).onBypassFeedback(activeChar, subCmd);
 					}
-					else if (_command.substring(endOfId + 1).startsWith("ctf_watch"))
-					{
-						if (activeChar._inEventCTF)
-							return;
-						else if (CTF.is_teleport() || CTF.is_started())
-						{
-							activeChar.setEventObserver(true);
-							activeChar.enterTvTObserverMode(Config.CTF_OBSERVER_X, Config.CTF_OBSERVER_Y, Config.CTF_OBSERVER_Z);
-						}
-						else
-							activeChar.sendMessage("The event is Is offline.");
-					}
-					else if (_command.substring(endOfId + 1).startsWith("ctf_player_join "))
-					{
-						final String teamName = _command.substring(endOfId + 1).substring(16);
-						
-						if (CTF.is_joining())
-							CTF.addPlayer(activeChar, teamName);
-						else
-							activeChar.sendMessage("The event is already started. You can not join now!");
-					}
-					else if (_command.substring(endOfId + 1).startsWith("ctf_player_leave"))
-					{
-						if (CTF.is_joining())
-							CTF.removePlayer(activeChar);
-						else
-							activeChar.sendMessage("The event is already started. You can not leave now!");
-					}
-					
-					else if (object != null && object instanceof Npc && endOfId > 0 && ((Npc) object).canInteract(activeChar))
-						((Npc) object).onBypassFeedback(activeChar, _command.substring(endOfId + 1));
 					
 					activeChar.sendPacket(ActionFailed.STATIC_PACKET);
 				}
@@ -381,12 +421,14 @@ public final class RequestBypassToServer extends L2GameClientPacket
 			}	
 			else if (_command.startsWith("name_change"))
 			{
-				final String clientInfo = activeChar.getClient().toString();
-				final String ip = clientInfo.substring(clientInfo.indexOf(" - IP: ") + 7, clientInfo.lastIndexOf("]"));
+				if (isBusyOrRestricted(activeChar) || activeChar.getNameChangeItemId() <= 0 || _command.length() <= 12)
+					return;
+				
+				final String ip = extractClientIp(activeChar);
 				
 				try
 				{
-					String name = _command.substring(12);
+					String name = _command.substring(12).trim();
 					
 					if (name.length() > 16)
 					{
@@ -414,6 +456,7 @@ public final class RequestBypassToServer extends L2GameClientPacket
 					
 					if (activeChar.destroyItemByItemId("Name Change", activeChar.getNameChangeItemId(), 1, null, true))
 					{
+						activeChar.setNameChangeItemId(0);
 						ChangeNameLog.auditGMAction(activeChar.getObjectId(), activeChar.getName(), name, ip);
 						
 						for (Player gm : World.getAllGMs())
@@ -434,13 +477,21 @@ public final class RequestBypassToServer extends L2GameClientPacket
 			}
 			else if (_command.startsWith("_clan_name_"))
 			{
-				final String clientInfo = activeChar.getClient().toString();
-				final String ip = clientInfo.substring(clientInfo.indexOf(" - IP: ") + 7, clientInfo.lastIndexOf("]"));
+				if (isBusyOrRestricted(activeChar) || activeChar.getClanNameChangeItemId() <= 0 || _command.length() <= 12)
+					return;
+				
+				final Clan clanold = activeChar.getClan();
+				if (clanold == null || !activeChar.isClanLeader())
+				{
+					activeChar.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+					return;
+				}
+				
+				final String ip = extractClientIp(activeChar);
 				
 				try
 				{
-					
-					String name = _command.substring(12);
+					String name = _command.substring(12).trim();
 					
 					if (name.length() < 2 || name.length() > 16)
 					{
@@ -460,21 +511,19 @@ public final class RequestBypassToServer extends L2GameClientPacket
 						activeChar.sendPacket(SystemMessage.getSystemMessage(SystemMessageId.S1_ALREADY_EXISTS).addString(name));
 						return;
 					}
-					final Clan clanold = activeChar.getClan();
 					
-					if (activeChar.destroyItemByItemId("", activeChar.getClanNameChangeItemId(), 1, null, true))
+					if (activeChar.destroyItemByItemId("Clan Name Change", activeChar.getClanNameChangeItemId(), 1, null, true))
 					{
+						activeChar.setClanNameChangeItemId(0);
 						ChangeClanNameLog.auditGMAction(activeChar.getObjectId(), clanold.getName(), name, ip);
 						
 						for (Player gm : World.getAllGMs())
 							gm.sendPacket(new CreatureSay(0, Say2.SHOUT, "[ClanName]", activeChar.getName() + " mudou o nome do clan para [" + name + "]"));
 						
-						for (Clan clan : ClanTable.getInstance().getClans())
-						{
-								clan.setClanName(name);
-								clan.updateClanInDB();
-							
-						}
+						clanold.setClanName(name);
+						clanold.updateClanInDB();
+						clanold.broadcastClanStatus();
+						
 						activeChar.broadcastUserInfo();
 						activeChar.store();
 						activeChar.sendPacket(new ExShowScreenMessage("Congratulations. Your Clan name has been changed.", 6000, 0x02, true));
@@ -488,15 +537,22 @@ public final class RequestBypassToServer extends L2GameClientPacket
 			}
 			else if (_command.startsWith("_ally_name_"))
 			{
-				final String clientInfo = activeChar.getClient().toString();
-				final String ip = clientInfo.substring(clientInfo.indexOf(" - IP: ") + 7, clientInfo.lastIndexOf("]"));
+				if (isBusyOrRestricted(activeChar) || activeChar.getAllyNameChangeItemId() <= 0 || _command.length() <= 12)
+					return;
+				
+				final Clan clanold = activeChar.getClan();
+				if (clanold == null || !activeChar.isClanLeader() || activeChar.getAllyId() == 0 || clanold.getClanId() != clanold.getAllyId())
+				{
+					activeChar.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+					return;
+				}
+				
+				final String ip = extractClientIp(activeChar);
 				
 				try
 				{
+					String name = _command.substring(12).trim();
 					
-					String name = _command.substring(12);
-					
-
 					if (!StringUtil.isAlphaNumeric(name))
 					{
 						activeChar.sendPacket(SystemMessageId.INCORRECT_ALLIANCE_NAME);
@@ -514,20 +570,19 @@ public final class RequestBypassToServer extends L2GameClientPacket
 						activeChar.sendPacket(SystemMessageId.ALLIANCE_ALREADY_EXISTS);
 						return;
 					}
-					final Clan clanold = activeChar.getClan();
 					
-					if (activeChar.destroyItemByItemId("", activeChar.getAllyNameChangeItemId(), 1, null, true))
+					if (activeChar.destroyItemByItemId("Ally Name Change", activeChar.getAllyNameChangeItemId(), 1, null, true))
 					{
+						activeChar.setAllyNameChangeItemId(0);
 						ChangeAllyNameLog.auditGMAction(activeChar.getObjectId(), clanold.getAllyName(), name, ip);
 						
 						for (Player gm : World.getAllGMs())
 							gm.sendPacket(new CreatureSay(0, Say2.SHOUT, "[AllyName]", activeChar.getName() + " mudou o nome da Ally para [" + name + "]"));
 						
-						for (Clan clan : ClanTable.getInstance().getClans())
+						for (Clan clan : ClanTable.getInstance().getClanAllies(clanold.getAllyId()))
 						{
-								clan.setAllyName(name);
-								clan.updateClanInDB();
-							
+							clan.setAllyName(name);
+							clan.updateClanInDB();
 						}
 						activeChar.broadcastUserInfo();
 						activeChar.store();
@@ -540,26 +595,29 @@ public final class RequestBypassToServer extends L2GameClientPacket
 					activeChar.sendMessage("Fill out the field correctly.");
 				}
 			}
-			else if (this._command.startsWith("classe_change")) {
-				StringTokenizer st = new StringTokenizer(this._command);
+			else if (_command.startsWith("classe_change"))
+			{
+				if (!canUseServiceBypass(activeChar) || activeChar.getClassChangeItemId() <= 0)
+					return;
+				
+				StringTokenizer st = new StringTokenizer(_command);
 				st.nextToken();
-				String type = null;
-				type = st.nextToken();
-				try {
-					if (activeChar.getBaseClass() != activeChar.getClassId().getId()) {
-						activeChar.sendMessage("SYS: Voce precisa estar com sua Classe Base para usar este item.");
-						activeChar.sendPacket(new ExShowScreenMessage("You is not with its base class.", 6000, 2, true));
-						return;
-					} 
-					if (activeChar.isInOlympiadMode()) {
-						activeChar.sendMessage("This Item Cannot Be Used On Olympiad Games.");
-						return;
-					} 
-					ClassChangeCoin(activeChar, type);
-				}
-				catch (StringIndexOutOfBoundsException e)
+				if (!st.hasMoreTokens())
+					return;
+				
+				String type = st.nextToken();
+				if (activeChar.getBaseClass() != activeChar.getClassId().getId())
 				{
+					activeChar.sendMessage("SYS: Voce precisa estar com sua Classe Base para usar este item.");
+					activeChar.sendPacket(new ExShowScreenMessage("You is not with its base class.", 6000, 2, true));
+					return;
 				}
+				if (activeChar.isOlympiadProtection())
+				{
+					activeChar.sendMessage("This Item Cannot Be Used On Olympiad Games.");
+					return;
+				}
+				ClassChangeCoin(activeChar, type);
 			}
 			else if (_command.startsWith("classe_index"))
 			{
@@ -570,8 +628,12 @@ public final class RequestBypassToServer extends L2GameClientPacket
 			}
 			else if (_command.startsWith("change_sex"))
 			{
+				if (isBusyOrRestricted(activeChar) || activeChar.getSexChangeItemId() <= 0)
+					return;
+				
 				if (activeChar.destroyItemByItemId("Sex Change", activeChar.getSexChangeItemId(), 1, null, true))
 				{
+					activeChar.setSexChangeItemId(0);
 					Sex male = Sex.MALE;
 					Sex female = Sex.FEMALE;
 					
@@ -610,7 +672,7 @@ public final class RequestBypassToServer extends L2GameClientPacket
 			else if (_command.startsWith("manor_menu_select?"))
 			{
 				WorldObject object = activeChar.getTarget();
-				if (object instanceof Npc)
+				if (object instanceof Npc && ((Npc) object).canInteract(activeChar))
 					((Npc) object).onBypassFeedback(activeChar, _command);
 			}
 			else if (_command.startsWith("bbs_") || _command.startsWith("_bbs") || _command.startsWith("_friend") || _command.startsWith("_mail") || _command.startsWith("_block"))
@@ -630,54 +692,85 @@ public final class RequestBypassToServer extends L2GameClientPacket
 			}
 			else if (_command.startsWith("bp_balance"))
 			{
+				if (!activeChar.isGM())
+				{
+					_log.warning(activeChar.getName() + " tried to use bp_balance without GM access.");
+					return;
+				}
+				
+				if (_command.length() <= 11)
+					return;
+				
 				String bp = _command.substring(11);
 				StringTokenizer st = new StringTokenizer(bp);
 				
 				if (st.countTokens() != 1)
-				{
 					return;
-				}
 				
 				int classId = Integer.parseInt(st.nextToken());
+				if (classId < 88 || classId > 118)
+					return;
 				
 				AdminBalancer.sendBalanceWindow(classId, activeChar);
 			}
-			
 			else if (_command.startsWith("bp_add"))
 			{
+				if (!activeChar.isGM())
+				{
+					_log.warning(activeChar.getName() + " tried to use bp_add without GM access.");
+					return;
+				}
+				
+				if (_command.length() <= 7)
+					return;
+				
 				String bp = _command.substring(7);
 				StringTokenizer st = new StringTokenizer(bp);
 				
 				if (st.countTokens() != 3)
-				{
 					return;
-				}
 				
 				String stat = st.nextToken();
 				int classId = Integer.parseInt(st.nextToken()),
 					value = Integer.parseInt(st.nextToken());
+				
+				if (!VALID_BALANCE_STATS.contains(stat) || classId < 88 || classId > 118 || value < 0 || value > 10000)
+					return;
+				
+				if (Config.GMAUDIT)
+					GMAUDIT_LOG.info(activeChar.getName() + " [" + activeChar.getObjectId() + "] used '" + _command + "'");
 				
 				BalancerEdit.editStat(stat, classId, value, true);
-				
 				AdminBalancer.sendBalanceWindow(classId, activeChar);
 			}
-			
 			else if (_command.startsWith("bp_rem"))
 			{
+				if (!activeChar.isGM())
+				{
+					_log.warning(activeChar.getName() + " tried to use bp_rem without GM access.");
+					return;
+				}
+				
+				if (_command.length() <= 7)
+					return;
+				
 				String bp = _command.substring(7);
 				StringTokenizer st = new StringTokenizer(bp);
 				
 				if (st.countTokens() != 3)
-				{
 					return;
-				}
 				
 				String stat = st.nextToken();
 				int classId = Integer.parseInt(st.nextToken()),
 					value = Integer.parseInt(st.nextToken());
 				
-				BalancerEdit.editStat(stat, classId, value, false);
+				if (!VALID_BALANCE_STATS.contains(stat) || classId < 88 || classId > 118 || value < 0 || value > 10000)
+					return;
 				
+				if (Config.GMAUDIT)
+					GMAUDIT_LOG.info(activeChar.getName() + " [" + activeChar.getObjectId() + "] used '" + _command + "'");
+				
+				BalancerEdit.editStat(stat, classId, value, false);
 				AdminBalancer.sendBalanceWindow(classId, activeChar);
 			}
 			else if (_command.startsWith("_match"))
@@ -727,17 +820,26 @@ public final class RequestBypassToServer extends L2GameClientPacket
 					return;
 				}
 				
+				if (!canUseServiceBypass(activeChar))
+					return;
+				
 				StringTokenizer st = new StringTokenizer(_command);
 				st.nextToken();
+				if (st.countTokens() < 3)
+					return;
 				
 				final int x = Integer.parseInt(st.nextToken());
 				final int y = Integer.parseInt(st.nextToken());
 				final int z = Integer.parseInt(st.nextToken());
-				// if ((x == -114413 && y == -213241 && z == -3331) || (x == -81748 && y == -245950 && z == -3331) || (x == -120324 && y == -225077 && z == -3331) && (activeChar.isInsideZone(ZoneId.TOURNAMENT) || activeChar.isInsideZone(ZoneId.ARENA_EVENT)))
-				// {
+				
+				if (!isValidTournamentObserverLoc(x, y, z))
+				{
+					_log.warning(activeChar.getName() + " sent invalid tournament_observe coords: " + x + ", " + y + ", " + z);
+					return;
+				}
+				
 				activeChar.setArenaObserv(true);
 				activeChar.enterTvTObserverMode(x, y, z);
-				// }
 			}
 			else if (_command.startsWith("donation"))
 				DonationManager.getInstance().handleBypass(activeChar, _command.substring(9));
@@ -774,365 +876,99 @@ public final class RequestBypassToServer extends L2GameClientPacket
 		activeChar.sendPacket(html);
 	}
 	
-	private static void ClassChangeCoin(Player player, String command) {
-		String nameclasse = player.getTemplate().getClassName();
-		String type = command;
-		if (type.equals("---SELECIONE---")) {
+	private static boolean isBusyOrRestricted(Player activeChar)
+	{
+		return activeChar.isDead()
+			|| activeChar.isAlikeDead()
+			|| activeChar.isInStoreMode()
+			|| activeChar.isProcessingTransaction()
+			|| activeChar.getActiveTradeList() != null
+			|| activeChar.getActiveWarehouse() != null
+			|| activeChar.isInOlympiadMode()
+			|| OlympiadManager.getInstance().isRegistered(activeChar)
+			|| activeChar.isInJail();
+	}
+	
+	private static boolean canUseServiceBypass(Player activeChar)
+	{
+		return !isBusyOrRestricted(activeChar) && !activeChar.isInCombat() && !activeChar.isCursedWeaponEquipped();
+	}
+	
+	private static String extractClientIp(Player activeChar)
+	{
+		if (activeChar.getClient() == null)
+			return "unknown";
+		
+		final String clientInfo = activeChar.getClient().toString();
+		final int ipIdx = clientInfo.indexOf(" - IP: ");
+		final int endIdx = clientInfo.lastIndexOf("]");
+		if (ipIdx >= 0 && endIdx > ipIdx + 7)
+			return clientInfo.substring(ipIdx + 7, endIdx);
+		
+		return "unknown";
+	}
+	
+	private static boolean isValidTournamentObserverLoc(int x, int y, int z)
+	{
+		final int[][][] arenaSets =
+		{
+			Config.ARENA_EVENT_LOCS_1X1,
+			Config.ARENA_EVENT_LOCS,
+			Config.ARENA_EVENT_LOCS_5X5,
+			Config.ARENA_EVENT_LOCS_9X9
+		};
+		
+		for (int[][] arenaSet : arenaSets)
+		{
+			if (arenaSet == null)
+				continue;
+			
+			for (int[] loc : arenaSet)
+			{
+				if (loc != null && loc.length >= 3 && loc[0] == x && loc[1] == y && loc[2] == z)
+					return true;
+			}
+		}
+		return false;
+	}
+	
+	private static void ClassChangeCoin(Player player, String type)
+	{
+		if ("---SELECIONE---".equals(type))
+		{
 			NpcHtmlMessage html = new NpcHtmlMessage(0);
 			html.setFile("data/html/mods/Coin Custom/classes.htm");
 			player.sendPacket(html);
 			player.sendPacket(ActionFailed.STATIC_PACKET);
 			player.sendMessage("Por favor, Selecione a Classe desejada para continuar.");
-		} 
-		if (type.equals("Duelist")) {
-			if (player.getClassId().getId() == 88) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(88);
-			if (!player.isSubClassActive())
-				player.setBaseClass(88); 
-			Finish(player);
-		} 
-		if (type.equals("DreadNought")) {
-			if (player.getClassId().getId() == 89) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(89);
-			if (!player.isSubClassActive())
-				player.setBaseClass(89); 
-			Finish(player);
-		} 
-		if (type.equals("Phoenix_Knight")) {
-			if (player.getClassId().getId() == 90) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(90);
-			if (!player.isSubClassActive())
-				player.setBaseClass(90); 
-			Finish(player);
-		} 
-		if (type.equals("Hell_Knight")) {
-			if (player.getClassId().getId() == 91) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(91);
-			if (!player.isSubClassActive())
-				player.setBaseClass(91); 
-			Finish(player);
-		} 
-		if (type.equals("Sagittarius")) {
-			if (player.getClassId().getId() == 92) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(92);
-			if (!player.isSubClassActive())
-				player.setBaseClass(92); 
-			Finish(player);
-		} 
-		if (type.equals("Adventurer")) {
-			if (player.getClassId().getId() == 93) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(93);
-			if (!player.isSubClassActive())
-				player.setBaseClass(93); 
-			Finish(player);
-		} 
-		if (type.equals("Archmage")) {
-			if (player.getClassId().getId() == 94) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(94);
-			if (!player.isSubClassActive())
-				player.setBaseClass(94); 
-			Finish(player);
-		} 
-		if (type.equals("Soultaker")) {
-			if (player.getClassId().getId() == 95) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(95);
-			if (!player.isSubClassActive())
-				player.setBaseClass(95); 
-			Finish(player);
-		} 
-		if (type.equals("Arcana_Lord")) {
-			if (player.getClassId().getId() == 96) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(96);
-			if (!player.isSubClassActive())
-				player.setBaseClass(96); 
-			Finish(player);
-		} 
-		if (type.equals("Cardinal")) {
-			if (player.getClassId().getId() == 97) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(97);
-			if (!player.isSubClassActive())
-				player.setBaseClass(97); 
-			Finish(player);
-		} 
-		if (type.equals("Hierophant")) {
-			if (player.getClassId().getId() == 98) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(98);
-			if (!player.isSubClassActive())
-				player.setBaseClass(98); 
-			Finish(player);
-		} 
-		if (type.equals("Eva_Templar")) {
-			if (player.getClassId().getId() == 99) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(99);
-			if (!player.isSubClassActive())
-				player.setBaseClass(99); 
-			Finish(player);
-		} 
-		if (type.equals("Sword_Muse")) {
-			if (player.getClassId().getId() == 100) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(100);
-			if (!player.isSubClassActive())
-				player.setBaseClass(100); 
-			Finish(player);
-		} 
-		if (type.equals("Wind_Rider")) {
-			if (player.getClassId().getId() == 101) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(101);
-			if (!player.isSubClassActive())
-				player.setBaseClass(101); 
-			Finish(player);
-		} 
-		if (type.equals("Moonli_Sentinel")) {
-			if (player.getClassId().getId() == 102) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(102);
-			if (!player.isSubClassActive())
-				player.setBaseClass(102); 
-			Finish(player);
-		} 
-		if (type.equals("Mystic_Muse")) {
-			if (player.getClassId().getId() == 103) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(103);
-			if (!player.isSubClassActive())
-				player.setBaseClass(103); 
-			Finish(player);
-		} 
-		if (type.equals("Elemental_Master")) {
-			if (player.getClassId().getId() == 104) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(104);
-			if (!player.isSubClassActive())
-				player.setBaseClass(104); 
-			Finish(player);
-		} 
-		if (type.equals("Eva_Saint")) {
-			if (player.getClassId().getId() == 105) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(105);
-			if (!player.isSubClassActive())
-				player.setBaseClass(105); 
-			Finish(player);
-		} 
-		if (type.equals("Shillien_Templar")) {
-			if (player.getClassId().getId() == 106) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(106);
-			if (!player.isSubClassActive())
-				player.setBaseClass(106); 
-			Finish(player);
-		} 
-		if (type.equals("Spectral_Dancer")) {
-			if (player.getClassId().getId() == 107) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(107);
-			if (!player.isSubClassActive())
-				player.setBaseClass(107); 
-			Finish(player);
-		} 
-		if (type.equals("Ghost_Hunter")) {
-			if (player.getClassId().getId() == 108) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(108);
-			if (!player.isSubClassActive())
-				player.setBaseClass(108); 
-			Finish(player);
-		} 
-		if (type.equals("Ghost_Sentinel")) {
-			if (player.getClassId().getId() == 109) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(109);
-			if (!player.isSubClassActive())
-				player.setBaseClass(109); 
-			Finish(player);
-		} 
-		if (type.equals("Storm_Screamer")) {
-			if (player.getClassId().getId() == 110) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(110);
-			if (!player.isSubClassActive())
-				player.setBaseClass(110); 
-			Finish(player);
-		} 
-		if (type.equals("Spectral_Master")) {
-			if (player.getClassId().getId() == 111) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(111);
-			if (!player.isSubClassActive())
-				player.setBaseClass(111); 
-			Finish(player);
-		} 
-		if (type.equals("Shillen_Saint")) {
-			if (player.getClassId().getId() == 112) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(112);
-			if (!player.isSubClassActive())
-				player.setBaseClass(112); 
-			Finish(player);
-		} 
-		if (type.equals("Titan")) {
-			if (player.getClassId().getId() == 113) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(113);
-			if (!player.isSubClassActive())
-				player.setBaseClass(113); 
-			Finish(player);
-		} 
-		if (type.equals("Grand_Khauatari")) {
-			if (player.getClassId().getId() == 114) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(114);
-			if (!player.isSubClassActive())
-				player.setBaseClass(114); 
-			Finish(player);
-		} 
-		if (type.equals("Dominator")) {
-			if (player.getClassId().getId() == 115) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(115);
-			if (!player.isSubClassActive())
-				player.setBaseClass(115); 
-			Finish(player);
-		} 
-		if (type.equals("Doomcryer")) {
-			if (player.getClassId().getId() == 116) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(116);
-			if (!player.isSubClassActive())
-				player.setBaseClass(116); 
-			Finish(player);
-		} 
-		if (type.equals("Fortune_Seeker")) {
-			if (player.getClassId().getId() == 117) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(117);
-			if (!player.isSubClassActive())
-				player.setBaseClass(117); 
-			Finish(player);
-		} 
-		if (type.equals("Maestro")) {
-			if (player.getClassId().getId() == 118) {
-				player.sendMessage("Desculpe, voce ja esta com a Classe " + nameclasse + ".");
-				return;
-			} 
-			RemoverSkills(player);
-			player.setClassId(118);
-			if (!player.isSubClassActive())
-				player.setBaseClass(118); 
-			Finish(player);
-		} 
+			return;
+		}
+		
+		final Integer targetClassId = CLASS_CHANGE_TARGETS.get(type);
+		if (targetClassId == null)
+			return;
+		
+		if (player.getClassId().getId() == targetClassId)
+		{
+			player.sendMessage("Desculpe, voce ja esta com a Classe " + player.getTemplate().getClassName() + ".");
+			return;
+		}
+		
+		if (player.getClassChangeItemId() <= 0 || !player.destroyItemByItemId("Classe Change", player.getClassChangeItemId(), 1, null, true))
+			return;
+		
+		player.setClassChangeItemId(0);
+		RemoverSkills(player);
+		player.setClassId(targetClassId);
+		if (!player.isSubClassActive())
+			player.setBaseClass(targetClassId);
+		Finish(player);
 	}
 	
-	private static void RemoverSkills(Player activeChar) {
-		
+	private static void RemoverSkills(Player activeChar)
+	{
 		for (L2Skill s : activeChar.getSkills().values())
 			activeChar.removeSkill(s);
-		
-		activeChar.destroyItemByItemId("Classe Change", activeChar.getClassChangeItemId(), 1, null, true);
 	}
 	
 	public static void Finish(Player activeChar)
@@ -1164,15 +1000,13 @@ public final class RequestBypassToServer extends L2GameClientPacket
 			}
 		}
 		
-		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+			PreparedStatement statement = con.prepareStatement("DELETE FROM character_hennas WHERE char_obj_id=? AND class_index=?"))
 		{
 			// Remove all henna info stored for this sub-class.
-			PreparedStatement statement = con.prepareStatement("DELETE FROM character_hennas WHERE char_obj_id=? AND class_index=?");
 			statement.setInt(1, activeChar.getObjectId());
 			statement.setInt(2, 0);
 			statement.execute();
-			statement.close();
-			
 		}
 		catch (Exception e)
 		{
