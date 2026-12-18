@@ -40,11 +40,10 @@ public class SpawnTable
 	
 	private void fillSpawnTable()
 	{
-		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+		     PreparedStatement statement = con.prepareStatement("SELECT * FROM spawnlist");
+		     ResultSet rset = statement.executeQuery())
 		{
-			PreparedStatement statement = con.prepareStatement("SELECT * FROM spawnlist");
-			ResultSet rset = statement.executeQuery();
-			
 			L2Spawn spawnDat;
 			NpcTemplate template1;
 			
@@ -101,8 +100,6 @@ public class SpawnTable
 					_log.warning("SpawnTable: Data missing in NPC table for ID: " + rset.getInt("npc_templateid") + ".");
 				}
 			}
-			rset.close();
-			statement.close();
 		}
 		catch (Exception e)
 		{

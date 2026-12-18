@@ -1790,77 +1790,68 @@ public class TvT implements EventTask
 		_maxPlayers = 0;
 		_intervalBetweenMatchs = 0;
 		
-		java.sql.Connection con = null;
-		try
+		try (java.sql.Connection con = L2DatabaseFactory.getInstance().getConnection())
 		{
-			PreparedStatement statement;
-			ResultSet rs;
-			
-			con = L2DatabaseFactory.getInstance().getConnection();
-			
-			statement = con.prepareStatement("Select * from tvt");
-			rs = statement.executeQuery();
-			
 			int teams = 0;
 			
-			while (rs.next())
+			try (PreparedStatement statement = con.prepareStatement("Select * from tvt");
+			     ResultSet rs = statement.executeQuery())
 			{
-				_eventName = rs.getString("eventName");
-				_eventDesc = rs.getString("eventDesc");
-				_joiningLocationName = rs.getString("joiningLocation");
-				_minlvl = rs.getInt("minlvl");
-				_maxlvl = rs.getInt("maxlvl");
-				_npcId = rs.getInt("npcId");
-				_npcX = rs.getInt("npcX");
-				_npcY = rs.getInt("npcY");
-				_npcZ = rs.getInt("npcZ");
-				_npcHeading = rs.getInt("npcHeading");
-				_rewardId = rs.getInt("rewardId");
-				_rewardAmount = rs.getInt("rewardAmount");
-				teams = rs.getInt("teamsCount");
-				_joinTime = rs.getInt("joinTime");
-				_eventTime = rs.getInt("eventTime");
-				_minPlayers = rs.getInt("minPlayers");
-				_maxPlayers = rs.getInt("maxPlayers");
-				_intervalBetweenMatchs = rs.getLong("delayForNextEvent");
+				while (rs.next())
+				{
+					_eventName = rs.getString("eventName");
+					_eventDesc = rs.getString("eventDesc");
+					_joiningLocationName = rs.getString("joiningLocation");
+					_minlvl = rs.getInt("minlvl");
+					_maxlvl = rs.getInt("maxlvl");
+					_npcId = rs.getInt("npcId");
+					_npcX = rs.getInt("npcX");
+					_npcY = rs.getInt("npcY");
+					_npcZ = rs.getInt("npcZ");
+					_npcHeading = rs.getInt("npcHeading");
+					_rewardId = rs.getInt("rewardId");
+					_rewardAmount = rs.getInt("rewardAmount");
+					teams = rs.getInt("teamsCount");
+					_joinTime = rs.getInt("joinTime");
+					_eventTime = rs.getInt("eventTime");
+					_minPlayers = rs.getInt("minPlayers");
+					_maxPlayers = rs.getInt("maxPlayers");
+					_intervalBetweenMatchs = rs.getLong("delayForNextEvent");
+				}
 			}
-			statement.close();
 			
 			int index = -1;
 			if (teams > 0)
 				index = 0;
 			while (index < teams && index > -1)
 			{
-				statement = con.prepareStatement("Select * from tvt_teams where teamId = ?");
-				statement.setInt(1, index);
-				rs = statement.executeQuery();
-				while (rs.next())
+				try (PreparedStatement statement = con.prepareStatement("Select * from tvt_teams where teamId = ?"))
 				{
-					_teams.add(rs.getString("teamName"));
-					_teamPlayersCount.add(0);
-					_teamPointsCount.add(0);
-					_teamColors.add(0);
-					_teamsX.add(0);
-					_teamsY.add(0);
-					_teamsZ.add(0);
-					_teamsX.set(index, rs.getInt("teamX"));
-					_teamsY.set(index, rs.getInt("teamY"));
-					_teamsZ.set(index, rs.getInt("teamZ"));
-					_teamColors.set(index, rs.getInt("teamColor"));
-					
+					statement.setInt(1, index);
+					try (ResultSet rs = statement.executeQuery())
+					{
+						while (rs.next())
+						{
+							_teams.add(rs.getString("teamName"));
+							_teamPlayersCount.add(0);
+							_teamPointsCount.add(0);
+							_teamColors.add(0);
+							_teamsX.add(0);
+							_teamsY.add(0);
+							_teamsZ.add(0);
+							_teamsX.set(index, rs.getInt("teamX"));
+							_teamsY.set(index, rs.getInt("teamY"));
+							_teamsZ.set(index, rs.getInt("teamZ"));
+							_teamColors.set(index, rs.getInt("teamColor"));
+						}
+					}
 				}
 				index++;
-				statement.close();
 			}
 		}
 		catch (Exception e)
 		{
 			_log.info("Exception: loadData(): " + e);
-		}
-		finally
-		{
-			CloseUtil.close(con);
-			con = null;
 		}
 	}
 	
@@ -1869,72 +1860,63 @@ public class TvT implements EventTask
 	 */
 	public static void saveData()
 	{
-		java.sql.Connection con = null;
-		try
+		try (java.sql.Connection con = L2DatabaseFactory.getInstance().getConnection())
 		{
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement statement;
-			
-			statement = con.prepareStatement("Delete from tvt");
-			statement.execute();
-			statement.close();
-			
-			statement = con.prepareStatement("INSERT INTO tvt (eventName, eventDesc, joiningLocation, minlvl, maxlvl, npcId, npcX, npcY, npcZ, npcHeading, rewardId, rewardAmount, teamsCount, joinTime, eventTime, minPlayers, maxPlayers,delayForNextEvent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,?)");
-			statement.setString(1, _eventName);
-			statement.setString(2, _eventDesc);
-			statement.setString(3, _joiningLocationName);
-			statement.setInt(4, _minlvl);
-			statement.setInt(5, _maxlvl);
-			statement.setInt(6, _npcId);
-			statement.setInt(7, _npcX);
-			statement.setInt(8, _npcY);
-			statement.setInt(9, _npcZ);
-			statement.setInt(10, _npcHeading);
-			statement.setInt(11, _rewardId);
-			statement.setInt(12, _rewardAmount);
-			statement.setInt(13, _teams.size());
-			statement.setInt(14, _joinTime);
-			statement.setInt(15, _eventTime);
-			statement.setInt(16, _minPlayers);
-			statement.setInt(17, _maxPlayers);
-			statement.setLong(18, _intervalBetweenMatchs);
-			statement.execute();
-			statement.close();
-			
-			statement = con.prepareStatement("Delete from tvt_teams");
-			statement.execute();
-			statement.close();
-			
-			for (String teamName : _teams)
+			try (PreparedStatement statement = con.prepareStatement("Delete from tvt"))
 			{
-				int index = _teams.indexOf(teamName);
-				
-				if (index == -1)
-				{
-					CloseUtil.close(con);
-					con = null;
-					return;
-				}
-				statement = con.prepareStatement("INSERT INTO tvt_teams (teamId ,teamName, teamX, teamY, teamZ, teamColor) VALUES (?, ?, ?, ?, ?, ?)");
-				statement.setInt(1, index);
-				statement.setString(2, teamName);
-				statement.setInt(3, _teamsX.get(index));
-				statement.setInt(4, _teamsY.get(index));
-				statement.setInt(5, _teamsZ.get(index));
-				statement.setInt(6, _teamColors.get(index));
-				
 				statement.execute();
-				statement.close();
+			}
+			
+			try (PreparedStatement statement = con.prepareStatement("INSERT INTO tvt (eventName, eventDesc, joiningLocation, minlvl, maxlvl, npcId, npcX, npcY, npcZ, npcHeading, rewardId, rewardAmount, teamsCount, joinTime, eventTime, minPlayers, maxPlayers,delayForNextEvent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,?)"))
+			{
+				statement.setString(1, _eventName);
+				statement.setString(2, _eventDesc);
+				statement.setString(3, _joiningLocationName);
+				statement.setInt(4, _minlvl);
+				statement.setInt(5, _maxlvl);
+				statement.setInt(6, _npcId);
+				statement.setInt(7, _npcX);
+				statement.setInt(8, _npcY);
+				statement.setInt(9, _npcZ);
+				statement.setInt(10, _npcHeading);
+				statement.setInt(11, _rewardId);
+				statement.setInt(12, _rewardAmount);
+				statement.setInt(13, _teams.size());
+				statement.setInt(14, _joinTime);
+				statement.setInt(15, _eventTime);
+				statement.setInt(16, _minPlayers);
+				statement.setInt(17, _maxPlayers);
+				statement.setLong(18, _intervalBetweenMatchs);
+				statement.execute();
+			}
+			
+			try (PreparedStatement statement = con.prepareStatement("Delete from tvt_teams"))
+			{
+				statement.execute();
+			}
+			
+			try (PreparedStatement statement = con.prepareStatement("INSERT INTO tvt_teams (teamId ,teamName, teamX, teamY, teamZ, teamColor) VALUES (?, ?, ?, ?, ?, ?)"))
+			{
+				for (String teamName : _teams)
+				{
+					int index = _teams.indexOf(teamName);
+					if (index == -1)
+						continue;
+					
+					statement.setInt(1, index);
+					statement.setString(2, teamName);
+					statement.setInt(3, _teamsX.get(index));
+					statement.setInt(4, _teamsY.get(index));
+					statement.setInt(5, _teamsZ.get(index));
+					statement.setInt(6, _teamColors.get(index));
+					statement.execute();
+					statement.clearParameters();
+				}
 			}
 		}
 		catch (Exception e)
 		{
 			_log.info("Exception: saveData(): " + e);
-		}
-		finally
-		{
-			CloseUtil.close(con);
-			con = null;
 		}
 	}
 	

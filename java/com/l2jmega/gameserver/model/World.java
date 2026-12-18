@@ -14,6 +14,10 @@ import com.l2jmega.gameserver.model.actor.instance.Pet;
 import com.l2jmega.gameserver.model.actor.instance.Player;
 import com.l2jmega.gameserver.model.location.Location;
 
+import com.l2jmega.gameserver.network.clientpackets.Say2;
+import com.l2jmega.gameserver.network.serverpackets.CreatureSay;
+import com.l2jmega.gameserver.network.serverpackets.L2GameServerPacket;
+
 public final class World
 {
 	private static Logger _log = Logger.getLogger(World.class.getName());
@@ -220,9 +224,41 @@ public final class World
 		return _players.size();
 	}
 	
+	/**
+		 * @param string
+		 * @param b
+		 */
+		public static void toAllOnlinePlayers(L2GameServerPacket packet)
+		{
+			for (Player player : World.getInstance().getPlayers())
+			{
+				if (player.isOnline())
+					player.sendPacket(packet);
+			}
+		}
+		
+		public static void announceToOnlinePlayers(String text)
+		{
+			toAllOnlinePlayers(new CreatureSay(Say2.ANNOUNCEMENT, 0, null, text));
+		}
+		
+		public static void announceToOnlinePlayers(String text, boolean critical)
+		{
+			toAllOnlinePlayers(new CreatureSay((critical) ? Say2.CRITICAL_ANNOUNCE : Say2.ANNOUNCEMENT, 0, null, text));
+		}
+		
+	
 	public int getAllPlayersCount()
 	{
 		return _players.size();
 	}
 	
+	public void forEachPlayer(java.util.function.Consumer<Player> action)
+	{
+		for (Player player : getPlayers())
+		{
+			if (player != null && player.isOnline())
+				action.accept(player);
+		}
+	}
 }

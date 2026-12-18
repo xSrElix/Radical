@@ -2,6 +2,7 @@ package com.l2jmega.gameserver.model.base;
 
 import java.util.EnumSet;
 
+import com.l2jmega.Config;
 import com.l2jmega.gameserver.model.actor.instance.Player;
 
 /**
@@ -282,13 +283,16 @@ public enum ClassId
 			if (classId._level != 2)
 				continue;
 			
-			// Overlord, Warsmith or self class may never be taken as subclass
-			if (classId == OVERLORD || classId == WARSMITH || classId == this)
-				continue;
+			if(!Config.ENABLE_CLASS_OVERLORD_Y_WARSMITH)
+							{
+								// Overlord, Warsmith or self class may never be taken as subclass
+								if (classId == OVERLORD || classId == WARSMITH || classId == this)
+									continue;
+							}
 			
 			// Elves may not sub Dark Elves and vice versa
-			if ((_race == ClassRace.ELF && classId._race == ClassRace.DARK_ELF) || (_race == ClassRace.DARK_ELF && classId._race == ClassRace.ELF))
-				continue;
+			//if ((_race == ClassRace.ELF && classId._race == ClassRace.DARK_ELF) || (_race == ClassRace.DARK_ELF && classId._race == ClassRace.ELF))
+				//continue;
 			
 			_subclasses.add(classId);
 		}

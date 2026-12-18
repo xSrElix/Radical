@@ -124,4 +124,9 @@ public final class NpcHtmlMessage extends L2GameServerPacket
 	{
 		_html = _html.replaceAll(pattern, Double.toString(value));
 	}
+	
+	public String getContent()
+	{
+		return _html;
+	}
 }

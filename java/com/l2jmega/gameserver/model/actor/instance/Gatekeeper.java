@@ -6,6 +6,7 @@ import java.util.StringTokenizer;
 
 import com.l2jmega.commons.math.MathUtil;
 import com.l2jmega.commons.random.Rnd;
+import Base.AutoFarm.AutofarmPlayerRoutine;
 
 import com.l2jmega.Config;
 import com.l2jmega.events.ArenaTask;
@@ -22,6 +23,9 @@ import com.l2jmega.gameserver.model.zone.ZoneId;
 import com.l2jmega.gameserver.network.SystemMessageId;
 import com.l2jmega.gameserver.network.serverpackets.ActionFailed;
 import com.l2jmega.gameserver.network.serverpackets.NpcHtmlMessage;
+
+import com.l2jmega.gameserver.network.serverpackets.SystemMessage;
+
 
 public final class Gatekeeper extends Folk
 {
@@ -48,6 +52,7 @@ public final class Gatekeeper extends Folk
 			player.sendMessage("You can not do that!");
 			return;
 		}
+		 final AutofarmPlayerRoutine bot = player.getBot();
 		
 		if (player.isArenaProtection())
 		{
@@ -1250,6 +1255,16 @@ public final class Gatekeeper extends Folk
 				
 				if (player.destroyItemByItemId("Teleport ", (list.isNoble()) ? 6651 : 57, price, this, true))
 					player.teleToLocation(list, 100);
+				
+				player.sendPacket(new SystemMessage(SystemMessageId.WILL_BE_MOVED_INTERFACE));
+				           
+				           
+				           if (player.isAutoFarm())
+				           {
+				               bot.stop();
+				               player.setAutoFarm(false);
+				           }
+				               
 				
 				player.sendPacket(ActionFailed.STATIC_PACKET);
 			}

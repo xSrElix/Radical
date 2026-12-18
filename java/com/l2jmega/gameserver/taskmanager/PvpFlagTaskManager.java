@@ -2,6 +2,8 @@ package com.l2jmega.gameserver.taskmanager;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import com.l2jmega.commons.concurrent.ThreadPool;
 
@@ -15,6 +17,7 @@ import com.l2jmega.gameserver.model.zone.ZoneId;
  */
 public final class PvpFlagTaskManager implements Runnable
 {
+	private static final Logger _log = Logger.getLogger(PvpFlagTaskManager.class.getName());
 	private final Map<Player, Long> _players = new ConcurrentHashMap<>();
 	
 	public static final PvpFlagTaskManager getInstance()
@@ -54,23 +57,32 @@ public final class PvpFlagTaskManager implements Runnable
 		long currentTime = System.currentTimeMillis();
 		for (Map.Entry<Player, Long> entry : _players.entrySet()) {
 			Player player = entry.getKey();
-			
-			if (Config.ENABLE_FLAGZONE && (player.isInsideZone(ZoneId.FLAG) || player.isInsideZone(ZoneId.RAID))) {
+			try {
+				if (player == null) {
+					_players.remove(player);
+					continue;
+				}
+				
+				if (Config.ENABLE_FLAGZONE && (player.isInsideZone(ZoneId.FLAG) || player.isInsideZone(ZoneId.RAID))) {
+					_players.remove(player);
+					continue;
+				}
+				
+				long timeLeft = entry.getValue().longValue();
+				if (currentTime > timeLeft) {
+					_players.remove(player);
+					player.updatePvPFlag(0);
+					continue;
+				}
+				if (currentTime > timeLeft - 5000L) {
+					player.updatePvPFlag(2);
+					continue;
+				} 
+				player.updatePvPFlag(1);
+			} catch (Exception e) {
 				_players.remove(player);
-				continue;
+				_log.log(Level.WARNING, "PvpFlagTaskManager: error updating " + player, e);
 			}
-			
-			long timeLeft = entry.getValue().longValue();
-			if (currentTime > timeLeft) {
-				player.updatePvPFlag(0);
-				_players.remove(player);
-				continue;
-			}
-			if (currentTime > timeLeft - 5000L) {
-				player.updatePvPFlag(2);
-				continue;
-			} 
-			player.updatePvPFlag(1);
 		} 
 	}
 	

@@ -2,6 +2,7 @@ package com.l2jmega;
 
 import com.l2jmega.gameserver.model.holder.IntIntHolder;
 import com.l2jmega.gameserver.model.holder.RewardHolder;
+import com.l2jmega.gameserver.model.location.Location;
 import com.l2jmega.gameserver.model.olympiad.OlympiadPeriod;
 
 import java.io.BufferedReader;
@@ -35,6 +36,12 @@ import com.l2jmega.commons.math.MathUtil;
 public final class Config
 {
 	private static final Logger _log = Logger.getLogger(Config.class.getName());
+	
+	public static final String BOSS_EVENT_FILE = "./config/BossEvent.properties";
+	public static boolean BOSS_EVENT_AUTO_ANNOUNCE;
+	public static boolean BOSS_EVENT_SCREEN_ANNOUNCE;
+	public static boolean BOSS_EVENT_PLAY_SOUND;
+	public static int BOSS_EVENT_ANNOUNCE_INTERVAL; // minutos antes do evento (ex: 10min antes)
 	
 	/** Main */
 	public static final String NETWORK_FILE = "./config/gameserver.ini";
@@ -76,6 +83,34 @@ public final class Config
 	public static final String PVPKING_FILE = "./config/custom/events/PvPKing24hrs.ini";
 	public static final String D_GUARD_FILE = "./config/custom/Protect.ini";
 	
+	public static final String LASTHERO_FILE = "./config/custom/LastHero.ini";
+
+	public static boolean LASTHERO_ENABLED;
+	public static List<String> LASTHERO_START_TIME;
+	public static int LASTHERO_JOIN_TIME;
+	public static int LASTHERO_PREPARE_TIME;
+	public static int LASTHERO_FIGHT_TIME;
+	public static int LASTHERO_MIN_PLAYERS;
+	public static int LASTHERO_MIN_LEVEL;
+	public static int LASTHERO_MAX_LEVEL;
+	public static boolean LASTHERO_ONLY_HEROES;
+	public static int LASTHERO_ARENA_X;
+	public static int LASTHERO_ARENA_Y;
+	public static int LASTHERO_ARENA_Z;
+	public static int LASTHERO_ARENA_RANDOM_OFFSET;
+	public static int LASTHERO_RETURN_X;
+	public static int LASTHERO_RETURN_Y;
+	public static int LASTHERO_RETURN_Z;
+	public static List<RewardHolder> LASTHERO_REWARDS;
+	public static boolean LASTHERO_ANNOUNCE_JOIN;
+	public static String LASTHERO_SCREEN_MESSAGE;
+	
+	public static int     PVP_HERO_TEMP_KILLS;
+	public static int     PVP_HERO_PERMA_KILLS;
+	public static boolean PVP_HERO_TEMP_ANNOUNCE;
+	public static boolean PVP_HERO_PERMA_ANNOUNCE;
+	public static boolean PVP_HERO_GM_COMMAND;
+	
 	// balance por x1 by MeGaPacK
 	public static final String Duelist_FILE = "./config/custom/balance/classes/duelist_vs_class.ini";
 	public static final String DreadNought_FILE = "./config/custom/balance/classes/DreadNought_vs_class.ini";
@@ -108,7 +143,57 @@ public final class Config
 	private static final String Shillien_Saint_FILE = "./config/custom/balance/classes/mages/shillien_saint_vs_class.ini";
 	private static final String Dominator_FILE = "./config/custom/balance/classes/mages/dominator_vs_class.ini";
 	private static final String Doomcryer_FILE = "./config/custom/balance/classes/mages/doomcryer_vs_class.ini";
+	
+	private static final String DONATION_FILE = "./config/donation.properties";
 
+	// Boss Event Vars (adicione se faltar)
+	public static String[] BOSS_EVENT_TIME_OF_DAY;
+	public static int BOSS_EVENT_REGISTER_NPC_ID = 10003;
+	public static int BOSS_EVENT_MIN_PLAYERS = 1;
+	public static int BOSS_EVENT_REGISTRATION_TIME = 30;
+	public static int BOSS_EVENT_TIME_TO_WAIT = 15;
+	public static int BOSS_EVENT_TIME_TO_TELEPORT_PLAYERS = 10;
+	public static int BOSS_EVENT_TIME_TO_DESPAWN_BOSS = 300;
+	public static int BOSS_EVENT_MIN_DAMAGE_TO_OBTAIN_REWARD = 2000;
+	public static boolean BOSS_EVENT_REWARD_LAST_ATTACKER = true;
+	public static boolean BOSS_EVENT_REWARD_MAIN_DAMAGE_DEALER = true;
+	public static boolean BOSS_EVENT_TIME_ON_SCREEN = true;
+	public static Map<Integer, Integer> BOSS_EVENT_GENERAL_REWARDS = new HashMap<>();
+	public static Map<Integer, Integer> BOSS_EVENT_LAST_ATTACKER_REWARDS = new HashMap<>();
+	public static Map<Integer, Integer> BOSS_EVENT_MAIN_DAMAGE_DEALER_REWARDS = new HashMap<>();
+	public static List<Integer> BOSS_EVENT_BOSS_LIST = new ArrayList<>();
+	public static List<Location> BOSS_EVENT_LOCATIONS_LIST = new ArrayList<>();
+	public static Location BOSS_EVENT_REGISTRATION_NPC_LOCATION;
+	
+	// ===================================================================
+	// OFFLINE FARM - CONFIGURAÇÕES PERSONALIZADAS (2025)
+	// ===================================================================
+	public static final String OFF_FILE = "./config/custom/OfflineFarm.properties";
+	public static boolean OFFLINE_FARM_ENABLED;
+	public static boolean OFFLINE_FARM_REQUIRE_AUTOFARM;
+	public static int     OFFLINE_FARM_ITEM_ID;
+	public static int     OFFLINE_FARM_ITEM_COUNT;
+	
+	public static int      OFFLINE_FARM_FREE_MAX_ACCOUNTS_PER_IP;    // Limite para contas FREE
+	public static int      OFFLINE_FARM_VIP_MAX_ACCOUNTS_PER_IP;     // Limite para contas VIP
+
+	public static boolean OFFLINE_FARM_CUSTOM_APPEARANCE;             // Usa aparência customizada
+	public static String  OFFLINE_FARM_TITLE;                         // Título quando está em offline
+	public static int     OFFLINE_FARM_NAME_COLOR;                    // Cor do nome (hex sem 0x)
+	public static int     OFFLINE_FARM_TITLE_COLOR;                   // Cor do título (hex sem 0x)
+
+	public static boolean OFFLINE_FARM_ONLY_VIP;                      // Só VIP pode usar .offline
+	
+	// DUAL CLASSE
+	public static boolean KEEP_SUBCLASS_SKILLS;
+	
+	public static int SUBCLASS_CHANGE_ITEM_ID;
+	public static long SUBCLASS_CHANGE_ITEM_AMOUNT;
+	public static boolean ENABLE_SUBCLASS_CHANGE_FEE;
+	
+	public static boolean ENABLE_CLASS_OVERLORD_Y_WARSMITH;
+	
+	public static boolean BLOCK_SELL_ITEMS_ADENA;
 	
 	public static String RAID_RESPAWN_IDS;
 	public static List<Integer> RAID_RESPAWN_IDS_LIST;
@@ -1834,6 +1919,7 @@ public final class Config
 	public static int MIN_PROTOCOL_REVISION;
 	public static int MAX_PROTOCOL_REVISION;
 	
+	
 	// --------------------------------------------------
 	// Those "hidden" settings haven't configs to avoid admins to fuck their server
 	// You still can experiment changing values here. But don't say I didn't warn you.
@@ -2448,6 +2534,7 @@ public final class Config
 	public static float Archmage_vs_Shillien_Saint;
 	public static float Archmage_vs_Dominator;
 	public static float Archmage_vs_Doomcryer;
+	public static float Archmage_vs_Archmage;
 	
 	public static float Soultaker_vs_Duelist;
 	public static float Soultaker_vs_DreadNought;
@@ -2479,6 +2566,7 @@ public final class Config
 	public static float Soultaker_vs_Shillien_Saint;
 	public static float Soultaker_vs_Dominator;
 	public static float Soultaker_vs_Doomcryer;
+	public static float Soultaker_vs_Soultaker;
 	
 	public static float Arcana_Lord_vs_Duelist;
 	public static float Arcana_Lord_vs_DreadNought;
@@ -2510,6 +2598,7 @@ public final class Config
 	public static float Arcana_Lord_vs_Shillien_Saint;
 	public static float Arcana_Lord_vs_Dominator;
 	public static float Arcana_Lord_vs_Doomcryer;
+	public static float Arcana_Lord_vs_Arcana_Lord;
 	
 	public static float Cardinal_vs_Duelist;
 	public static float Cardinal_vs_DreadNought;
@@ -2541,6 +2630,7 @@ public final class Config
 	public static float Cardinal_vs_Shillien_Saint;
 	public static float Cardinal_vs_Dominator;
 	public static float Cardinal_vs_Doomcryer;
+	public static float Cardinal_vs_Cardinal;
 	
 	public static float Hierophant_vs_Duelist;
 	public static float Hierophant_vs_DreadNought;
@@ -2572,6 +2662,7 @@ public final class Config
 	public static float Hierophant_vs_Shillien_Saint;
 	public static float Hierophant_vs_Dominator;
 	public static float Hierophant_vs_Doomcryer;
+	public static float Hierophant_vs_Hierophant;
 	
 	public static float Mystic_Muse_vs_Duelist;
 	public static float Mystic_Muse_vs_DreadNought;
@@ -2603,6 +2694,7 @@ public final class Config
 	public static float Mystic_Muse_vs_Shillien_Saint;
 	public static float Mystic_Muse_vs_Dominator;
 	public static float Mystic_Muse_vs_Doomcryer;
+	public static float Mystic_Muse_vs_Mystic_Muse;
 	
 	public static float Elemental_Master_vs_Duelist;
 	public static float Elemental_Master_vs_DreadNought;
@@ -2634,6 +2726,7 @@ public final class Config
 	public static float Elemental_Master_vs_Shillien_Saint;
 	public static float Elemental_Master_vs_Dominator;
 	public static float Elemental_Master_vs_Doomcryer;
+	public static float Elemental_Master_vs_Elemental_Master;
 	
 	public static float Eva_s_Saint_vs_Duelist;
 	public static float Eva_s_Saint_vs_DreadNought;
@@ -2665,6 +2758,7 @@ public final class Config
 	public static float Eva_s_Saint_vs_Shillien_Saint;
 	public static float Eva_s_Saint_vs_Dominator;
 	public static float Eva_s_Saint_vs_Doomcryer;
+	public static float Eva_s_Saint_vs_Eva_s_Saint;
 	
 	public static float Storm_Screamer_vs_Duelist;
 	public static float Storm_Screamer_vs_DreadNought;
@@ -2696,6 +2790,7 @@ public final class Config
 	public static float Storm_Screamer_vs_Shillien_Saint;
 	public static float Storm_Screamer_vs_Dominator;
 	public static float Storm_Screamer_vs_Doomcryer;
+	public static float Storm_Screamer_vs_Storm_Screamer;
 	
 	public static float Spectral_Master_vs_Duelist;
 	public static float Spectral_Master_vs_DreadNought;
@@ -2727,6 +2822,7 @@ public final class Config
 	public static float Spectral_Master_vs_Shillien_Saint;
 	public static float Spectral_Master_vs_Dominator;
 	public static float Spectral_Master_vs_Doomcryer;
+	public static float Spectral_Master_vs_Spectral_Master;
 	
 	public static float Shillien_Saint_vs_Duelist;
 	public static float Shillien_Saint_vs_DreadNought;
@@ -2758,6 +2854,7 @@ public final class Config
 	public static float Shillien_Saint_vs_Spectral_Master;
 	public static float Shillien_Saint_vs_Dominator;
 	public static float Shillien_Saint_vs_Doomcryer;
+	public static float Shillien_Saint_vs_Shillien_Saint;
 	
 	public static float Dominator_vs_Duelist;
 	public static float Dominator_vs_DreadNought;
@@ -2789,6 +2886,7 @@ public final class Config
 	public static float Dominator_vs_Spectral_Master;
 	public static float Dominator_vs_Shillien_Saint;
 	public static float Dominator_vs_Doomcryer;
+	public static float Dominator_vs_Dominator;
 	
 	public static float Doomcryer_vs_Duelist;
 	public static float Doomcryer_vs_DreadNought;
@@ -2820,13 +2918,82 @@ public final class Config
 	public static float Doomcryer_vs_Spectral_Master;
 	public static float Doomcryer_vs_Shillien_Saint;
 	public static float Doomcryer_vs_Dominator;
+	public static float Doomcryer_vs_Doomcryer;
 	
+	/** Donation System */
+	public static String[] DONATION_ALLOWED_EMAILS;
+	public static String DONATION_MP_TOKEN;
+	public static String DONATION_MP_CURRENCY;
+	public static int[] DONATION_MP_LINK_DROPDOWN;
+	public static String[] DONATION_MP_CURRENCIES;
+	public static boolean DONATION_ENABLED;
+	public static boolean DONATION_REQUIRE_TERMS;
+	public static boolean DONATION_CLEAR_CHAR;
+	public static boolean DONATION_PAYPAL_LINK;
+	public static boolean DONATION_PAYPAL_SANDBOX_ENABLED;
+	public static int DONATION_PAYPAL_LINK_EXPIRATION_TIME;
+	public static double DONATION_PAYPAL_PRICE;
+	public static String DONATION_PAYPAL_CLIENT_ID;
+	public static String DONATION_PAYPAL_CLIENT_SECRET;
+	public static String DONATION_PAYPAL_ACCOUNT_EMAIL;
+	public static String DONATION_PAYPAL_CURRENCY;
+	public static String[] DONATION_PAYPAL_CURRENCIES;
+	public static int[] DONATION_PAYPAL_DROPDOWN;
+	public static String DONATION_PAYPAL_WEBSITE;
+	public static String DONATION_PAYPAL_NOTE_MSG;
+	public static String DONATION_PAYPAL_LOGO_IMAGE;
+	public static String DONATION_PAYPAL_PHONE_NUMBER;
+	public static String DONATION_PAYPAL_PHONE_CODE;
+	public static boolean DONATION_PAYPAL_MAIL;
+	public static boolean DONATION_BINANCE_PAY;
+	public static boolean DONATION_BINANCE_MAIL;
+	public static double DONATION_BINANCE_PRICE;
+	public static String DONATION_BINANCE_API_KEY;
+	public static String DONATION_BINANCE_SECRET_KEY;
+	public static String DONATION_BINANCE_FIAT_CURRENCY;
+	public static String[] DONATION_BINANCE_PAY_CURRENCY;
+	public static int[] DONATION_BINANCE_DROPDOWN;
+	public static int DONATION_BINANCE_EXPIRATION_TIME;
+	public static int DONATION_BINANCE_CURRENCY_TASK_INTERVAL;
+	public static String DONATION_SERVER_NAME;
+	public static String DONATION_MAILER_TOKEN;
+	public static String DONATION_MAILER_ADDRESS;
+	public static String DONATION_MAILER_TEMPLATE;
+	public static String DONATION_MP_PIX_ACCOUNT_OWNER;
+	public static String DONATION_MP_PIX_ACCOUNT_CPF;
+	public static String DONATION_MP_PIX_ACCOUNT_BANK;
+	public static int[] DONATION_MP_PIX_DROPDOWN;
+	public static boolean DONATION_MP_PIX;
+	public static boolean DONATION_MP_LINK;
+	public static boolean DONATION_DELETE_INACTIVE;
+	public static boolean DONATION_DELETE_PAYMENT_DATA;
+	public static boolean DONATION_HIDE_ENDED;
+	public static boolean DONATION_MP_LINK_MAIL;
+	public static boolean DONATION_MP_PIX_MAIL;
+	public static double DONATION_MP_PIX_PRICE;
+	public static double DONATION_MP_LINK_PRICE;
+	public static int DONATION_MP_PIX_EXPIRATION_TIME;
+	public static int DONATION_MP_LINK_EXPIRATION_TIME;
+	public static int DONATION_MAXIMUM_NUMBER_EMAILS;
+	public static int DONATION_PAY_TIME;
+	public static int DONATION_CHECK_TIME;
+	public static int DONATION_PURCHASABLE_ITEM;
+	public static int DONATION_CURRENCY_TASK_INTERVAL;
+	public static String DONATION_CURRENCY_CB_API_KEY;
+	public static boolean DONATION_CURRENCY_AWESOMEAPI;
+	public static boolean DONATION_CALCULATOR;
+	public static boolean DONATION_DROPDOWN;
 	
-	
-	
-	
-	
-	
+	// =============================================================
+	// HERO + VIP TEMPORÁRIO POR BOSS ESPECÍFICO (COM RESPAWN)
+	// =============================================================
+	public static boolean CUSTOM_BOSS_REWARDS_ENABLED;
+
+	public static final Map<Integer, Integer> VIP_BOSS_IDS_TO_TIME = new HashMap<>();   // bossId → tempo VIP (horas)
+	public static final Map<Integer, Integer> VIP_BOSS_IDS_TO_RESPAWN = new HashMap<>();  // bossId → respawn (horas)
+
+	public static final Map<Integer, Integer> HERO_BOSS_IDS_TO_TIME = new HashMap<>();  // bossId → tempo Hero (horas)
+	public static final Map<Integer, Integer> HERO_BOSS_IDS_TO_RESPAWN = new HashMap<>(); // bossId → respawn (horas)
 	
 	/**
 	 * Initialize {@link ExProperties} from specified configuration file.
@@ -2895,6 +3062,69 @@ public final class Config
 			i++;
 		}
 		return result;
+	}
+	
+	
+	
+	// ====================== RANDOM BOX SYSTEM - 100% CONFIG ======================
+	public static boolean RANDOM_BOX_ENABLED;
+	public static final Map<Integer, List<RewardHolder>> RANDOM_BOX_REWARDS = new HashMap<>();
+
+	private static void loadRandomBox()
+	{
+	    final ExProperties prop = initProperties("./config/custom/RandomBox.ini");
+	    
+	    RANDOM_BOX_ENABLED = prop.getProperty("RandomBoxEnabled", true);
+	    RANDOM_BOX_REWARDS.clear();
+	    
+	    int loadedBoxes = 0;
+	    
+	    for (Object keyObj : prop.keySet())
+	    {
+	        String key = (String) keyObj;
+	        if (!key.startsWith("Box_"))
+	            continue;
+	            
+	        try
+	        {
+	            int boxItemId = Integer.parseInt(key.substring(4));
+	            String line = prop.getProperty(key).trim();
+	            if (line.isEmpty()) continue;
+	                
+	            List<RewardHolder> rewards = new ArrayList<>();
+	            String[] items = line.split(";");
+	            
+	            for (String item : items)
+	            {
+	                String[] data = item.trim().split(",");
+	                if (data.length < 3) continue;
+	                    
+	                int id     = Integer.parseInt(data[0]);
+	                int min    = Integer.parseInt(data[1]);
+	                int max    = Integer.parseInt(data[2]);
+	                
+	                // AQUI É A MÁGICA: aceita 0.5, 0.01, 5.5, etc.
+	                double chancePercent = data.length >= 4 ? Double.parseDouble(data[3]) : 100.0;
+	                // Converte para inteiro com 2 casas decimais (0.01% = 1 em 10000)
+	                int chance = (int) (chancePercent * 100);
+	                chance = Math.max(1, Math.min(1000000, chance)); // mínimo 0,0001% (1 em 1 milhão)
+	                
+	                rewards.add(new RewardHolder(id, min, max, chance));
+	            }
+	            
+	            if (!rewards.isEmpty())
+	            {
+	                RANDOM_BOX_REWARDS.put(boxItemId, rewards);
+	                loadedBoxes++;
+	            }
+	        }
+	        catch (Exception e)
+	        {
+	            _log.warning("RandomBox: Erro na linha: " + key);
+	        }
+	    }
+	    
+	    _log.info("RandomBox: Carregadas " + loadedBoxes + " caixas (suporte a 0,01% de chance).");
 	}
 	
 	/**
@@ -3514,6 +3744,50 @@ public final class Config
 		AUGMENTATION_TOP_SKILL_CHANCE = enchant.getProperty("AugmentationTopSkillChance", 60);
 		AUGMENTATION_TOP_GLOW_CHANCE = enchant.getProperty("AugmentationTopGlowChance", 100);
 		AUGMENTATION_BASESTAT_CHANCE = enchant.getProperty("AugmentationBaseStatChance", 1);
+	}
+	
+	public static void loadLastHero()
+	{
+	    ExProperties lhe = initProperties(LASTHERO_FILE);
+
+	    LASTHERO_ENABLED = lhe.getProperty("LastHeroEnabled", false);
+	    LASTHERO_START_TIME = Arrays.asList(lhe.getProperty("LastHeroStartTime", "20:00").split(";"));
+	    LASTHERO_JOIN_TIME = lhe.getProperty("LastHeroJoinTime", 10);
+	    LASTHERO_PREPARE_TIME = lhe.getProperty("LastHeroPrepareTime", 30);
+	    LASTHERO_FIGHT_TIME = lhe.getProperty("LastHeroFightTime", 15);
+	    LASTHERO_MIN_PLAYERS = lhe.getProperty("LastHeroMinPlayers", 10);
+	    LASTHERO_MIN_LEVEL = lhe.getProperty("LastHeroMinLevel", 76);
+	    LASTHERO_MAX_LEVEL = lhe.getProperty("LastHeroMaxLevel", 85);
+	    LASTHERO_ONLY_HEROES = lhe.getProperty("LastHeroOnlyHeroes", false);
+
+	    LASTHERO_ARENA_X = lhe.getProperty("LastHeroArenaX", 83432);
+	    LASTHERO_ARENA_Y = lhe.getProperty("LastHeroArenaY", 148107);
+	    LASTHERO_ARENA_Z = lhe.getProperty("LastHeroArenaZ", -3404);
+	    LASTHERO_ARENA_RANDOM_OFFSET = lhe.getProperty("LastHeroArenaRandomOffset", 300);
+
+	    LASTHERO_RETURN_X = lhe.getProperty("LastHeroReturnX", 82698);
+	    LASTHERO_RETURN_Y = lhe.getProperty("LastHeroReturnY", 148617);
+	    LASTHERO_RETURN_Z = lhe.getProperty("LastHeroReturnZ", -3473);
+
+	    LASTHERO_ANNOUNCE_JOIN = lhe.getProperty("LastHeroAnnounceJoin", true);
+	    LASTHERO_SCREEN_MESSAGE = lhe.getProperty("LastHeroScreenMessage", "Last Hero Event Started!");
+
+	    LASTHERO_REWARDS = new ArrayList<>();
+	    String[] rewardParts = lhe.getProperty("LastHeroRewards", "57,5000000,5000000").split(";");
+	    for (String part : rewardParts)
+	    {
+	        String[] values = part.trim().split(",");
+	        if (values.length >= 3)
+	        {
+	            int id = Integer.parseInt(values[0].trim());
+	            int min = Integer.parseInt(values[1].trim());
+	            int max = Integer.parseInt(values[2].trim());
+	            int chance = (values.length >= 4) ? Integer.parseInt(values[3].trim()) : 100;
+	            LASTHERO_REWARDS.add(new RewardHolder(id, min, max, chance));
+	        }
+	    }
+
+	    _log.info("LastHero Event: Loaded " + LASTHERO_START_TIME.size() + " schedules.");
 	}
 	
 	/**
@@ -4248,6 +4522,30 @@ public final class Config
 		
 	}
 	
+	// ===================================================================
+	// CARREGAMENTO DAS CONFIGS (colar no final do método estático do Config.java)
+	// ===================================================================
+
+	private static void loadOfflineFarmSettings()
+	{
+	    ExProperties offlinefarm = initProperties("./config/custom/OfflineFarm.properties");
+
+	    OFFLINE_FARM_ENABLED                    = offlinefarm.getProperty("OfflineFarmEnabled", true);
+	    OFFLINE_FARM_REQUIRE_AUTOFARM           = offlinefarm.getProperty("RequireAutoFarm", false);
+	    OFFLINE_FARM_ITEM_ID                    = offlinefarm.getProperty("OfflineFarmItemId", 4356);
+	    OFFLINE_FARM_ITEM_COUNT                 = offlinefarm.getProperty("OfflineFarmItemCount", 1);
+	    
+	    OFFLINE_FARM_FREE_MAX_ACCOUNTS_PER_IP  = offlinefarm.getProperty("OfflineFarmFreeMaxAccountsPerIp", 1);
+	    OFFLINE_FARM_VIP_MAX_ACCOUNTS_PER_IP   = offlinefarm.getProperty("OfflineFarmVipMaxAccountsPerIp", 4);
+
+	    OFFLINE_FARM_CUSTOM_APPEARANCE          = offlinefarm.getProperty("OfflineFarmCustomAppearance", true);
+	    OFFLINE_FARM_TITLE                      = offlinefarm.getProperty("OfflineFarmTitle", "✦ Offline Farm ✦");
+	    OFFLINE_FARM_NAME_COLOR                 = Integer.decode("0x" + offlinefarm.getProperty("OfflineFarmNameColor", "FFD700"));
+	    OFFLINE_FARM_TITLE_COLOR                = Integer.decode("0x" + offlinefarm.getProperty("OfflineFarmTitleColor", "00FF00"));
+
+	    OFFLINE_FARM_ONLY_VIP                   = offlinefarm.getProperty("OfflineFarmOnlyVip", true);
+	}
+	
 	/**
 	 * Loads L2JMega settings.
 	 */
@@ -4262,6 +4560,14 @@ public final class Config
 		NAME_CTF = l2jmega.getProperty("NameCTFEvent", "CTF:");
 		NAME_PVP = l2jmega.getProperty("NamePvPEvent", "PvPEvent:");
 		NAME_EVENT = l2jmega.getProperty("NamePartyZone", "PartyZone:");
+		
+		KEEP_SUBCLASS_SKILLS = Boolean.parseBoolean(l2jmega.getProperty("AcumularSubClasse", "False"));
+		ENABLE_CLASS_OVERLORD_Y_WARSMITH = Boolean.parseBoolean(l2jmega.getProperty("EnableSubClassOverlordYWarmith", "False"));
+		BLOCK_SELL_ITEMS_ADENA  = Boolean.parseBoolean(l2jmega.getProperty("DisablePriceAdenaItems", "False"));
+		
+		SUBCLASS_CHANGE_ITEM_ID = Integer.parseInt(l2jmega.getProperty("SubclassChangeItemId", "4037"));
+		SUBCLASS_CHANGE_ITEM_AMOUNT = Long.parseLong(l2jmega.getProperty("SubclassChangeItemAmount", "1"));
+		ENABLE_SUBCLASS_CHANGE_FEE = Boolean.parseBoolean(l2jmega.getProperty("EnableSubclassChangeFee", "true"));
 		
 		ANNOUNCE_ID_EVENT = Integer.parseInt(l2jmega.getProperty("AnnounceIdEvents", "3"));
 		BLOCK_AIOX_PVPZONE = Boolean.parseBoolean(l2jmega.getProperty("BlockAiox_inPvpZone", "false"));
@@ -4376,6 +4682,12 @@ public final class Config
 		START_VIP = l2jmega.getProperty("Start_vip_24hrs", false);
 		
 		STATUS_CMD = l2jmega.getProperty("StatusCMD", false);
+		
+		PVP_HERO_TEMP_KILLS      = Integer.parseInt(l2jmega.getProperty("PvpHeroTempKills", "5"));
+		PVP_HERO_PERMA_KILLS     = Integer.parseInt(l2jmega.getProperty("PvpHeroPermaKills", "100"));
+		PVP_HERO_TEMP_ANNOUNCE   = Boolean.parseBoolean(l2jmega.getProperty("PvpHeroTempAnnounce", "true"));
+		PVP_HERO_PERMA_ANNOUNCE  = Boolean.parseBoolean(l2jmega.getProperty("PvpHeroPermaAnnounce", "true"));
+		PVP_HERO_GM_COMMAND      = Boolean.parseBoolean(l2jmega.getProperty("PvpHeroGMCommand", "true"));
 		
 		NEWS_1 = l2jmega.getProperty("News_url", "");
 		NEWS_2 = l2jmega.getProperty("News2_url", "");
@@ -4610,6 +4922,42 @@ public final class Config
 		OFFLINE_SET_NAME_COLOR = Boolean.parseBoolean(l2jmega.getProperty("OfflineSetNameColor", "false"));
 		OFFLINE_NAME_COLOR = Integer.decode("0x" + l2jmega.getProperty("OfflineNameColor", "808080"));
 		
+		CUSTOM_BOSS_REWARDS_ENABLED = l2jmega.getProperty("CustomBossRewardsEnabled", false);
+
+		if (CUSTOM_BOSS_REWARDS_ENABLED)
+		{
+		    // Lista VIP: bossId,tempoVip,respawn; bossId2,tempoVip2,respawn2; ...
+		    String vipList = l2jmega.getProperty("VipBossList", "");
+		    if (!vipList.isEmpty())
+		    {
+		        for (String part : vipList.split(";"))
+		        {
+		            String[] data = part.trim().split(",");
+		            if (data.length != 3) continue;
+		            int bossId = Integer.parseInt(data[0]);
+		            int vipTime = Integer.parseInt(data[1]);
+		            int respawn = Integer.parseInt(data[2]);
+		            if (vipTime > 0) VIP_BOSS_IDS_TO_TIME.put(bossId, vipTime);
+		            if (respawn > 0) VIP_BOSS_IDS_TO_RESPAWN.put(bossId, respawn);
+		        }
+		    }
+
+		    // Lista HERO: mesmo formato
+		    String heroList = l2jmega.getProperty("HeroBossList", "");
+		    if (!heroList.isEmpty())
+		    {
+		        for (String part : heroList.split(";"))
+		        {
+		            String[] data = part.trim().split(",");
+		            if (data.length != 3) continue;
+		            int bossId = Integer.parseInt(data[0]);
+		            int heroTime = Integer.parseInt(data[1]);
+		            int respawn = Integer.parseInt(data[2]);
+		            if (heroTime > 0) HERO_BOSS_IDS_TO_TIME.put(bossId, heroTime);
+		            if (respawn > 0) HERO_BOSS_IDS_TO_RESPAWN.put(bossId, respawn);
+		        }
+		    }
+		}
 	}
 	
 	
@@ -6341,6 +6689,7 @@ public final class Config
 		Archmage_vs_Shillien_Saint = Float.parseFloat(dmg.getProperty("Archmage_vs_Shillien_Saint", "1.00"));
 		Archmage_vs_Dominator = Float.parseFloat(dmg.getProperty("Archmage_vs_Dominator", "1.00"));
 		Archmage_vs_Doomcryer = Float.parseFloat(dmg.getProperty("Archmage_vs_Doomcryer", "1.00"));
+		Archmage_vs_Archmage  = Float.parseFloat(dmg.getProperty("Archmage_vs_Archmage", "1.00"));
 	}
 	
 	/**
@@ -6379,6 +6728,7 @@ public final class Config
 		Soultaker_vs_Shillien_Saint = Float.parseFloat(dmg.getProperty("Soultaker_vs_Shillien_Saint", "1.00"));
 		Soultaker_vs_Dominator = Float.parseFloat(dmg.getProperty("Soultaker_vs_Dominator", "1.00"));
 		Soultaker_vs_Doomcryer = Float.parseFloat(dmg.getProperty("Soultaker_vs_Doomcryer", "1.00"));
+		Soultaker_vs_Soultaker = Float.parseFloat(dmg.getProperty("Soultaker_vs_Soultaker", "1.00"));
 	}
 	
 	/**
@@ -6417,6 +6767,7 @@ public final class Config
 		Arcana_Lord_vs_Shillien_Saint = Float.parseFloat(dmg.getProperty("Arcana_Lord_vs_Shillien_Saint", "1.00"));
 		Arcana_Lord_vs_Dominator = Float.parseFloat(dmg.getProperty("Arcana_Lord_vs_Dominator", "1.00"));
 		Arcana_Lord_vs_Doomcryer = Float.parseFloat(dmg.getProperty("Arcana_Lord_vs_Doomcryer", "1.00"));
+		Arcana_Lord_vs_Arcana_Lord = Float.parseFloat(dmg.getProperty("Arcana_Lord_vs_Arcana_Lord", "1.00"));
 	}
 	
 	/**
@@ -6455,6 +6806,7 @@ public final class Config
 		Cardinal_vs_Shillien_Saint = Float.parseFloat(dmg.getProperty("Cardinal_vs_Shillien_Saint", "1.00"));
 		Cardinal_vs_Dominator = Float.parseFloat(dmg.getProperty("Cardinal_vs_Dominator", "1.00"));
 		Cardinal_vs_Doomcryer = Float.parseFloat(dmg.getProperty("Cardinal_vs_Doomcryer", "1.00"));
+		Cardinal_vs_Cardinal = Float.parseFloat(dmg.getProperty("Cardinal_vs_Cardinal", "1.00"));
 	}
 	
 	/**
@@ -6493,6 +6845,7 @@ public final class Config
 		Hierophant_vs_Shillien_Saint = Float.parseFloat(dmg.getProperty("Hierophant_vs_Shillien_Saint", "1.00"));
 		Hierophant_vs_Dominator = Float.parseFloat(dmg.getProperty("Hierophant_vs_Dominator", "1.00"));
 		Hierophant_vs_Doomcryer = Float.parseFloat(dmg.getProperty("Hierophant_vs_Doomcryer", "1.00"));
+		Hierophant_vs_Hierophant = Float.parseFloat(dmg.getProperty("Hierophant_vs_Hierophant", "1.00"));
 	}
 	
 	/**
@@ -6531,6 +6884,7 @@ public final class Config
 		Mystic_Muse_vs_Shillien_Saint = Float.parseFloat(dmg.getProperty("Mystic_Muse_vs_Shillien_Saint", "1.00"));
 		Mystic_Muse_vs_Dominator = Float.parseFloat(dmg.getProperty("Mystic_Muse_vs_Dominator", "1.00"));
 		Mystic_Muse_vs_Doomcryer = Float.parseFloat(dmg.getProperty("Mystic_Muse_vs_Doomcryer", "1.00"));
+		Mystic_Muse_vs_Mystic_Muse = Float.parseFloat(dmg.getProperty("Mystic_Muse_vs_Mystic_Muse", "1.00"));
 	}
 	
 	/**
@@ -6569,6 +6923,7 @@ public final class Config
 		Elemental_Master_vs_Shillien_Saint = Float.parseFloat(dmg.getProperty("Elemental_Master_vs_Shillien_Saint", "1.00"));
 		Elemental_Master_vs_Dominator = Float.parseFloat(dmg.getProperty("Elemental_Master_vs_Dominator", "1.00"));
 		Elemental_Master_vs_Doomcryer = Float.parseFloat(dmg.getProperty("Elemental_Master_vs_Doomcryer", "1.00"));
+		Elemental_Master_vs_Elemental_Master = Float.parseFloat(dmg.getProperty("Elemental_Master_vs_Elemental_Master", "1.00"));
 	}
 	
 	/**
@@ -6607,6 +6962,7 @@ public final class Config
 		Eva_s_Saint_vs_Shillien_Saint = Float.parseFloat(dmg.getProperty("Eva_s_Saint_vs_Shillien_Saint", "1.00"));
 		Eva_s_Saint_vs_Dominator = Float.parseFloat(dmg.getProperty("Eva_s_Saint_vs_Dominator", "1.00"));
 		Eva_s_Saint_vs_Doomcryer = Float.parseFloat(dmg.getProperty("Eva_s_Saint_vs_Doomcryer", "1.00"));
+		Eva_s_Saint_vs_Eva_s_Saint = Float.parseFloat(dmg.getProperty("Eva_s_Saint_vs_Eva_s_Saint", "1.00"));
 	}
 	
 	/**
@@ -6645,6 +7001,7 @@ public final class Config
 		Storm_Screamer_vs_Shillien_Saint = Float.parseFloat(dmg.getProperty("Storm_Screamer_vs_Shillien_Saint", "1.00"));
 		Storm_Screamer_vs_Dominator = Float.parseFloat(dmg.getProperty("Storm_Screamer_vs_Dominator", "1.00"));
 		Storm_Screamer_vs_Doomcryer = Float.parseFloat(dmg.getProperty("Storm_Screamer_vs_Doomcryer", "1.00"));
+		Storm_Screamer_vs_Storm_Screamer = Float.parseFloat(dmg.getProperty("Storm_Screamer_vs_Storm_Screamer", "1.00"));
 	}
 	
 	/**
@@ -6683,6 +7040,7 @@ public final class Config
 		Spectral_Master_vs_Shillien_Saint = Float.parseFloat(dmg.getProperty("Spectral_Master_vs_Shillien_Saint", "1.00"));
 		Spectral_Master_vs_Dominator = Float.parseFloat(dmg.getProperty("Spectral_Master_vs_Dominator", "1.00"));
 		Spectral_Master_vs_Doomcryer = Float.parseFloat(dmg.getProperty("Spectral_Master_vs_Doomcryer", "1.00"));
+		Spectral_Master_vs_Spectral_Master = Float.parseFloat(dmg.getProperty("Spectral_Master_vs_Spectral_Master", "1.00"));
 	}
 	
 	/**
@@ -6721,7 +7079,9 @@ public final class Config
 		Shillien_Saint_vs_Spectral_Master = Float.parseFloat(dmg.getProperty("Shillien_Saint_vs_Spectral_Master", "1.00"));
 		Shillien_Saint_vs_Dominator = Float.parseFloat(dmg.getProperty("Shillien_Saint_vs_Dominator", "1.00"));
 		Shillien_Saint_vs_Doomcryer = Float.parseFloat(dmg.getProperty("Shillien_Saint_vs_Doomcryer", "1.00"));
+		Shillien_Saint_vs_Shillien_Saint = Float.parseFloat(dmg.getProperty("Shillien_Saint_vs_Shillien_Saint", "1.00"));
 	}
+	
 	
 	/**
 	 * load class Dominator
@@ -6759,6 +7119,7 @@ public final class Config
 		Dominator_vs_Spectral_Master = Float.parseFloat(dmg.getProperty("Dominator_vs_Spectral_Master", "1.00"));
 		Dominator_vs_Shillien_Saint = Float.parseFloat(dmg.getProperty("Dominator_vs_Shillien_Saint", "1.00"));
 		Dominator_vs_Doomcryer = Float.parseFloat(dmg.getProperty("Dominator_vs_Doomcryer", "1.00"));
+		Dominator_vs_Dominator = Float.parseFloat(dmg.getProperty("Dominator_vs_Dominator", "1.00"));
 	}
 	
 	/**
@@ -6797,6 +7158,7 @@ public final class Config
 		Doomcryer_vs_Spectral_Master = Float.parseFloat(dmg.getProperty("Doomcryer_vs_Spectral_Master", "1.00"));
 		Doomcryer_vs_Shillien_Saint = Float.parseFloat(dmg.getProperty("Doomcryer_vs_Shillien_Saint", "1.00"));
 		Doomcryer_vs_Dominator = Float.parseFloat(dmg.getProperty("Doomcryer_vs_Dominator", "1.00"));
+		Doomcryer_vs_Doomcryer = Float.parseFloat(dmg.getProperty("Doomcryer_vs_Doomcryer", "1.00"));
 	}
 	
 	/**
@@ -7225,6 +7587,13 @@ public final class Config
 		// server settings
 		loadServer();
 		
+		loadBossEvent();
+		_log.info("BossEvent Config loaded.");
+		
+		loadDonation();
+		loadOfflineFarmSettings();
+		
+		loadRandomBox();
 	}
 	
 	public static final void loadLoginServer()
@@ -7258,6 +7627,155 @@ public final class Config
 		// geoengine settings
 		loadGeoengine();
 	}
+	
+	private static final void loadBossEvent()
+	{
+	    final ExProperties boss = initProperties(BOSS_EVENT_FILE);
+	    _log.info("Loading BossEvent settings.");
+
+	    // Timing
+	    BOSS_EVENT_TIME_OF_DAY = boss.getProperty("EventTime", "20:55,00:00").split(",");
+	    BOSS_EVENT_MIN_PLAYERS = boss.getProperty("MinPlayers", 1);
+	    BOSS_EVENT_REGISTRATION_TIME = boss.getProperty("RegistrationTime", 30);
+	    BOSS_EVENT_TIME_TO_WAIT = boss.getProperty("WaitTime", 15);
+	    BOSS_EVENT_TIME_TO_TELEPORT_PLAYERS = boss.getProperty("TeleportTime", 10);
+	    BOSS_EVENT_TIME_TO_DESPAWN_BOSS = boss.getProperty("TimeToDespawnBoss", 300);
+	    
+	    BOSS_EVENT_AUTO_ANNOUNCE      = boss.getProperty("BossEventAutoAnnounce", true);
+	    BOSS_EVENT_SCREEN_ANNOUNCE    = boss.getProperty("BossEventScreenAnnounce", true);
+	    BOSS_EVENT_PLAY_SOUND         = boss.getProperty("BossEventPlaySound", true);
+	    BOSS_EVENT_ANNOUNCE_INTERVAL  = boss.getProperty("BossEventAnnounceInterval", 10);
+
+	    // General
+	    BOSS_EVENT_REGISTER_NPC_ID = boss.getProperty("RegisterNpcID", 10003);
+	    BOSS_EVENT_MIN_DAMAGE_TO_OBTAIN_REWARD = boss.getProperty("MinDamage", 2000);
+	    BOSS_EVENT_REWARD_LAST_ATTACKER = boss.getProperty("RewardLastAttacker", true);
+	    BOSS_EVENT_REWARD_MAIN_DAMAGE_DEALER = boss.getProperty("RewardMainDamageDealer", true);
+	    BOSS_EVENT_TIME_ON_SCREEN = boss.getProperty("EventTimeOnScreen", true);
+
+	    // Boss List
+	    String[] bosses = boss.getProperty("BossList", "29046").split(";");
+	    BOSS_EVENT_BOSS_LIST.clear();
+	    for (String b : bosses) if (!b.trim().isEmpty()) BOSS_EVENT_BOSS_LIST.add(Integer.parseInt(b.trim()));
+
+	    // Locations
+	    String[] locs = boss.getProperty("LocationsList", "174229,-88032,-5116").split(";");
+	    BOSS_EVENT_LOCATIONS_LIST.clear();
+	    for (String l : locs) {
+	        if (!l.trim().isEmpty()) {
+	            String[] c = l.split(",");
+	            if (c.length == 3) BOSS_EVENT_LOCATIONS_LIST.add(new Location(Integer.parseInt(c[0].trim()), Integer.parseInt(c[1].trim()), Integer.parseInt(c[2].trim())));
+	        }
+	    }
+
+	    // NPC Loc
+	    String[] npcLoc = boss.getProperty("RegisterNpcLocation", "82727,148605,-3471").split(",");
+	    BOSS_EVENT_REGISTRATION_NPC_LOCATION = new Location(Integer.parseInt(npcLoc[0].trim()), Integer.parseInt(npcLoc[1].trim()), Integer.parseInt(npcLoc[2].trim()));
+
+	    // Rewards
+	    parseRewards(boss.getProperty("GeneralRewards", "57,100000;3470,10"), BOSS_EVENT_GENERAL_REWARDS);
+	    parseRewards(boss.getProperty("LastAttackerRewards", ""), BOSS_EVENT_LAST_ATTACKER_REWARDS);
+	    parseRewards(boss.getProperty("MainDamageDealerRewards", ""), BOSS_EVENT_MAIN_DAMAGE_DEALER_REWARDS);
+
+	    _log.info("BossEvent: Loaded {} bosses, {} locations, NPC ID {}, Time: {}");
+	}
+
+	private static void parseRewards(String rewardsStr, Map<Integer, Integer> map) {
+	    map.clear();
+	    if (rewardsStr == null || rewardsStr.isEmpty()) return;
+	    for (String r : rewardsStr.split(";")) {
+	        if (r.isEmpty()) continue;
+	        String[] p = r.split(",");
+	        if (p.length == 2) map.put(Integer.parseInt(p[0].trim()), Integer.parseInt(p[1].trim()));
+	    }
+	}
+	
+	public static final void loadDonation()
+	{
+		final ExProperties donation = initProperties(DONATION_FILE);
+		
+		DONATION_ENABLED = donation.getProperty("EnableDonationManager", false);
+		DONATION_DELETE_INACTIVE = donation.getProperty("DeleteInactivePurchases", false);
+		DONATION_DELETE_PAYMENT_DATA = donation.getProperty("DeletePaymentData", true);
+		DONATION_HIDE_ENDED = donation.getProperty("HideEndedPurchases", true);
+		DONATION_ALLOWED_EMAILS = donation.getProperty("AllowedEmailAddresses", new String[0]);
+		DONATION_SERVER_NAME = donation.getProperty("ServerName", "");
+		DONATION_PURCHASABLE_ITEM = donation.getProperty("PurchasableItem", 0);
+		DONATION_CALCULATOR = donation.getProperty("Calculator", true);
+		DONATION_DROPDOWN = donation.getProperty("ShowDropdown", false);
+		DONATION_REQUIRE_TERMS = donation.getProperty("RequireTerms", false);
+		DONATION_CLEAR_CHAR = donation.getProperty("DeleteOnCharDelete", false);
+		
+		// MercadoPago
+		DONATION_MP_TOKEN = donation.getProperty("MercadoPagoApiToken", "");
+		
+		// PIX
+		DONATION_MP_PIX = donation.getProperty("MercadoPagoPix", false);
+		DONATION_MP_PIX_PRICE = donation.getProperty("MercadoPagoPixPrice", 1.);
+		DONATION_MP_PIX_EXPIRATION_TIME = donation.getProperty("MercadoPagoPixExpirationTime", 30);
+		DONATION_MP_PIX_ACCOUNT_OWNER = donation.getProperty("MercadoPagoPixAccountOwner", "");
+		DONATION_MP_PIX_ACCOUNT_CPF = donation.getProperty("MercadoPagoPixAccountCpf", "");
+		DONATION_MP_PIX_ACCOUNT_BANK = donation.getProperty("MercadoPagoPixAccountBank", "");
+		DONATION_MP_PIX_ACCOUNT_BANK = donation.getProperty("MercadoPagoPixAccountBank", "");
+		DONATION_MP_PIX_DROPDOWN = donation.getProperty("MercadoPagoPixDropdown", new int[0]);
+		DONATION_MP_PIX_MAIL = donation.getProperty("MercadoPagoPixMail", false);
+		
+		// LINK
+		DONATION_MP_LINK = donation.getProperty("MercadoPagoLink", false);
+		DONATION_MP_LINK_PRICE = donation.getProperty("MercadoPagoLinkPrice", 1.);
+		DONATION_MP_CURRENCY = donation.getProperty("MercadoPagoCurrency", "");
+		DONATION_MP_CURRENCIES = donation.getProperty("MercadoPagoCurrencies", new String[0]);
+		DONATION_MP_LINK_EXPIRATION_TIME = donation.getProperty("MercadoPagoLinkExpirationTime", 30);
+		DONATION_MAXIMUM_NUMBER_EMAILS = donation.getProperty("MaximumNumberEmails", 2);
+		DONATION_MP_LINK_MAIL = donation.getProperty("MercadoPagoLinkMail", true);
+		DONATION_MP_LINK_DROPDOWN = donation.getProperty("MercadoPagoLinkDropdown", new int[0]);
+		
+		// PayPal
+		DONATION_PAYPAL_LINK = donation.getProperty("PayPalLink", false);
+		DONATION_PAYPAL_PRICE = donation.getProperty("PayPalPrice", 1.);
+		DONATION_PAYPAL_CLIENT_ID = donation.getProperty("PayPalClientId", "");
+		DONATION_PAYPAL_CLIENT_SECRET = donation.getProperty("PayPalClientSecret", "");
+		DONATION_PAYPAL_ACCOUNT_EMAIL = donation.getProperty("PayPalAccountEmail", "");
+		DONATION_PAYPAL_SANDBOX_ENABLED = donation.getProperty("PayPalSandboxEnabled", true);
+		DONATION_PAYPAL_LINK_EXPIRATION_TIME = donation.getProperty("PayPalLinkExpirationTime", 30);
+		DONATION_PAYPAL_CURRENCY = donation.getProperty("PayPalCurrency", "");
+		DONATION_PAYPAL_CURRENCIES = donation.getProperty("PayPalCurrencies", new String[0]);
+		DONATION_PAYPAL_WEBSITE = donation.getProperty("PayPalWebSite", "");
+		DONATION_PAYPAL_NOTE_MSG = donation.getProperty("PayPalNoteMsg", "");
+		DONATION_PAYPAL_LOGO_IMAGE = donation.getProperty("PayPalLogoImage", "");
+		DONATION_PAYPAL_PHONE_NUMBER = donation.getProperty("PayPalPhoneNumber", "");
+		DONATION_PAYPAL_PHONE_CODE = donation.getProperty("PayPalPhoneCountryCode", "");
+		DONATION_PAYPAL_DROPDOWN = donation.getProperty("PayPalDropdown", new int[0]);
+		DONATION_PAYPAL_MAIL = donation.getProperty("PayPalMail", true);
+		
+		// Binance
+		DONATION_BINANCE_PAY = donation.getProperty("BinancePay", false);
+		DONATION_BINANCE_PRICE = donation.getProperty("BinancePrice", 1.);
+		DONATION_BINANCE_API_KEY = donation.getProperty("BinanceApiKey", "");
+		DONATION_BINANCE_SECRET_KEY = donation.getProperty("BinanceSecretKey", "");
+		DONATION_BINANCE_FIAT_CURRENCY = donation.getProperty("BinanceFiatCurrency", "");
+		DONATION_BINANCE_PAY_CURRENCY = donation.getProperty("BinancePayCurrency", new String[] {});
+		DONATION_BINANCE_MAIL = donation.getProperty("BinanceMail", false);
+		DONATION_BINANCE_EXPIRATION_TIME = donation.getProperty("BinanceExpirationTime", 30);
+		DONATION_BINANCE_DROPDOWN = donation.getProperty("BinanceDropdown", new int[0]);
+		DONATION_BINANCE_CURRENCY_TASK_INTERVAL = donation.getProperty("BinanceCurrencyTaskInterval", 5);
+		
+		// Currency exchange (fiat)
+		DONATION_CURRENCY_CB_API_KEY = donation.getProperty("CurrencyBeaconApiKey", "");
+		DONATION_CURRENCY_AWESOMEAPI = donation.getProperty("AwesomeApi", false);
+		DONATION_CURRENCY_TASK_INTERVAL = donation.getProperty("FiatCurrencyTaskInterval", 60);
+		
+		// mailersend.com
+		DONATION_MAILER_TOKEN = donation.getProperty("MailerApiToken", "");
+		DONATION_MAILER_ADDRESS = donation.getProperty("MailerAddress", "");
+		DONATION_MAILER_TEMPLATE = donation.getProperty("MailerTemplateId", "");
+		
+		// Flood Protectors
+		DONATION_PAY_TIME = donation.getProperty("PayTime", 20000);
+		DONATION_CHECK_TIME = donation.getProperty("CheckTime", 10000);
+		
+	}
+		
 	
 	public static final class ClassMasterSettings
 	{

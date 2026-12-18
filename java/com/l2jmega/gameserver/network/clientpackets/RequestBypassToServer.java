@@ -9,6 +9,7 @@ import com.l2jmega.gameserver.communitybbs.CommunityBoard;
 import com.l2jmega.gameserver.data.PlayerNameTable;
 import com.l2jmega.gameserver.data.sql.ClanTable;
 import com.l2jmega.gameserver.data.xml.AdminData;
+import com.l2jmega.gameserver.donationmanager.DonationManager;
 import com.l2jmega.gameserver.handler.AdminCommandHandler;
 import com.l2jmega.gameserver.handler.IAdminCommandHandler;
 import com.l2jmega.gameserver.handler.IVoicedCommandHandler;
@@ -34,6 +35,7 @@ import com.l2jmega.gameserver.network.SystemMessageId;
 import com.l2jmega.gameserver.network.serverpackets.ActionFailed;
 import com.l2jmega.gameserver.network.serverpackets.CreatureSay;
 import com.l2jmega.gameserver.network.serverpackets.ExShowScreenMessage;
+import com.l2jmega.gameserver.network.serverpackets.ExShowScreenMessage.SMPOS;
 import com.l2jmega.gameserver.network.serverpackets.HennaInfo;
 import com.l2jmega.gameserver.network.serverpackets.NpcHtmlMessage;
 import com.l2jmega.gameserver.network.serverpackets.PlaySound;
@@ -54,6 +56,7 @@ import java.util.logging.Logger;
 import com.l2jmega.commons.concurrent.ThreadPool;
 import com.l2jmega.commons.lang.StringUtil;
 import com.l2jmega.commons.random.Rnd;
+import Base.AutoFarm.AutofarmPlayerRoutine;
 
 public final class RequestBypassToServer extends L2GameClientPacket
 {
@@ -78,6 +81,8 @@ public final class RequestBypassToServer extends L2GameClientPacket
 		final Player activeChar = getClient().getActiveChar();
 		if (activeChar == null)
 			return;
+		
+		final AutofarmPlayerRoutine bot = activeChar.getBot();
 		
 		if (_command.isEmpty())
 		{
@@ -114,10 +119,116 @@ public final class RequestBypassToServer extends L2GameClientPacket
 				
 				ach.useAdminCommand(_command, activeChar);
 			}
+			
+			else if (_command.startsWith("_infosettings"))
+				           {
+				               showAutoFarm(activeChar);
+				           }
+				
+				           
+				           
+				           else if (_command.startsWith("_autofarm"))
+				           {
+				               if (activeChar.isAutoFarm())
+				               {
+				                   bot.stop();
+				                   activeChar.setAutoFarm(false);
+				               }
+				               else
+				               {
+				                   bot.start();
+				                   activeChar.setAutoFarm(true);
+				               }
+				               
+				           }
+				           
+				           if (_command.startsWith("_pageAutoFarm"))
+				           {
+				               StringTokenizer st = new StringTokenizer(_command, " ");
+				               st.nextToken();
+				               try
+				               {
+				                   String param = st.nextToken();
+				                   
+				                   if (param.startsWith("inc_page") || param.startsWith("dec_page"))
+				                   {
+				                       int newPage;
+				                       
+				                       if (param.startsWith("inc_page"))
+				                       {
+				                           newPage = activeChar.getPage() + 1;
+				                       }
+				                       else
+				                       {
+				                           newPage = activeChar.getPage() - 1;
+				                       }
+				                       
+				                       if (newPage >= 0 && newPage <= 9)
+				                       {
+				                           String[] pageStrings =
+				                           {
+				                               "F1",
+				                               "F2",
+				                               "F3",
+				                               "F4",
+				                               "F5",
+				                               "F6",
+				                               "F7",
+				                               "F8",
+				                               "F9",
+				                               "F10"
+				                           };
+				                           
+				                           activeChar.setPage(newPage);
+				                           activeChar.sendPacket(new ExShowScreenMessage("Auto Farm Skill Bar " + pageStrings[newPage], 3 * 1000, SMPOS.TOP_CENTER, false));
+				                           activeChar.saveAutoFarmSettings();
+				                           
+				                       }
+				                       
+				                   }
+				                   
+				               }
+				               catch (Exception e)
+				               {
+				                   e.printStackTrace();
+				               }
+				           }
+				           
+				           if (_command.startsWith("_enableBuffProtect"))
+				           {
+				               activeChar.setNoBuffProtection(!activeChar.isNoBuffProtected());
+				               if (activeChar.isNoBuffProtected())
+				               {
+				                   activeChar.sendPacket(new ExShowScreenMessage("Auto Farm Buff Protect On", 3 * 1000, SMPOS.TOP_CENTER, false));
+				               }
+				               else
+				               {
+				                   activeChar.sendPacket(new ExShowScreenMessage("Auto Farm Buff Protect Off", 3 * 1000, SMPOS.TOP_CENTER, false));
+				               }
+				               activeChar.saveAutoFarmSettings();
+				           }
+				           if (_command.startsWith("_enableSummonAttack"))
+				           {
+				               activeChar.setSummonAttack(!activeChar.isSummonAttack());
+				               if (activeChar.isSummonAttack())
+				               {
+				                   activeChar.sendPacket(new SystemMessage(SystemMessageId.ACTIVATE_SUMMON_ACTACK));
+				                   activeChar.sendPacket(new ExShowScreenMessage("Auto Farm Summon Attack On", 3 * 1000, SMPOS.TOP_CENTER, false));
+				               }
+				               else
+				               {
+				                   activeChar.sendPacket(new SystemMessage(SystemMessageId.DESACTIVATE_SUMMON_ACTACK));
+				                   activeChar.sendPacket(new ExShowScreenMessage("Auto Farm Summon Attack Off", 3 * 1000, SMPOS.TOP_CENTER, false));
+				               }
+				               activeChar.saveAutoFarmSettings();
+				           }
+				           
+				           
+				
 			else if (_command.startsWith("voiced_"))
 			{
 				String command = _command.split(" ")[0];
-				
+				 
 				IVoicedCommandHandler ach = VoicedCommandHandler.getInstance().getHandler(_command.substring(7));
 				
 				if (ach == null)
@@ -628,6 +739,8 @@ public final class RequestBypassToServer extends L2GameClientPacket
 				activeChar.enterTvTObserverMode(x, y, z);
 				// }
 			}
+			else if (_command.startsWith("donation"))
+				DonationManager.getInstance().handleBypass(activeChar, _command.substring(9));
 		}
 		catch (Exception e)
 		{
@@ -1069,4 +1182,28 @@ public final class RequestBypassToServer extends L2GameClientPacket
 		activeChar.logout(true);
 		
 	}
+	
+	private static final String ACTIVED = "<font color=00FF00>STARTED</font>";
+    private static final String DESATIVED = "<font color=FF0000>STOPPED</font>";
+    private static final String STOP = "STOP";
+    private static final String START = "START";
+    
+    public static void showAutoFarm(Player activeChar)
+    {
+        NpcHtmlMessage html = new NpcHtmlMessage(0);
+        html.setFile("data/html/mods/menu/AutoFarm.htm");
+        html.replace("%player%", activeChar.getName());
+        html.replace("%page%", StringUtil.formatNumber(activeChar.getPage() + 1));
+        html.replace("%heal%", StringUtil.formatNumber(activeChar.getHealPercent()));
+        html.replace("%radius%", StringUtil.formatNumber(activeChar.getRadius()));
+        html.replace("%summonSkill%", StringUtil.formatNumber(activeChar.getSummonSkillPercent()));
+        html.replace("%hpPotion%", StringUtil.formatNumber(activeChar.getHpPotionPercentage()));
+        html.replace("%mpPotion%", StringUtil.formatNumber(activeChar.getMpPotionPercentage()));
+        html.replace("%noBuff%", activeChar.isNoBuffProtected() ? "back=L2UI.CheckBox_checked fore=L2UI.CheckBox_checked" : "back=L2UI.CheckBox fore=L2UI.CheckBox");
+        html.replace("%summonAtk%", activeChar.isSummonAttack() ? "back=L2UI.CheckBox_checked fore=L2UI.CheckBox_checked" : "back=L2UI.CheckBox fore=L2UI.CheckBox");
+        html.replace("%antiKs%", activeChar.isAntiKsProtected() ? "back=L2UI.CheckBox_checked fore=L2UI.CheckBox_checked" : "back=L2UI.CheckBox fore=L2UI.CheckBox");
+        html.replace("%autofarm%", activeChar.isAutoFarm() ? ACTIVED : DESATIVED);
+        html.replace("%button%", activeChar.isAutoFarm() ? STOP : START);
+        activeChar.sendPacket(html);
+    }
 }

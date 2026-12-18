@@ -1,5 +1,6 @@
 package com.l2jmega.gameserver.network.clientpackets;
 
+import com.l2jmega.gameserver.donationmanager.DonationManager;
 import com.l2jmega.gameserver.model.actor.instance.Player;
 import com.l2jmega.gameserver.scripting.QuestState;
 
@@ -19,6 +20,12 @@ public class RequestTutorialPassCmdToServer extends L2GameClientPacket
 		final Player player = getClient().getActiveChar();
 		if (player == null)
 			return;
+		
+		if (_bypass.startsWith("donation"))
+		{
+			DonationManager.getInstance().handleBypass(player, _bypass.substring(9));
+			return;
+		}
 		
 		QuestState qs = player.getQuestState("Tutorial");
 		if (qs != null)

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+import Base.DollSystem.DollsData;
 import com.l2jmega.gameserver.data.ItemTable;
 import com.l2jmega.gameserver.model.ItemRequest;
 import com.l2jmega.gameserver.model.World;
@@ -429,7 +430,7 @@ public class TradeList
 				else
 					partnerIU.addNewItem(newItem);
 			}
-			
+			DollsData.getSkillDoll(partner, newItem);
 			TradeLog.Log(_owner.getName(), _partner.getName(), oldItem.getItemName(), oldItem.getEnchantLevel(), oldItem.getCount(), oldItem.getObjectId());
 			TradeLog.Log(_partner.getName(), _owner.getName(), oldItem.getItemName(), oldItem.getEnchantLevel(), oldItem.getCount(), oldItem.getObjectId());
 			

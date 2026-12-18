@@ -5,6 +5,7 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import com.l2jmega.commons.logging.CLogger;
 
 import com.l2jmega.Config;
@@ -25,7 +26,7 @@ public final class ThreadPool
 	
 	private static final long MAX_DELAY = TimeUnit.NANOSECONDS.toMillis(Long.MAX_VALUE - System.nanoTime()) / 2;
 	
-	private static int _threadPoolRandomizer;
+	private static final AtomicInteger _threadPoolRandomizer = new AtomicInteger();
 	
 	protected static ScheduledThreadPoolExecutor[] _scheduledPools;
 	protected static ThreadPoolExecutor[] _instantPools;
@@ -195,7 +196,7 @@ public final class ThreadPool
 	 */
 	private static <T> T getPool(T[] threadPools)
 	{
-		return threadPools[_threadPoolRandomizer++ % threadPools.length];
+		return threadPools[(_threadPoolRandomizer.getAndIncrement() & 0x7FFFFFFF) % threadPools.length];
 	}
 	
 	/**

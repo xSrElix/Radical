@@ -225,7 +225,7 @@ public class AttackableAI extends CreatureAI implements Runnable
 			if (!npc.isAlikeDead())
 			{
 				// If no players are around, set the Intention to ACTIVE
-				if (!npc.getKnownType(Player.class).isEmpty())
+				if (npc.hasKnownType(Player.class))
 					intention = CtrlIntention.ACTIVE;
 				else
 				{
@@ -324,23 +324,26 @@ public class AttackableAI extends CreatureAI implements Runnable
 		// A L2Attackable isn't aggressive during 10s after its spawn because _globalAggro is set to -10
 		if (_globalAggro >= 0)
 		{
-			// Get all visible objects inside its Aggro Range
-			for (Creature target : npc.getKnownType(Creature.class))
+			// Skip scanning surrounding creatures for peaceful monsters (autoAttackCondition always returns false unless aggressive, guard, friendly monster, or confused).
+			if (npc.isAggressive() || npc.isConfused() || npc instanceof Guard || npc instanceof FriendlyMonster)
 			{
-				// Check to see if this is a festival mob spawn. If it is, then check to see if the aggro trigger is a festival participant...if so, move to attack it.
-				if (npc instanceof FestivalMonster && target instanceof Player)
+				npc.forEachKnownType(Creature.class, target ->
 				{
-					if (!((Player) target).isFestivalParticipant())
-						continue;
-				}
-				
-				// For each Creature check if the target is autoattackable
-				if (autoAttackCondition(target)) // check aggression
-				{
-					// Add the attacker to the L2Attackable _aggroList
-					if (npc.getHating(target) == 0)
-						npc.addDamageHate(target, 0, 0);
-				}
+					// Check to see if this is a festival mob spawn. If it is, then check to see if the aggro trigger is a festival participant...if so, move to attack it.
+					if (npc instanceof FestivalMonster && target instanceof Player)
+					{
+						if (!((Player) target).isFestivalParticipant())
+							return;
+					}
+					
+					// For each Creature check if the target is autoattackable
+					if (autoAttackCondition(target)) // check aggression
+					{
+						// Add the attacker to the L2Attackable _aggroList
+						if (npc.getHating(target) == 0)
+							npc.addDamageHate(target, 0, 0);
+					}
+				});
 			}
 			
 			if (!npc.isCoreAIDisabled())

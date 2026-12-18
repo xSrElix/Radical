@@ -2,6 +2,8 @@ package com.l2jmega.gameserver.taskmanager;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import com.l2jmega.commons.concurrent.ThreadPool;
 
@@ -18,6 +20,7 @@ import com.l2jmega.gameserver.network.serverpackets.AutoAttackStop;
  */
 public final class AttackStanceTaskManager implements Runnable
 {
+	private static final Logger _log = Logger.getLogger(AttackStanceTaskManager.class.getName());
 	private static final long ATTACK_STANCE_PERIOD = 15000; // 15 seconds
 	
 	private final Map<Creature, Long> _characters = new ConcurrentHashMap<>();
@@ -39,11 +42,21 @@ public final class AttackStanceTaskManager implements Runnable
 	 */
 	public final void add(Creature character)
 	{
+		if (character instanceof Summon)
+			character = character.getActingPlayer();
+		
+		if (character == null)
+			return;
+		
 		if (character instanceof Playable)
 		{
-			for (Cubic cubic : character.getActingPlayer().getCubics().values())
-				if (cubic.getId() != Cubic.LIFE_CUBIC)
-					cubic.doAction();
+			final Player player = character.getActingPlayer();
+			if (player != null)
+			{
+				for (Cubic cubic : player.getCubics().values())
+					if (cubic.getId() != Cubic.LIFE_CUBIC)
+						cubic.doAction();
+			}
 		}
 		
 		_characters.put(character, System.currentTimeMillis() + ATTACK_STANCE_PERIOD);
@@ -87,23 +100,36 @@ public final class AttackStanceTaskManager implements Runnable
 		// Loop all characters.
 		for (Map.Entry<Creature, Long> entry : _characters.entrySet())
 		{
-			// Time hasn't passed yet, skip.
-			if (time < entry.getValue())
-				continue;
-			
-			// Get character.
 			final Creature character = entry.getKey();
-			
-			// Stop character attack stance animation.
-			character.broadcastPacket(new AutoAttackStop(character.getObjectId()));
-			
-			// Stop pet attack stance animation.
-			if (character instanceof Player && ((Player) character).getPet() != null)
-				((Player) character).getPet().broadcastPacket(new AutoAttackStop(((Player) character).getPet().getObjectId()));
-			
-			// Inform character AI and remove task.
-			character.getAI().setAutoAttacking(false);
-			_characters.remove(character);
+			try
+			{
+				if (character == null)
+				{
+					_characters.remove(character);
+					continue;
+				}
+				
+				// Time hasn't passed yet, skip.
+				if (time < entry.getValue())
+					continue;
+				
+				// Stop character attack stance animation.
+				character.broadcastPacket(new AutoAttackStop(character.getObjectId()));
+				
+				// Stop pet attack stance animation.
+				if (character instanceof Player && ((Player) character).getPet() != null)
+					((Player) character).getPet().broadcastPacket(new AutoAttackStop(((Player) character).getPet().getObjectId()));
+				
+				// Inform character AI and remove task.
+				if (character.hasAI())
+					character.getAI().setAutoAttacking(false);
+				_characters.remove(character);
+			}
+			catch (Exception e)
+			{
+				_characters.remove(character);
+				_log.log(Level.WARNING, "AttackStanceTaskManager: error processing " + character, e);
+			}
 		}
 	}
 	

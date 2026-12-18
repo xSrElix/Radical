@@ -29,9 +29,9 @@ public class L2DatabaseFactory
 			_source.setMinPoolSize(10);
 			_source.setMaxPoolSize(Math.max(10, Config.DATABASE_MAX_CONNECTIONS));
 			
-			_source.setAcquireRetryAttempts(0); // try to obtain connections indefinitely (0 = never quit)
+			_source.setAcquireRetryAttempts(5); // retry up to 5 times before failing
 			_source.setAcquireRetryDelay(500); // 500 miliseconds wait before try to acquire connection again
-			_source.setCheckoutTimeout(0); // 0 = wait indefinitely for new connection
+			_source.setCheckoutTimeout(5000); // 5 seconds timeout to avoid thread deadlock when pool is exhausted
 			_source.setAcquireIncrement(5); // if pool is exhausted, get 5 more connections at a time
 			// cause there is a "long" delay on acquire connection
 			// so taking more than one connection at once will make connection pooling
@@ -43,7 +43,7 @@ public class L2DatabaseFactory
 			
 			// testing OnCheckin used with IdleConnectionTestPeriod is faster than testing on checkout
 			
-			_source.setIdleConnectionTestPeriod(3600); // test idle connection every 60 sec
+			_source.setIdleConnectionTestPeriod(60); // test idle connection every 60 sec
 			_source.setMaxIdleTime(0); // idle connections never expire
 			
 			// enables statement caching, there is a "semi-bug" in c3p0 0.9.0 but in 0.9.0.2 and later it's fixed
@@ -116,7 +116,11 @@ public class L2DatabaseFactory
 	
 	public Connection getConnection()
 	{
+		if (_source == null)
+			throw new IllegalStateException("L2DatabaseFactory: DataSource is not initialized or has been shut down.");
+		
 		Connection con = null;
+		int attempts = 0;
 		
 		while (con == null)
 		{
@@ -126,7 +130,20 @@ public class L2DatabaseFactory
 			}
 			catch (SQLException e)
 			{
-				_log.warning("L2DatabaseFactory: getConnection() failed, trying again " + e);
+				attempts++;
+				_log.warning("L2DatabaseFactory: getConnection() failed (attempt " + attempts + "): " + e.getMessage());
+				if (attempts >= 5)
+					throw new RuntimeException("L2DatabaseFactory: Unable to acquire database connection after " + attempts + " attempts.", e);
+				
+				try
+				{
+					Thread.sleep(200);
+				}
+				catch (InterruptedException ie)
+				{
+					Thread.currentThread().interrupt();
+					throw new RuntimeException("L2DatabaseFactory: Interrupted while waiting for database connection.", ie);
+				}
 			}
 		}
 		return con;

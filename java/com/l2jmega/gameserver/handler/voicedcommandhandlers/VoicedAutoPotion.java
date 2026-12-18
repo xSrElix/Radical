@@ -39,7 +39,7 @@ public class VoicedAutoPotion implements IVoicedCommandHandler {
     private static final boolean ACP_CP = true;
     private static final boolean ACP_MP = true;
     private static final boolean ACP_HP = true;
-    static final HashMap<String, Thread> userAcpMap = new HashMap<>();
+    public static final HashMap<String, Thread> userAcpMap = new HashMap<>();
 
     private static String[] _voicedCommands = {
                     "acpon",
@@ -86,6 +86,10 @@ public class VoicedAutoPotion implements IVoicedCommandHandler {
 			    Thread t = new Thread(new AcpHealer(activeChar));
 			    userAcpMap.put(activeChar.toString(), t);
 			    t.start();
+			    
+			 // SALVA NO BANCO (sem setVar)
+		        activeChar.updateAutoPotionStatus(true);
+		        
 			    return true;
 			}
         }
@@ -100,6 +104,8 @@ public class VoicedAutoPotion implements IVoicedCommandHandler {
                 userAcpMap.remove(activeChar.toString()) //here we get thread and remove it from map
                         .interrupt(); //and interrupt it
                 activeChar.sendMessage("Auto Potion Disabled!");
+             // REMOVE DO BANCO
+                activeChar.updateAutoPotionStatus(false);
             }
         }
         return false;
@@ -110,7 +116,7 @@ public class VoicedAutoPotion implements IVoicedCommandHandler {
         return _voicedCommands;
     }
 
-    private class AcpHealer implements Runnable {
+    public static class AcpHealer implements Runnable {
 
         Player activeChar;
 
@@ -233,5 +239,21 @@ public class VoicedAutoPotion implements IVoicedCommandHandler {
                 userAcpMap.remove(activeChar.toString());
             }
         }
+    }
+    
+ // MÉTODO ESTÁTICO PARA ATIVAR ACP DE FORA DA CLASSE
+    public static void startAutoPotionForPlayer(Player player)
+    {
+        // Remove thread antiga se existir
+        Thread old = userAcpMap.remove(player.toString());
+        if (old != null && old.isAlive())
+            old.interrupt();
+
+        // Cria e inicia nova thread
+        Thread t = new Thread(new AcpHealer(player));
+        userAcpMap.put(player.toString(), t);
+        t.start();
+
+        player.sendMessage("§aAuto Potion ativado automaticamente (VIP Offline Farm)");
     }
 }

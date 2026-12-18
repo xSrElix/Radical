@@ -34,7 +34,7 @@ public final class AggroInfo
 	
 	public int checkHate(Creature owner)
 	{
-		if (_attacker.isAlikeDead() || !_attacker.isVisible() || !owner.getKnownType(Creature.class).contains(_attacker))
+		if (_attacker.isAlikeDead() || !_attacker.isVisible() || !owner.knowsObject(_attacker))
 			_hate = 0;
 		
 		return _hate;

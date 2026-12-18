@@ -320,7 +320,7 @@ public class VoteZone
 	            @Override
 				public void run()
 	            {
-	              PvpFlagTaskManager.getInstance().add(player, System.currentTimeMillis() + 40000L);
+	              PvpFlagTaskManager.getInstance().add(player, 40000L);
 	              player.broadcastUserInfo();
 	            }
 	          }, 3000L);

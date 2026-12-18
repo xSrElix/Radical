@@ -26,6 +26,8 @@ import java.security.KeyFactory;
 import java.security.interfaces.RSAPublicKey;
 import java.security.spec.RSAKeyGenParameterSpec;
 import java.security.spec.RSAPublicKeySpec;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -38,6 +40,8 @@ import com.l2jmega.commons.lang.HexUtil;
 import com.l2jmega.commons.random.Rnd;
 
 import com.l2jmega.Config;
+import com.l2jmega.L2DatabaseFactory;
+import com.l2jmega.gameserver.model.OfflineFarmManager;
 import com.l2jmega.gameserver.model.World;
 import com.l2jmega.gameserver.model.actor.instance.Player;
 import com.l2jmega.gameserver.network.L2GameClient;
@@ -319,10 +323,21 @@ public class LoginServerThread extends Thread
 								_waitingClients.remove(wcToRemove);
 							}
 							break;
-						case 0x04:
-							KickPlayer kp = new KickPlayer(decrypt);
-							doKickPlayer(kp.getAccount());
-							break;
+						case 0x04: // KickPlayer - vindo do LoginServer (Offline Farm ou duplicado)
+						{
+						    KickPlayer kp = new KickPlayer(decrypt);
+						    String kickedAccount = kp.getAccount();   // ← só mudei o nome aqui
+
+						    _log.info("Recebido KICK do LoginServer para conta: " + kickedAccount + " → removendo jogador online + Offline Farm");
+
+						    // 1. Kick normal (mantém o comportamento original do pack)
+						    doKickPlayer(kickedAccount);
+
+						    // 2. Kick forçado do Offline Farm (client = null)
+						    OfflineFarmManager.getInstance().kickOfflineForAccount(kickedAccount);
+
+						    break;
+						}
 					}
 				}
 			}
@@ -423,31 +438,57 @@ public class LoginServerThread extends Thread
 	
 	public boolean addGameServerLogin(String account, L2GameClient client)
 	{
-		final L2GameClient savedClient = _accountsInGameServer.get(account);
-		
-		if (savedClient != null)
-		{
-			if (savedClient.isDetached())
-			{
-				if (Config.DEBUG)
-					_log.info("Old Client was disconnected: Offline or OfflineMode --> Login Again");
-				
-				_accountsInGameServer.put(account, client);
-				return true;
-			}
-			if (Config.DEBUG)
-				_log.info("Old Client was online --> Close Old Client Connection");
-			
-			savedClient.closeNow();
-			_accountsInGameServer.remove(account);
-			return false;
-		}
-		
-		if (Config.DEBUG)
-			_log.info("Client was not online --> New Client Connection");
-		
-		_accountsInGameServer.put(account, client);
-		return true;
+	    L2GameClient oldClient = _accountsInGameServer.get(account);
+
+	    if (oldClient != null)
+	    {
+	        // CONTA ESTAVA EM OFFLINE FARM → KICKA NA HORA E LIBERA LOGIN IMEDIATO
+	        if (oldClient.isDetached() || 
+	            (oldClient.getActiveChar() != null && oldClient.getActiveChar().isInOfflineMode()))
+	        {
+	            _log.info("KICKANDO SESSÃO OFFLINE FARM para login normal: " + account);
+	            
+	            // PRIMEIRO avisa o LoginServer que a conta saiu
+	            sendLogout(account);
+	            
+	            // Depois remove do mapa e fecha a conexão fantasma
+	            _accountsInGameServer.remove(account);
+	            if (oldClient.getConnection() != null)
+	                oldClient.closeNow();
+
+	            // Agora permite o novo login imediatamente
+	        }
+	        else
+	        {
+	            // Jogador realmente online (não é offline farm) → bloqueia dualbox
+	            oldClient.closeNow();
+	            _accountsInGameServer.remove(account);
+	            return false;
+	        }
+	    }
+
+	    _accountsInGameServer.put(account, client);
+	    return true;
+	}
+	
+	public void forceRemoveOfflineAccount(String account)
+	{
+	    if (account == null)
+	        return;
+
+	    L2GameClient oldClient = _accountsInGameServer.get(account);
+	    if (oldClient != null)
+	    {
+	        // PRIMEIRO avisa o LoginServer que a conta saiu
+	        sendLogout(account);
+
+	        // DEPOIS remove do mapa e fecha conexão
+	        _accountsInGameServer.remove(account);
+	        if (oldClient.getConnection() != null)
+	            oldClient.closeNow();
+
+	        _log.info("Sessão OFFLINE FARM liberada com sucesso (double login evitado): " + account);
+	    }
 	}
 	
 	public void sendAccessLevel(String account, int level)
@@ -471,11 +512,34 @@ public class LoginServerThread extends Thread
 	
 	public void doKickPlayer(String account)
 	{
-		if (_accountsInGameServer.get(account) != null)
-		{
-			_accountsInGameServer.get(account).closeNow();
-			LoginServerThread.getInstance().sendLogout(account);
-		}
+	    if (account == null || account.isEmpty())
+	    {
+	        _log.warning("doKickPlayer chamado com account NULL ou vazio!");
+	        return;
+	    }
+
+	    _log.info("=================================================================");
+	    _log.info("KICK RECEBIDO DO LOGINSERVER PARA CONTA: " + account);
+	    _log.info("=================================================================");
+
+	    // Kick normal (cliente conectado)
+	    L2GameClient client = _accountsInGameServer.get(account.toLowerCase());
+	    if (client != null)
+	    {
+	        _log.info(">>> Cliente NORMAL encontrado e será kickado: " + client);
+	        client.closeNow();
+	        _accountsInGameServer.remove(account.toLowerCase());
+	        sendLogout(account);
+	    }
+	    else
+	    {
+	        _log.warning(">>> NENHUM cliente normal encontrado para conta: " + account);
+	    }
+
+	    // FORÇA KICK DO OFFLINE FARM
+	    _log.info(">>> Chamando OfflineFarmManager.kickOfflineForAccount(" + account + ")");
+	    OfflineFarmManager.getInstance().kickOfflineForAccount(account.toLowerCase());
+	    _log.info(">>> Fim do doKickPlayer para conta: " + account);
 	}
 	
 	public static byte[] generateHex(int size)
@@ -628,6 +692,10 @@ public class LoginServerThread extends Thread
 			gameClient = client;
 			session = key;
 		}
+	}
+	
+	public Map<String, L2GameClient> getAccountsInGameServer() {
+	    return _accountsInGameServer;
 	}
 	
 	private static class SingletonHolder

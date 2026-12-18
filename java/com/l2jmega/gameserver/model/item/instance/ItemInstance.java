@@ -733,37 +733,44 @@ public final class ItemInstance extends WorldObject implements Runnable, Compara
 	
 	private void updateItemAttributes(Connection pooledCon)
 	{
-		try (@SuppressWarnings("resource")
-		Connection con = pooledCon == null ? L2DatabaseFactory.getInstance().getConnection() : pooledCon)
+		Connection con = null;
+		try
 		{
-			PreparedStatement statement = con.prepareStatement("REPLACE INTO augmentations VALUES(?,?,?,?)");
-			statement.setInt(1, getObjectId());
-			if (_augmentation == null)
+			con = pooledCon == null ? L2DatabaseFactory.getInstance().getConnection() : pooledCon;
+			try (PreparedStatement statement = con.prepareStatement("REPLACE INTO augmentations VALUES(?,?,?,?)"))
 			{
-				statement.setInt(2, -1);
-				statement.setInt(3, -1);
-				statement.setInt(4, -1);
-			}
-			else
-			{
-				statement.setInt(2, _augmentation.getAttributes());
-				if (_augmentation.getSkill() == null)
+				statement.setInt(1, getObjectId());
+				if (_augmentation == null)
 				{
-					statement.setInt(3, 0);
-					statement.setInt(4, 0);
+					statement.setInt(2, -1);
+					statement.setInt(3, -1);
+					statement.setInt(4, -1);
 				}
 				else
 				{
-					statement.setInt(3, _augmentation.getSkill().getId());
-					statement.setInt(4, _augmentation.getSkill().getLevel());
+					statement.setInt(2, _augmentation.getAttributes());
+					if (_augmentation.getSkill() == null)
+					{
+						statement.setInt(3, 0);
+						statement.setInt(4, 0);
+					}
+					else
+					{
+						statement.setInt(3, _augmentation.getSkill().getId());
+						statement.setInt(4, _augmentation.getSkill().getLevel());
+					}
 				}
+				statement.executeUpdate();
 			}
-			statement.executeUpdate();
-			statement.close();
 		}
 		catch (SQLException e)
 		{
 			_log.log(Level.SEVERE, "Could not update attributes for item: " + this + " from DB: ", e);
+		}
+		finally
+		{
+			if (pooledCon == null)
+				L2DatabaseFactory.close(con);
 		}
 	}
 	

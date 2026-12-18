@@ -172,12 +172,17 @@ public class NewZoneVote {
           break;
       } 
       long startOneSecondWaiterStartTime = System.currentTimeMillis();
-      while (startOneSecondWaiterStartTime + 1000L > System.currentTimeMillis()) {
-        try {
-          Thread.sleep(1L);
-        } catch (InterruptedException ie) {
-          ie.printStackTrace();
-        } 
+      while (startOneSecondWaiterStartTime + 1000L > System.currentTimeMillis())
+      {
+          try
+          {
+              Thread.sleep(1L);
+          }
+          catch (InterruptedException ie)
+          {
+              Thread.currentThread().interrupt(); // boa prática
+              return; // sai limpo do loop (evento para sem erro)
+          }
       } 
     } 
   }

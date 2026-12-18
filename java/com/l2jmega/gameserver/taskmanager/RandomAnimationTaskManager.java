@@ -2,6 +2,8 @@ package com.l2jmega.gameserver.taskmanager;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import com.l2jmega.commons.concurrent.ThreadPool;
 import com.l2jmega.commons.random.Rnd;
@@ -15,6 +17,7 @@ import com.l2jmega.gameserver.model.actor.ai.CtrlIntention;
  */
 public final class RandomAnimationTaskManager implements Runnable
 {
+	private static final Logger _log = Logger.getLogger(RandomAnimationTaskManager.class.getName());
 	private final Map<Npc, Long> _characters = new ConcurrentHashMap<>();
 	
 	public static final RandomAnimationTaskManager getInstance()
@@ -51,37 +54,50 @@ public final class RandomAnimationTaskManager implements Runnable
 		// Loop all characters.
 		for (Map.Entry<Npc, Long> entry : _characters.entrySet())
 		{
-			// Time hasn't passed yet, skip.
-			if (time < entry.getValue())
-				continue;
-			
 			final Npc character = entry.getKey();
-			
-			// Cancels timer on specific cases.
-			if (character.isMob())
+			try
 			{
-				// Cancel further animation timers until intention is changed to ACTIVE again.
-				if (character.getAI().getIntention() != CtrlIntention.ACTIVE)
+				if (character == null || character.isDecayed())
 				{
 					_characters.remove(character);
 					continue;
 				}
-			}
-			else
-			{
-				if (!character.isInActiveRegion()) // NPCs in inactive region don't run this task
-				{
-					_characters.remove(character);
+				
+				// Time hasn't passed yet, skip.
+				if (time < entry.getValue())
 					continue;
+				
+				// Cancels timer on specific cases.
+				if (character.isMob())
+				{
+					// Cancel further animation timers until intention is changed to ACTIVE again.
+					if (!character.hasAI() || character.getAI().getIntention() != CtrlIntention.ACTIVE)
+					{
+						_characters.remove(character);
+						continue;
+					}
 				}
+				else
+				{
+					if (!character.isInActiveRegion()) // NPCs in inactive region don't run this task
+					{
+						_characters.remove(character);
+						continue;
+					}
+				}
+				
+				if (!(character.isDead() || character.isStunned() || character.isSleeping() || character.isParalyzed()))
+					character.onRandomAnimation(Rnd.get(2, 3));
+				
+				// Renew the timer.
+				final int timer = (character.isMob()) ? Rnd.get(Config.MIN_MONSTER_ANIMATION, Config.MAX_MONSTER_ANIMATION) : Rnd.get(Config.MIN_NPC_ANIMATION, Config.MAX_NPC_ANIMATION);
+				add(character, timer);
 			}
-			
-			if (!(character.isDead() || character.isStunned() || character.isSleeping() || character.isParalyzed()))
-				character.onRandomAnimation(Rnd.get(2, 3));
-			
-			// Renew the timer.
-			final int timer = (character.isMob()) ? Rnd.get(Config.MIN_MONSTER_ANIMATION, Config.MAX_MONSTER_ANIMATION) : Rnd.get(Config.MIN_NPC_ANIMATION, Config.MAX_NPC_ANIMATION);
-			add(character, timer);
+			catch (Exception e)
+			{
+				_characters.remove(character);
+				_log.log(Level.WARNING, "RandomAnimationTaskManager: error processing " + character, e);
+			}
 		}
 	}
 	

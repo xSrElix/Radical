@@ -490,12 +490,13 @@ public class MailBBSManager extends BaseBBSManager
 		// Edit message.
 		message = message.replaceAll("\n", "<br1>");
 		
-		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+		     PreparedStatement statement = con.prepareStatement(INSERT_NEW_MAIL))
 		{
 			// Get the current time under timestamp format.
 			final Timestamp time = new Timestamp(currentDate);
 			
-			PreparedStatement statement = null;
+			boolean sent = false;
 			
 			for (String recipientName : recipientNames)
 			{
@@ -538,9 +539,8 @@ public class MailBBSManager extends BaseBBSManager
 				
 				final int id = getNewMailId();
 				
-				if (statement == null)
+				if (!sent)
 				{
-					statement = con.prepareStatement(INSERT_NEW_MAIL);
 					statement.setInt(3, activeChar.getObjectId());
 					statement.setString(4, "inbox");
 					statement.setString(5, recipients);
@@ -548,6 +548,7 @@ public class MailBBSManager extends BaseBBSManager
 					statement.setString(7, message);
 					statement.setTimestamp(8, time);
 					statement.setInt(9, 1);
+					sent = true;
 				}
 				statement.setInt(1, recipientId);
 				statement.setInt(2, id);
@@ -575,7 +576,7 @@ public class MailBBSManager extends BaseBBSManager
 			}
 			
 			// Create a copy into activeChar's sent box, if at least one recipient has been reached.
-			if (statement != null)
+			if (sent)
 			{
 				final int id = getNewMailId();
 				
@@ -584,7 +585,6 @@ public class MailBBSManager extends BaseBBSManager
 				statement.setString(4, "sentbox");
 				statement.setInt(9, 0);
 				statement.execute();
-				statement.close();
 				
 				final Mail letter = new Mail();
 				letter.charId = activeChar.getObjectId();

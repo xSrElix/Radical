@@ -1875,88 +1875,78 @@ public class CTF implements EventTask
 		_maxPlayers = 0;
 		_intervalBetweenMatches = 0;
 		
-		java.sql.Connection con = null;
-		try
+		try (java.sql.Connection con = L2DatabaseFactory.getInstance().getConnection())
 		{
-			PreparedStatement statement;
-			ResultSet rs;
-			
-			con = L2DatabaseFactory.getInstance().getConnection();
-			
-			statement = con.prepareStatement("Select * from ctf");
-			rs = statement.executeQuery();
-			
 			int teams = 0;
 			
-			while (rs.next())
+			try (PreparedStatement statement = con.prepareStatement("Select * from ctf");
+			     ResultSet rs = statement.executeQuery())
 			{
-				_eventName = rs.getString("eventName");
-				_eventDesc = rs.getString("eventDesc");
-				_joiningLocationName = rs.getString("joiningLocation");
-				_minlvl = rs.getInt("minlvl");
-				_maxlvl = rs.getInt("maxlvl");
-				_npcId = rs.getInt("npcId");
-				_npcX = rs.getInt("npcX");
-				_npcY = rs.getInt("npcY");
-				_npcZ = rs.getInt("npcZ");
-				_npcHeading = rs.getInt("npcHeading");
-				_rewardId = rs.getInt("rewardId");
-				_rewardAmount = rs.getInt("rewardAmount");
-				teams = rs.getInt("teamsCount");
-				_joinTime = rs.getInt("joinTime");
-				_eventTime = rs.getInt("eventTime");
-				_minPlayers = rs.getInt("minPlayers");
-				_maxPlayers = rs.getInt("maxPlayers");
-				_intervalBetweenMatches = rs.getLong("delayForNextEvent");
+				while (rs.next())
+				{
+					_eventName = rs.getString("eventName");
+					_eventDesc = rs.getString("eventDesc");
+					_joiningLocationName = rs.getString("joiningLocation");
+					_minlvl = rs.getInt("minlvl");
+					_maxlvl = rs.getInt("maxlvl");
+					_npcId = rs.getInt("npcId");
+					_npcX = rs.getInt("npcX");
+					_npcY = rs.getInt("npcY");
+					_npcZ = rs.getInt("npcZ");
+					_npcHeading = rs.getInt("npcHeading");
+					_rewardId = rs.getInt("rewardId");
+					_rewardAmount = rs.getInt("rewardAmount");
+					teams = rs.getInt("teamsCount");
+					_joinTime = rs.getInt("joinTime");
+					_eventTime = rs.getInt("eventTime");
+					_minPlayers = rs.getInt("minPlayers");
+					_maxPlayers = rs.getInt("maxPlayers");
+					_intervalBetweenMatches = rs.getLong("delayForNextEvent");
+				}
 			}
-			
-			statement.close();
 			
 			int index = -1;
 			if (teams > 0)
 				index = 0;
 			while (index < teams && index > -1)
 			{
-				statement = con.prepareStatement("Select * from ctf_teams where teamId = ?");
-				statement.setInt(1, index);
-				rs = statement.executeQuery();
-				while (rs.next())
+				try (PreparedStatement statement = con.prepareStatement("Select * from ctf_teams where teamId = ?"))
 				{
-					_teams.add(rs.getString("teamName"));
-					_teamPlayersCount.add(0);
-					_teamPointsCount.add(0);
-					_teamColors.add(0);
-					_teamsX.add(0);
-					_teamsY.add(0);
-					_teamsZ.add(0);
-					_teamsX.set(index, rs.getInt("teamX"));
-					_teamsY.set(index, rs.getInt("teamY"));
-					_teamsZ.set(index, rs.getInt("teamZ"));
-					_teamColors.set(index, rs.getInt("teamColor"));
-					
-					_flagsX.add(0);
-					_flagsY.add(0);
-					_flagsZ.add(0);
-					_flagsX.set(index, rs.getInt("flagX"));
-					_flagsY.set(index, rs.getInt("flagY"));
-					_flagsZ.set(index, rs.getInt("flagZ"));
-					_flagSpawns.add(null);
-					_flagIds.add(_FlagNPC);
-					_flagsTaken.add(false);
-					
+					statement.setInt(1, index);
+					try (ResultSet rs = statement.executeQuery())
+					{
+						while (rs.next())
+						{
+							_teams.add(rs.getString("teamName"));
+							_teamPlayersCount.add(0);
+							_teamPointsCount.add(0);
+							_teamColors.add(0);
+							_teamsX.add(0);
+							_teamsY.add(0);
+							_teamsZ.add(0);
+							_teamsX.set(index, rs.getInt("teamX"));
+							_teamsY.set(index, rs.getInt("teamY"));
+							_teamsZ.set(index, rs.getInt("teamZ"));
+							_teamColors.set(index, rs.getInt("teamColor"));
+							
+							_flagsX.add(0);
+							_flagsY.add(0);
+							_flagsZ.add(0);
+							_flagsX.set(index, rs.getInt("flagX"));
+							_flagsY.set(index, rs.getInt("flagY"));
+							_flagsZ.set(index, rs.getInt("flagZ"));
+							_flagSpawns.add(null);
+							_flagIds.add(_FlagNPC);
+							_flagsTaken.add(false);
+						}
+					}
 				}
 				index++;
-				statement.close();
 			}
 		}
 		catch (final Exception e)
 		{
 			LOGGER.info("Exception: loadData(): " + e.getMessage());
-		}
-		finally
-		{
-			CloseUtil.close(con);
-			con = null;
 		}
 	}
 	
@@ -1965,72 +1955,66 @@ public class CTF implements EventTask
 	 */
 	public static void saveData()
 	{
-		java.sql.Connection con = null;
-		try
+		try (java.sql.Connection con = L2DatabaseFactory.getInstance().getConnection())
 		{
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement statement;
-			
-			statement = con.prepareStatement("Delete from ctf");
-			statement.execute();
-			statement.close();
-			
-			statement = con.prepareStatement("INSERT INTO ctf (eventName, eventDesc, joiningLocation, minlvl, maxlvl, npcId, npcX, npcY, npcZ, npcHeading, rewardId, rewardAmount, teamsCount, joinTime, eventTime, minPlayers, maxPlayers,delayForNextEvent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-			statement.setString(1, _eventName);
-			statement.setString(2, _eventDesc);
-			statement.setString(3, _joiningLocationName);
-			statement.setInt(4, _minlvl);
-			statement.setInt(5, _maxlvl);
-			statement.setInt(6, _npcId);
-			statement.setInt(7, _npcX);
-			statement.setInt(8, _npcY);
-			statement.setInt(9, _npcZ);
-			statement.setInt(10, _npcHeading);
-			statement.setInt(11, _rewardId);
-			statement.setInt(12, _rewardAmount);
-			statement.setInt(13, _teams.size());
-			statement.setInt(14, _joinTime);
-			statement.setInt(15, _eventTime);
-			statement.setInt(16, _minPlayers);
-			statement.setInt(17, _maxPlayers);
-			statement.setLong(18, _intervalBetweenMatches);
-			statement.execute();
-			statement.close();
-			
-			statement = con.prepareStatement("Delete from ctf_teams");
-			statement.execute();
-			statement.close();
-			
-			for (final String teamName : _teams)
+			try (PreparedStatement statement = con.prepareStatement("Delete from ctf"))
 			{
-				final int index = _teams.indexOf(teamName);
-				
-				if (index == -1)
-					return;
-				statement = con.prepareStatement("INSERT INTO ctf_teams (teamId ,teamName, teamX, teamY, teamZ, teamColor, flagX, flagY, flagZ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
-				statement.setInt(1, index);
-				statement.setString(2, teamName);
-				statement.setInt(3, _teamsX.get(index));
-				statement.setInt(4, _teamsY.get(index));
-				statement.setInt(5, _teamsZ.get(index));
-				statement.setInt(6, _teamColors.get(index));
-				
-				statement.setInt(7, _flagsX.get(index));
-				statement.setInt(8, _flagsY.get(index));
-				statement.setInt(9, _flagsZ.get(index));
-				
 				statement.execute();
-				statement.close();
+			}
+			
+			try (PreparedStatement statement = con.prepareStatement("INSERT INTO ctf (eventName, eventDesc, joiningLocation, minlvl, maxlvl, npcId, npcX, npcY, npcZ, npcHeading, rewardId, rewardAmount, teamsCount, joinTime, eventTime, minPlayers, maxPlayers,delayForNextEvent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"))
+			{
+				statement.setString(1, _eventName);
+				statement.setString(2, _eventDesc);
+				statement.setString(3, _joiningLocationName);
+				statement.setInt(4, _minlvl);
+				statement.setInt(5, _maxlvl);
+				statement.setInt(6, _npcId);
+				statement.setInt(7, _npcX);
+				statement.setInt(8, _npcY);
+				statement.setInt(9, _npcZ);
+				statement.setInt(10, _npcHeading);
+				statement.setInt(11, _rewardId);
+				statement.setInt(12, _rewardAmount);
+				statement.setInt(13, _teams.size());
+				statement.setInt(14, _joinTime);
+				statement.setInt(15, _eventTime);
+				statement.setInt(16, _minPlayers);
+				statement.setInt(17, _maxPlayers);
+				statement.setLong(18, _intervalBetweenMatches);
+				statement.execute();
+			}
+			
+			try (PreparedStatement statement = con.prepareStatement("Delete from ctf_teams"))
+			{
+				statement.execute();
+			}
+			
+			try (PreparedStatement statement = con.prepareStatement("INSERT INTO ctf_teams (teamId ,teamName, teamX, teamY, teamZ, teamColor, flagX, flagY, flagZ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"))
+			{
+				for (final String teamName : _teams)
+				{
+					final int index = _teams.indexOf(teamName);
+					if (index == -1)
+						continue;
+					
+					statement.setInt(1, index);
+					statement.setString(2, teamName);
+					statement.setInt(3, _teamsX.get(index));
+					statement.setInt(4, _teamsY.get(index));
+					statement.setInt(5, _teamsZ.get(index));
+					statement.setInt(6, _teamColors.get(index));
+					statement.setInt(7, _flagsX.get(index));
+					statement.setInt(8, _flagsY.get(index));
+					statement.setInt(9, _flagsZ.get(index));
+					statement.execute();
+					statement.clearParameters();
+				}
 			}
 		}
 		catch (final Exception e)
 		{
 			LOGGER.info("Exception: saveData(): " + e.getMessage());
-		}
-		finally
-		{
-			CloseUtil.close(con);
-			con = null;
 		}
 	}
 	

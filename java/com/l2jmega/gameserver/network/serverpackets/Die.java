@@ -10,6 +10,7 @@ import com.l2jmega.gameserver.model.actor.instance.Player;
 import com.l2jmega.gameserver.model.entity.Siege;
 import com.l2jmega.gameserver.model.entity.Siege.SiegeSide;
 import com.l2jmega.gameserver.model.pledge.Clan;
+import Base.AutoFarm.AutofarmPlayerRoutine;
 
 public class Die extends L2GameServerPacket
 {
@@ -31,10 +32,15 @@ public class Die extends L2GameServerPacket
 		if (cha instanceof Player)
 		{
 			Player player = (Player) cha;
+			final AutofarmPlayerRoutine bot = player.getBot();
 			_allowFixedRes = player.getAccessLevel().allowFixedRes();
 			_clan = player.getClan();
 			_canEvent = !(((TvT.is_started() || TvT.is_teleport()) && player._inEventTvT) || ((CTF.is_started() || CTF.is_teleport()) && player._inEventCTF) || cha.isInArenaEvent());
-			
+			if (player.isAutoFarm())
+				           {
+				               bot.stop();
+				               player.setAutoFarm(false);
+				           }
 		}
 		else if (cha instanceof Attackable)
 			_sweepable = ((Attackable) cha).isSpoiled();

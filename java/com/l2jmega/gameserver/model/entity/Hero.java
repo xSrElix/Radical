@@ -78,120 +78,112 @@ public class Hero
 	
 	protected Hero()
 	{
-		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+		     PreparedStatement statement2 = con.prepareStatement(GET_CLAN_ALLY))
 		{
-			PreparedStatement statement = con.prepareStatement(GET_HEROES);
-			ResultSet rset = statement.executeQuery();
-			PreparedStatement statement2 = con.prepareStatement(GET_CLAN_ALLY);
-			ResultSet rset2 = null;
-			
-			while (rset.next())
+			try (PreparedStatement statement = con.prepareStatement(GET_HEROES);
+			     ResultSet rset = statement.executeQuery())
 			{
-				StatsSet hero = new StatsSet();
-				int charId = rset.getInt(Olympiad.CHAR_ID);
-				hero.set(Olympiad.CHAR_NAME, rset.getString(Olympiad.CHAR_NAME));
-				hero.set(Olympiad.CLASS_ID, rset.getInt(Olympiad.CLASS_ID));
-				hero.set(COUNT, rset.getInt(COUNT));
-				hero.set(PLAYED, rset.getInt(PLAYED));
-				hero.set(ACTIVE, rset.getInt(ACTIVE));
-				
-				loadFights(charId);
-				loadDiary(charId);
-				loadMessage(charId);
-				
-				statement2.setInt(1, charId);
-				rset2 = statement2.executeQuery();
-				
-				if (rset2.next())
+				while (rset.next())
 				{
-					int clanId = rset2.getInt("clanid");
-					int allyId = rset2.getInt("allyId");
+					StatsSet hero = new StatsSet();
+					int charId = rset.getInt(Olympiad.CHAR_ID);
+					hero.set(Olympiad.CHAR_NAME, rset.getString(Olympiad.CHAR_NAME));
+					hero.set(Olympiad.CLASS_ID, rset.getInt(Olympiad.CLASS_ID));
+					hero.set(COUNT, rset.getInt(COUNT));
+					hero.set(PLAYED, rset.getInt(PLAYED));
+					hero.set(ACTIVE, rset.getInt(ACTIVE));
 					
-					String clanName = "";
-					String allyName = "";
-					int clanCrest = 0;
-					int allyCrest = 0;
+					loadFights(charId);
+					loadDiary(charId);
+					loadMessage(charId);
 					
-					if (clanId > 0)
+					statement2.setInt(1, charId);
+					try (ResultSet rset2 = statement2.executeQuery())
 					{
-						clanName = ClanTable.getInstance().getClan(clanId).getName();
-						clanCrest = ClanTable.getInstance().getClan(clanId).getCrestId();
-						
-						if (allyId > 0)
+						if (rset2.next())
 						{
-							allyName = ClanTable.getInstance().getClan(clanId).getAllyName();
-							allyCrest = ClanTable.getInstance().getClan(clanId).getAllyCrestId();
+							int clanId = rset2.getInt("clanid");
+							int allyId = rset2.getInt("allyId");
+							
+							String clanName = "";
+							String allyName = "";
+							int clanCrest = 0;
+							int allyCrest = 0;
+							
+							if (clanId > 0)
+							{
+								clanName = ClanTable.getInstance().getClan(clanId).getName();
+								clanCrest = ClanTable.getInstance().getClan(clanId).getCrestId();
+								
+								if (allyId > 0)
+								{
+									allyName = ClanTable.getInstance().getClan(clanId).getAllyName();
+									allyCrest = ClanTable.getInstance().getClan(clanId).getAllyCrestId();
+								}
+							}
+							
+							hero.set(CLAN_CREST, clanCrest);
+							hero.set(CLAN_NAME, clanName);
+							hero.set(ALLY_CREST, allyCrest);
+							hero.set(ALLY_NAME, allyName);
 						}
 					}
+					statement2.clearParameters();
 					
-					hero.set(CLAN_CREST, clanCrest);
-					hero.set(CLAN_NAME, clanName);
-					hero.set(ALLY_CREST, allyCrest);
-					hero.set(ALLY_NAME, allyName);
+					_heroes.put(charId, hero);
 				}
-				
-				rset2.close();
-				statement2.clearParameters();
-				
-				_heroes.put(charId, hero);
 			}
 			
-			rset.close();
-			statement.close();
-			
-			statement = con.prepareStatement(GET_ALL_HEROES);
-			rset = statement.executeQuery();
-			
-			while (rset.next())
+			try (PreparedStatement statement = con.prepareStatement(GET_ALL_HEROES);
+			     ResultSet rset = statement.executeQuery())
 			{
-				StatsSet hero = new StatsSet();
-				int charId = rset.getInt(Olympiad.CHAR_ID);
-				hero.set(Olympiad.CHAR_NAME, rset.getString(Olympiad.CHAR_NAME));
-				hero.set(Olympiad.CLASS_ID, rset.getInt(Olympiad.CLASS_ID));
-				hero.set(COUNT, rset.getInt(COUNT));
-				hero.set(PLAYED, rset.getInt(PLAYED));
-				hero.set(ACTIVE, rset.getInt(ACTIVE));
-				
-				statement2.setInt(1, charId);
-				rset2 = statement2.executeQuery();
-				
-				if (rset2.next())
+				while (rset.next())
 				{
-					int clanId = rset2.getInt("clanid");
-					int allyId = rset2.getInt("allyId");
+					StatsSet hero = new StatsSet();
+					int charId = rset.getInt(Olympiad.CHAR_ID);
+					hero.set(Olympiad.CHAR_NAME, rset.getString(Olympiad.CHAR_NAME));
+					hero.set(Olympiad.CLASS_ID, rset.getInt(Olympiad.CLASS_ID));
+					hero.set(COUNT, rset.getInt(COUNT));
+					hero.set(PLAYED, rset.getInt(PLAYED));
+					hero.set(ACTIVE, rset.getInt(ACTIVE));
 					
-					String clanName = "";
-					String allyName = "";
-					int clanCrest = 0;
-					int allyCrest = 0;
-					
-					if (clanId > 0)
+					statement2.setInt(1, charId);
+					try (ResultSet rset2 = statement2.executeQuery())
 					{
-						clanName = ClanTable.getInstance().getClan(clanId).getName();
-						clanCrest = ClanTable.getInstance().getClan(clanId).getCrestId();
-						
-						if (allyId > 0)
+						if (rset2.next())
 						{
-							allyName = ClanTable.getInstance().getClan(clanId).getAllyName();
-							allyCrest = ClanTable.getInstance().getClan(clanId).getAllyCrestId();
+							int clanId = rset2.getInt("clanid");
+							int allyId = rset2.getInt("allyId");
+							
+							String clanName = "";
+							String allyName = "";
+							int clanCrest = 0;
+							int allyCrest = 0;
+							
+							if (clanId > 0)
+							{
+								clanName = ClanTable.getInstance().getClan(clanId).getName();
+								clanCrest = ClanTable.getInstance().getClan(clanId).getCrestId();
+								
+								if (allyId > 0)
+								{
+									allyName = ClanTable.getInstance().getClan(clanId).getAllyName();
+									allyCrest = ClanTable.getInstance().getClan(clanId).getAllyCrestId();
+								}
+							}
+							
+							hero.set(CLAN_CREST, clanCrest);
+							hero.set(CLAN_NAME, clanName);
+							hero.set(ALLY_CREST, allyCrest);
+							hero.set(ALLY_NAME, allyName);
 						}
 					}
+					statement2.clearParameters();
 					
-					hero.set(CLAN_CREST, clanCrest);
-					hero.set(CLAN_NAME, clanName);
-					hero.set(ALLY_CREST, allyCrest);
-					hero.set(ALLY_NAME, allyName);
+					_completeHeroes.put(charId, hero);
 				}
-				
-				rset2.close();
-				statement2.clearParameters();
-				
-				_completeHeroes.put(charId, hero);
 			}
-			
-			statement2.close();
-			rset.close();
-			statement.close();
 		}
 		catch (SQLException e)
 		{
@@ -218,18 +210,15 @@ public class Hero
 	 */
 	public void loadMessage(int charId)
 	{
-		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+		     PreparedStatement statement = con.prepareStatement("SELECT message FROM heroes WHERE char_id=?"))
 		{
-			PreparedStatement statement = con.prepareStatement("SELECT message FROM heroes WHERE char_id=?");
 			statement.setInt(1, charId);
-			
-			ResultSet rset = statement.executeQuery();
-			rset.next();
-			
-			_heroMessages.put(charId, rset.getString("message"));
-			
-			rset.close();
-			statement.close();
+			try (ResultSet rset = statement.executeQuery())
+			{
+				if (rset.next())
+					_heroMessages.put(charId, rset.getString("message"));
+			}
 		}
 		catch (SQLException e)
 		{
@@ -241,42 +230,41 @@ public class Hero
 	{
 		int entries = 0;
 		
-		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+		     PreparedStatement statement = con.prepareStatement(GET_DIARIES))
 		{
-			PreparedStatement statement = con.prepareStatement(GET_DIARIES);
 			statement.setInt(1, charId);
-			
-			ResultSet rset = statement.executeQuery();
-			while (rset.next())
+			try (ResultSet rset = statement.executeQuery())
 			{
-				StatsSet entry = new StatsSet();
-				
-				long time = rset.getLong("time");
-				int action = rset.getInt("action");
-				int param = rset.getInt("param");
-				
-				entry.set("date", new SimpleDateFormat("yyyy-MM-dd HH").format(time));
-				
-				if (action == ACTION_RAID_KILLED)
+				while (rset.next())
 				{
-					NpcTemplate template = NpcTable.getInstance().getTemplate(param);
-					if (template != null)
-						entry.set("action", template.getName() + " was defeated");
+					StatsSet entry = new StatsSet();
+					
+					long time = rset.getLong("time");
+					int action = rset.getInt("action");
+					int param = rset.getInt("param");
+					
+					entry.set("date", new SimpleDateFormat("yyyy-MM-dd HH").format(time));
+					
+					if (action == ACTION_RAID_KILLED)
+					{
+						NpcTemplate template = NpcTable.getInstance().getTemplate(param);
+						if (template != null)
+							entry.set("action", template.getName() + " was defeated");
+					}
+					else if (action == ACTION_HERO_GAINED)
+						entry.set("action", "Gained Hero status");
+					else if (action == ACTION_CASTLE_TAKEN)
+					{
+						Castle castle = CastleManager.getInstance().getCastleById(param);
+						if (castle != null)
+							entry.set("action", castle.getName() + " Castle was successfuly taken");
+					}
+					_diary.add(entry);
+					
+					entries++;
 				}
-				else if (action == ACTION_HERO_GAINED)
-					entry.set("action", "Gained Hero status");
-				else if (action == ACTION_CASTLE_TAKEN)
-				{
-					Castle castle = CastleManager.getInstance().getCastleById(param);
-					if (castle != null)
-						entry.set("action", castle.getName() + " Castle was successfuly taken");
-				}
-				_diary.add(entry);
-				
-				entries++;
 			}
-			rset.close();
-			statement.close();
 			
 			_heroDiaries.put(charId, _diary);
 			
@@ -304,13 +292,14 @@ public class Hero
 		int losses = 0;
 		int draws = 0;
 		
-		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+		     PreparedStatement statement = con.prepareStatement("SELECT * FROM olympiad_fights WHERE (charOneId=? OR charTwoId=?) AND start<? ORDER BY start ASC"))
 		{
-			PreparedStatement statement = con.prepareStatement("SELECT * FROM olympiad_fights WHERE (charOneId=? OR charTwoId=?) AND start<? ORDER BY start ASC");
 			statement.setInt(1, charId);
 			statement.setInt(2, charId);
 			statement.setLong(3, from);
-			ResultSet rset = statement.executeQuery();
+			try (ResultSet rset = statement.executeQuery())
+			{
 			
 			while (rset.next())
 			{
@@ -394,8 +383,7 @@ public class Hero
 					}
 				}
 			}
-			rset.close();
-			statement.close();
+			}
 			
 			heroCountData.set("victory", victories);
 			heroCountData.set("draw", draws);

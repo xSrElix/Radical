@@ -21,6 +21,7 @@ import com.l2jmega.gameserver.handler.admincommandhandlers.AdminCursedWeapons;
 import com.l2jmega.gameserver.handler.admincommandhandlers.AdminCustom;
 import com.l2jmega.gameserver.handler.admincommandhandlers.AdminDelete;
 import com.l2jmega.gameserver.handler.admincommandhandlers.AdminDoorControl;
+import com.l2jmega.gameserver.handler.admincommandhandlers.AdminDressMe;
 import com.l2jmega.gameserver.handler.admincommandhandlers.AdminEditChar;
 import com.l2jmega.gameserver.handler.admincommandhandlers.AdminEditNpc;
 import com.l2jmega.gameserver.handler.admincommandhandlers.AdminEffects;
@@ -143,6 +144,7 @@ public class AdminCommandHandler
 		registerAdminCommandHandler(new AdminChatManager());
 		registerAdminCommandHandler(new AdminRecallAll());
 		registerAdminCommandHandler(new AdminSearch());
+		registerAdminCommandHandler(new AdminDressMe());
 
 	}
 	

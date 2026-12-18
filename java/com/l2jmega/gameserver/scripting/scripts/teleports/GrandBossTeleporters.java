@@ -255,34 +255,53 @@ public class GrandBossTeleporters extends Quest
 				break;
 			
 			case 32109:
-				status = GrandBossManager.getInstance().getBossStatus(Sailren.SAILREN);
-				if (status == Sailren.FIGHTING)
-					htmltext = "32109-01.htm";
-				else if (status == Sailren.DEAD)
-					htmltext = "32109-02.htm";
-				else if (status == Sailren.DORMANT || status == Sailren.WAITING)
-				{
-					if (st.hasQuestItems(Config.QUEST_SAILREN))
-					{
-						if (player.getMountType() != 0)
-							player.dismount();
-
-						st.takeItems(Config.QUEST_SAILREN, 1);
-						ZoneManager.getInstance().getZoneById(110015, L2BossZone.class).allowPlayerEntry(player, 30);
-	                    player.teleToLocation(SAILREN_IN, 100);
-						
-						if (status == Sailren.DORMANT)
-						{
-							GrandBossManager.getInstance().setBossStatus(Sailren.SAILREN, Sailren.WAITING);
-							ScriptManager.getInstance().getQuest("Sailren").startQuestTimer("beginning", Config.WAIT_TIME_SAILREN, null, null, false);
-						}
-					}
-					else
-						htmltext = "32109-03.htm";
-					
-		
-					break;
-				}
+			    status = GrandBossManager.getInstance().getBossStatus(Sailren.SAILREN);
+			    
+			    if (status == Sailren.FIGHTING)
+			        htmltext = "32109-01.htm";          // Já tem gente lutando
+			    else if (status == Sailren.DEAD)
+			        htmltext = "32109-02.htm";          // Boss morto, esperando respawn
+			    else if (status == Sailren.DORMANT || status == Sailren.WAITING)
+			    {
+			        // Só o líder da party pode iniciar a entrada
+			        if (player.getParty() == null || !player.getParty().isLeader(player))
+			        {
+			            htmltext = "32109-04.htm"; // Crie um html dizendo "Apenas o líder da party pode entrar"
+			        }
+			        else if (!st.hasQuestItems(Config.QUEST_SAILREN))
+			        {
+			            htmltext = "32109-03.htm"; // Sem Gazkh
+			        }
+			        else
+			        {
+			            // Consome o item
+			            st.takeItems(Config.QUEST_SAILREN, 1);
+			            
+			            final L2BossZone zone = ZoneManager.getInstance().getZoneById(110015, L2BossZone.class);
+			            
+			            // Teleporta e autoriza somente os membros da party que estiverem perto
+			            for (Player member : player.getParty().getPartyMembers())
+			            {
+			                if (member != null && member.isOnline() && !member.isDead() 
+			                    && member.isInsideRadius(npc, 1000, true, false)) // distância da estátua
+			                {
+			                    if (member.getMountType() != 0)
+			                        member.dismount();
+			                    
+			                    zone.allowPlayerEntry(member, 1800); // 30 minutos de autorização
+			                    member.teleToLocation(SAILREN_IN, 100);
+			                }
+			            }
+			            
+			            // Se estava DORMANT, inicia o processo
+			            if (status == Sailren.DORMANT)
+			            {
+			                GrandBossManager.getInstance().setBossStatus(Sailren.SAILREN, Sailren.WAITING);
+			                ScriptManager.getInstance().getQuest("Sailren").startQuestTimer("beginning", Config.WAIT_TIME_SAILREN, null, null, false);
+			            }
+			        }
+			    }
+			    break;
 		}
 		
 		return htmltext;

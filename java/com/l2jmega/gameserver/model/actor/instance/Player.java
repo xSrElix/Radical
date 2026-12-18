@@ -5,6 +5,7 @@ package com.l2jmega.gameserver.model.actor.instance;
 import com.l2jmega.Config;
 import com.l2jmega.L2DatabaseFactory;
 import com.l2jmega.events.CTF;
+import com.l2jmega.events.LastHero;
 import com.l2jmega.events.TvT;
 import com.l2jmega.events.pvpevent.PvPEvent;
 import com.l2jmega.gameserver.LoginServerThread;
@@ -27,11 +28,14 @@ import com.l2jmega.gameserver.data.xml.PkColorTable;
 import com.l2jmega.gameserver.data.xml.PkColorTable.PkColor;
 import com.l2jmega.gameserver.data.xml.PvpColorTable;
 import com.l2jmega.gameserver.data.xml.PvpColorTable.PvpColor;
+import com.l2jmega.gameserver.donationmanager.DonationManager;
 import com.l2jmega.gameserver.geoengine.GeoEngine;
 import com.l2jmega.gameserver.handler.IItemHandler;
 import com.l2jmega.gameserver.handler.ItemHandler;
 import com.l2jmega.gameserver.handler.admincommandhandlers.AdminEditChar;
+import com.l2jmega.gameserver.handler.voicedcommandhandlers.VoicedAutoPotion;
 import com.l2jmega.gameserver.instancemanager.AioManager;
+import com.l2jmega.gameserver.instancemanager.BotsPreventionManager;
 import com.l2jmega.gameserver.instancemanager.BotsPvPPreventionManager;
 import com.l2jmega.gameserver.instancemanager.CastleManager;
 import com.l2jmega.gameserver.instancemanager.ChatBanManager;
@@ -229,6 +233,7 @@ import com.l2jmega.gameserver.skills.funcs.FuncMaxCpMul;
 import com.l2jmega.gameserver.skills.l2skills.L2SkillSiegeFlag;
 import com.l2jmega.gameserver.skills.l2skills.L2SkillSummon;
 import com.l2jmega.gameserver.taskmanager.AttackStanceTaskManager;
+import com.l2jmega.gameserver.taskmanager.AutoGoldBar;
 import com.l2jmega.gameserver.taskmanager.GameTimeTaskManager;
 import com.l2jmega.gameserver.taskmanager.ItemsOnGroundTaskManager;
 import com.l2jmega.gameserver.taskmanager.PvpFlagTaskManager;
@@ -239,6 +244,7 @@ import com.l2jmega.gameserver.templates.skills.L2EffectType;
 import com.l2jmega.gameserver.templates.skills.L2SkillType;
 import com.l2jmega.gameserver.util.Broadcast;
 import com.l2jmega.util.CloseUtil;
+import com.l2jmega.gameserver.instancemanager.bossInstancedEvent.BossEvent;
 
 import java.sql.Connection;
 import java.sql.Date;
@@ -261,6 +267,7 @@ import java.util.concurrent.ConcurrentSkipListMap;
 import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.logging.Level;
@@ -268,6 +275,7 @@ import java.util.logging.Level;
 import com.l2jmega.commons.concurrent.ThreadPool;
 import com.l2jmega.commons.math.MathUtil;
 import com.l2jmega.commons.random.Rnd;
+import Base.AutoFarm.AutofarmPlayerRoutine;
 
 import phantom.Phantom_Archers;
 import phantom.Phantom_Attack;
@@ -281,6 +289,7 @@ import phantom.Phantom_TvT;
  */
 public class Player extends Playable
 {
+	
 	
 	
 	public enum StoreType
@@ -344,9 +353,9 @@ public class Player extends Playable
 	private static final String RESTORE_SKILL_SAVE = "SELECT skill_id,skill_level,effect_count,effect_cur_time, reuse_delay, systime, restore_type FROM character_skills_save WHERE char_obj_id=? AND class_index=? ORDER BY buff_index ASC";
 	private static final String DELETE_SKILL_SAVE = "DELETE FROM character_skills_save WHERE char_obj_id=? AND class_index=?";
 	
-	private static final String INSERT_CHARACTER = "INSERT INTO characters (account_name,obj_Id,char_name,level,maxHp,curHp,maxCp,curCp,maxMp,curMp,face,hairStyle,hairColor,sex,exp,sp,karma,pvpkills,pkkills,clanid,race,classid,deletetime,cancraft,title,accesslevel,online,isin7sdungeon,clan_privs,wantspeace,base_class,nobless,power_grade,last_recom_date,color_name,color_title,pc_point) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
-	private static final String UPDATE_CHARACTER = "UPDATE characters SET level=?,maxHp=?,curHp=?,maxCp=?,curCp=?,maxMp=?,curMp=?,face=?,hairStyle=?,hairColor=?,sex=?,heading=?,x=?,y=?,z=?,exp=?,expBeforeDeath=?,sp=?,karma=?,pvpkills=?,pkkills=?,rec_have=?,rec_left=?,clanid=?,race=?,classid=?,deletetime=?,title=?,accesslevel=?,online=?,isin7sdungeon=?,clan_privs=?,wantspeace=?,base_class=?,onlinetime=?,punish_level=?,punish_timer=?,nobless=?,power_grade=?,subpledge=?,last_recom_date=?,lvl_joined_academy=?,apprentice=?,sponsor=?,varka_ketra_ally=?,clan_join_expiry_time=?,clan_create_expiry_time=?,char_name=?,death_penalty_level=?,preview=?,equip=?,wepequip=?,pc_point=? WHERE obj_id=?";
-	private static final String RESTORE_CHARACTER = "SELECT account_name, obj_Id, char_name, level, maxHp, curHp, maxCp, curCp, maxMp, curMp, face, hairStyle, hairColor, sex, heading, x, y, z, exp, expBeforeDeath, sp, karma, pvpkills, pkkills, clanid, race, classid, deletetime, cancraft, title, rec_have, rec_left, accesslevel, online, char_slot, lastAccess, clan_privs, wantspeace, base_class, onlinetime, isin7sdungeon, punish_level, punish_timer, nobless, power_grade, subpledge, last_recom_date, lvl_joined_academy, apprentice, sponsor, varka_ketra_ally,clan_join_expiry_time,clan_create_expiry_time,death_penalty_level,color_name,color_title,first_log,second_log,preview,equip,wepequip,pc_point FROM characters WHERE obj_id=?";
+	private static final String INSERT_CHARACTER = "INSERT INTO characters (account_name,obj_Id,char_name,level,maxHp,curHp,maxCp,curCp,maxMp,curMp,face,hairStyle,hairColor,sex,exp,sp,karma,pvpkills,pkkills,clanid,race,classid,deletetime,cancraft,title,accesslevel,online,isin7sdungeon,clan_privs,wantspeace,base_class,nobless,power_grade,last_recom_date,color_name,color_title,pc_point,pvp_perma_hero) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+	private static final String UPDATE_CHARACTER = "UPDATE characters SET level=?,maxHp=?,curHp=?,maxCp=?,curCp=?,maxMp=?,curMp=?,face=?,hairStyle=?,hairColor=?,sex=?,heading=?,x=?,y=?,z=?,exp=?,expBeforeDeath=?,sp=?,karma=?,pvpkills=?,pkkills=?,rec_have=?,rec_left=?,clanid=?,race=?,classid=?,deletetime=?,title=?,accesslevel=?,online=?,isin7sdungeon=?,clan_privs=?,wantspeace=?,base_class=?,onlinetime=?,punish_level=?,punish_timer=?,nobless=?,power_grade=?,subpledge=?,last_recom_date=?,lvl_joined_academy=?,apprentice=?,sponsor=?,varka_ketra_ally=?,clan_join_expiry_time=?,clan_create_expiry_time=?,char_name=?,death_penalty_level=?,preview=?,equip=?,wepequip=?,pc_point=?,pvp_perma_hero=? WHERE obj_id=?";
+	private static final String RESTORE_CHARACTER = "SELECT account_name, obj_Id, char_name, level, maxHp, curHp, maxCp, curCp, maxMp, curMp, face, hairStyle, hairColor, sex, heading, x, y, z, exp, expBeforeDeath, sp, karma, pvpkills, pkkills, clanid, race, classid, deletetime, cancraft, title, rec_have, rec_left, accesslevel, online, char_slot, lastAccess, clan_privs, wantspeace, base_class, onlinetime, isin7sdungeon, punish_level, punish_timer, nobless, power_grade, subpledge, last_recom_date, lvl_joined_academy, apprentice, sponsor, varka_ketra_ally, clan_join_expiry_time, clan_create_expiry_time, death_penalty_level, color_name, color_title, first_log, second_log, preview, equip, wepequip, pc_point, pvp_perma_hero FROM characters WHERE obj_id=?";
 	
 	private static final String RESTORE_CHAR_SUBCLASSES = "SELECT class_id,exp,sp,level,class_index FROM character_subclasses WHERE char_obj_id=? ORDER BY class_index ASC";
 	private static final String ADD_CHAR_SUBCLASS = "INSERT INTO character_subclasses (char_obj_id,class_id,exp,sp,level,class_index) VALUES (?,?,?,?,?,?)";
@@ -409,6 +418,18 @@ public class Player extends Playable
 	private final ReentrantLock _subclassLock = new ReentrantLock();
 	
 	private PcAppearance _appearance;
+	
+	private boolean _inLastHero = false;
+
+	public boolean isInLastHero()
+	{
+	    return _inLastHero;
+	}
+
+	public void setInLastHero(boolean value)
+	{
+	    _inLastHero = value;
+	}
 	
 	private long _expBeforeDeath;
 	private int _karma;
@@ -639,6 +660,8 @@ public class Player extends Playable
 	private Player _summonTargetRequest;
 	private L2Skill _summonSkillRequest;
 	
+	private AutofarmPlayerRoutine _autofarmRoutine;
+	
 	private Door _requestedGate;
 	
 	/**
@@ -674,6 +697,10 @@ public class Player extends Playable
 		getFreight();
 	}
 	
+	public boolean hasPVPHeroAura() { return isPermaHeroAura || isTempHeroAura; }
+	public boolean isPermaHeroAura() { return isPermaHeroAura; }
+	public void setPermaHeroAura(boolean val) { isPermaHeroAura = val; }
+	
 	protected Player(int objectId)
 	{
 		super(objectId, null);
@@ -700,73 +727,65 @@ public class Player extends Playable
 	 */
 	public static Player create(int objectId, PlayerTemplate template, String accountName, String name, byte hairStyle, byte hairColor, byte face, Sex sex)
 	{
-		// Create a new Player with an account name
-		PcAppearance app = new PcAppearance(face, hairColor, hairStyle, sex);
-		Player player = new Player(objectId, template, accountName, app);
-		
-		// Set the name of the Player
-		player.setName(name);
-		
-		// Set access level
-		player.setAccessLevel(Config.DEFAULT_ACCESS_LEVEL);
-		
-		// Cache few informations into CharNameTable.
-		PlayerNameTable.getInstance().addPlayer(objectId, accountName, name, player.getAccessLevel().getLevel());
-		
-		// Set the base class ID to that of the actual class ID.
-		player.setBaseClass(player.getClassId());
-		
-		// Add the player in the characters table of the database
-		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
-		{
-			PreparedStatement statement = con.prepareStatement(INSERT_CHARACTER);
-			statement.setString(1, accountName);
-			statement.setInt(2, player.getObjectId());
-			statement.setString(3, player.getName());
-			statement.setInt(4, player.getLevel());
-			statement.setInt(5, player.getMaxHp());
-			statement.setDouble(6, player.getCurrentHp());
-			statement.setInt(7, player.getMaxCp());
-			statement.setDouble(8, player.getCurrentCp());
-			statement.setInt(9, player.getMaxMp());
-			statement.setDouble(10, player.getCurrentMp());
-			statement.setInt(11, player.getAppearance().getFace());
-			statement.setInt(12, player.getAppearance().getHairStyle());
-			statement.setInt(13, player.getAppearance().getHairColor());
-			statement.setInt(14, player.getAppearance().getSex().ordinal());
-			statement.setLong(15, player.getExp());
-			statement.setInt(16, player.getSp());
-			statement.setInt(17, player.getKarma());
-			statement.setInt(18, player.getPvpKills());
-			statement.setInt(19, player.getPkKills());
-			statement.setInt(20, player.getClanId());
-			statement.setInt(21, player.getRace().ordinal());
-			statement.setInt(22, player.getClassId().getId());
-			statement.setLong(23, player.getDeleteTimer());
-			statement.setInt(24, player.hasDwarvenCraft() ? 1 : 0);
-			statement.setString(25, player.getTitle());
-			statement.setInt(26, player.getAccessLevel().getLevel());
-			statement.setInt(27, player.isOnlineInt());
-			statement.setInt(28, player.isIn7sDungeon() ? 1 : 0);
-			statement.setInt(29, player.getClanPrivileges());
-			statement.setInt(30, player.wantsPeace() ? 1 : 0);
-			statement.setInt(31, player.getBaseClass());
-			statement.setInt(32, player.isNoble() ? 1 : 0);
-			statement.setLong(33, 0);
-			statement.setLong(34, System.currentTimeMillis());
-			statement.setString(35, Config.ADD_NAME_COLOR);
-			statement.setString(36, Config.ADD_TITLE_COLOR);
-			statement.setInt(37, 0);
-			statement.executeUpdate();
-			statement.close();
-		}
-		catch (Exception e)
-		{
-			_log.severe("Could not insert char data: " + e);
-			return null;
-		}
-		
-		return player;
+	    PcAppearance app = new PcAppearance(face, hairColor, hairStyle, sex);
+	    Player player = new Player(objectId, template, accountName, app);
+
+	    player.setName(name);
+	    player.setAccessLevel(Config.DEFAULT_ACCESS_LEVEL);
+	    PlayerNameTable.getInstance().addPlayer(objectId, accountName, name, player.getAccessLevel().getLevel());
+	    player.setBaseClass(player.getClassId());
+
+	    try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+	         PreparedStatement statement = con.prepareStatement(INSERT_CHARACTER))
+	    {
+	        statement.setString(1, accountName);
+	        statement.setInt(2, player.getObjectId());
+	        statement.setString(3, player.getName());
+	        statement.setInt(4, player.getLevel());
+	        statement.setInt(5, player.getMaxHp());
+	        statement.setDouble(6, player.getCurrentHp());
+	        statement.setInt(7, player.getMaxCp());
+	        statement.setDouble(8, player.getCurrentCp());
+	        statement.setInt(9, player.getMaxMp());
+	        statement.setDouble(10, player.getCurrentMp());
+	        statement.setInt(11, player.getAppearance().getFace());
+	        statement.setInt(12, player.getAppearance().getHairStyle());
+	        statement.setInt(13, player.getAppearance().getHairColor());
+	        statement.setInt(14, player.getAppearance().getSex().ordinal());
+	        statement.setLong(15, player.getExp());
+	        statement.setInt(16, player.getSp());
+	        statement.setInt(17, player.getKarma());
+	        statement.setInt(18, player.getPvpKills());
+	        statement.setInt(19, player.getPkKills());
+	        statement.setInt(20, player.getClanId());
+	        statement.setInt(21, player.getRace().ordinal());
+	        statement.setInt(22, player.getClassId().getId());
+	        statement.setLong(23, player.getDeleteTimer());
+	        statement.setInt(24, player.hasDwarvenCraft() ? 1 : 0);
+	        statement.setString(25, player.getTitle());
+	        statement.setInt(26, player.getAccessLevel().getLevel());
+	        statement.setInt(27, player.isOnlineInt());
+	        statement.setInt(28, player.isIn7sDungeon() ? 1 : 0);
+	        statement.setInt(29, player.getClanPrivileges());
+	        statement.setInt(30, player.wantsPeace() ? 1 : 0);
+	        statement.setInt(31, player.getBaseClass());
+	        statement.setInt(32, player.isNoble() ? 1 : 0);
+	        statement.setLong(33, player.getPowerGrade());
+	        statement.setLong(34, player.getLastRecomUpdate());
+	        statement.setString(35, Config.ADD_NAME_COLOR);
+	        statement.setString(36, Config.ADD_TITLE_COLOR);
+	        statement.setInt(37, 0); // pc_point
+	        statement.setInt(38, 0); // pvp_perma_hero = 0 (novo char)
+
+	        statement.executeUpdate();
+	    }
+	    catch (Exception e)
+	    {
+	        _log.severe("Could not insert char data: " + e);
+	        return null;
+	    }
+
+	    return player;
 	}
 	
 	@Override
@@ -783,6 +802,61 @@ public class Player extends Playable
 		addStatFunc(FuncHennaMEN.getInstance());
 		addStatFunc(FuncHennaCON.getInstance());
 		addStatFunc(FuncHennaWIT.getInstance());
+	}
+	
+	public void onKillUpdatePk(Player victim)
+	{
+	    if (victim == null || victim == this)
+	        return;
+
+	    // === ANTI-BOT: NÃO CONTA PVP SE CAPTCHA ABERTO (PvP ou PvE) ===
+	    if (BotsPvPPreventionManager.getInstance().IsAlredyInReportMode(this) ||
+	        BotsPreventionManager.getInstance().IsAlredyInReportMode(this))
+	    {
+	        return; // PvP NÃO conta enquanto captcha aberto
+	    }
+
+	    // === SEU ANTI-FARM (HWID/IP) - opcional ===
+	    // if (getHWID().equals(victim.getHWID())) return;
+
+	    if (victim.getKarma() > 0)
+	    {
+	        setPkKills(getPkKills() + 1);
+	        heroConsecutivePvPKills = 0; // PK reseta streak
+	        return;
+	    }
+
+	    // === PvP LEGÍTIMO ===
+	    heroConsecutivePvPKills++;
+	    setPvpKills(getPvpKills() + 1);
+
+	    boolean needUpdate = false;
+
+	    // TEMP AURA
+	    if (heroConsecutivePvPKills >= Config.PVP_HERO_TEMP_KILLS && !isTempHeroAura)
+	    {
+	        isTempHeroAura = true;
+	        needUpdate = true;
+	        if (Config.PVP_HERO_TEMP_ANNOUNCE)
+	        	Announcement.Announce("PvP Hero Aura TEMP para " + getName() + " (" + heroConsecutivePvPKills + " kills seguidos)!");
+	    }
+
+	    // PERMA AURA
+	    if (heroConsecutivePvPKills >= Config.PVP_HERO_PERMA_KILLS && !isPermaHeroAura)
+	    {
+	        isPermaHeroAura = true;
+	        needUpdate = true;
+	        if (Config.PVP_HERO_PERMA_ANNOUNCE)
+	        	Announcement.Announce("PERMANENTE PvP HERO AURA para " + getName() + " com 100 KILLS SEGUIDOS!");
+	    }
+
+	    if (needUpdate)
+	        updateHeroAura();
+	}
+	
+	private void updateHeroAura()
+	{
+	    broadcastUserInfo();
 	}
 	
 	@Override
@@ -931,6 +1005,9 @@ public class Player extends Playable
 	
 	public void logout(boolean closeClient)
 	{
+		// PvP Hero: reset TEMP apenas (PERMA salva no DB)
+		heroConsecutivePvPKills = 0;
+		isTempHeroAura = false;
 		try
 		{
 			closeNetConnection(closeClient);
@@ -3163,7 +3240,17 @@ public class Player extends Playable
 	
 	public String getAccountName()
 	{
-		return _client.getAccountName();
+	    if (getClient() == null)
+	        return "OFFLINE_FARM";
+
+	    try
+	    {
+	        return getClient().getAccountName();
+	    }
+	    catch (Exception e)
+	    {
+	        return "OFFLINE_FARM";
+	    }
 	}
 	
 	public Map<Integer, String> getAccountChars()
@@ -4149,6 +4236,11 @@ public class Player extends Playable
 		if (isMounted())
 			stopFeed();
 		
+		// PvP Hero: reset TEMP apenas
+		heroConsecutivePvPKills = 0;
+		isTempHeroAura = false;
+		updateHeroAura();  // Remove TEMP visual (PERMA fica!)
+		
 		synchronized (this)
 		{
 			if (isFakeDeath())
@@ -4316,6 +4408,9 @@ public class Player extends Playable
 				}, Rnd.get(5100, 10220));
 			}
 			
+			// === PVP HERO AURA: dá kill streak pro killer ===
+		    if (pk != null)
+		        pk.onKillUpdatePk(this);
 			
 			// Effect Red on Death
 			// sendPacket(new ExRedSky(2));
@@ -4394,6 +4489,11 @@ public class Player extends Playable
 		updateEffectIcons();
 		
 		quakeSystem = 0;
+		
+		if (isInLastHero())
+	    {
+	        LastHero.getInstance().checkWinner();
+	    }
 		
 		return true;
 	}
@@ -5113,6 +5213,7 @@ public class Player extends Playable
 		stopChargeTask();
 		
 		AttackStanceTaskManager.getInstance().remove(this);
+		AutoGoldBar.getInstance().remove(this);
 		PvpFlagTaskManager.getInstance().remove(this);
 		GameTimeTaskManager.getInstance().remove(this);
 		ShadowItemTaskManager.getInstance().remove(this);
@@ -6073,19 +6174,19 @@ public class Player extends Playable
 	 */
 	public void updateOnlineStatus()
 	{
-		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
-		{
-			PreparedStatement statement = con.prepareStatement("UPDATE characters SET online=?, lastAccess=? WHERE obj_id=?");
-			statement.setInt(1, isOnlineInt());
-			statement.setLong(2, System.currentTimeMillis());
-			statement.setInt(3, getObjectId());
-			statement.execute();
-			statement.close();
-		}
-		catch (Exception e)
-		{
-			_log.warning("could not set char online status:" + e);
-		}
+	    try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+	         PreparedStatement ps = con.prepareStatement("UPDATE characters SET online=?, lastAccess=? WHERE obj_Id=?"))
+	    {
+	        // Força o valor real de _isOnline, ignorando isInOfflineMode()
+	        ps.setInt(1, _isOnline ? 1 : 0);
+	        ps.setLong(2, System.currentTimeMillis());
+	        ps.setInt(3, getObjectId());
+	        ps.executeUpdate();
+	    }
+	    catch (Exception e)
+	    {
+	        _log.warning("Could not update online status for " + getName() + ": " + e);
+	    }
 	}
 	
 	/**
@@ -6101,11 +6202,12 @@ public class Player extends Playable
 	public static Player restore(int objectId)
 	{
 		Player player = null;
-		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+		     PreparedStatement statement = con.prepareStatement(RESTORE_CHARACTER))
 		{
-			PreparedStatement statement = con.prepareStatement(RESTORE_CHARACTER);
 			statement.setInt(1, objectId);
-			ResultSet rset = statement.executeQuery();
+			try (ResultSet rset = statement.executeQuery())
+			{
 			
 			while (rset.next())
 			{
@@ -6254,6 +6356,15 @@ public class Player extends Playable
 				player.setWepEquip(rset.getInt("wepequip"));
 				player.pcBangPoint = rset.getInt("pc_point");
 				
+				// PvP Hero Aura System - Carrega PERMA (TEMP reseta ao logar)
+				player.isPermaHeroAura = rset.getBoolean("pvp_perma_hero");
+				player.heroConsecutivePvPKills = 0;  // Sempre reseta streak
+				player.isTempHeroAura = false;       // TEMP sempre reseta
+
+				// Se tem PERMA, ativa aura visual imediatamente
+				if (player.isPermaHeroAura)
+				    player.updateHeroAura();
+				
 				// Set the x,y,z position of the Player and make it invisible
 				player.getPosition().set(rset.getInt("x"), rset.getInt("y"), rset.getInt("z"));
 				
@@ -6280,6 +6391,12 @@ public class Player extends Playable
 				player.setCurrentHp(currentHp);
 				player.setCurrentMp(rset.getDouble("curMp"));
 				
+				player.setCurrentCp(rset.getDouble("curCp"));
+				player.setCurrentHp(currentHp);
+				player.setCurrentMp(rset.getDouble("curMp"));
+				
+				player.loadOriginalAppearanceFromDB();
+				
 				if (currentHp < 0.5)
 				{
 					player.setIsDead(true);
@@ -6297,27 +6414,55 @@ public class Player extends Playable
 				player.restoreFriendList();
 				
 				// Retrieve the name and ID of the other characters assigned to this account.
-				PreparedStatement stmt = con.prepareStatement("SELECT obj_Id, char_name FROM characters WHERE account_name=? AND obj_Id<>?");
-				stmt.setString(1, player._accountName);
-				stmt.setInt(2, objectId);
-				ResultSet chars = stmt.executeQuery();
-				
-				while (chars.next())
-					player.getAccountChars().put(chars.getInt("obj_Id"), chars.getString("char_name"));
-				
-				chars.close();
-				stmt.close();
+				try (PreparedStatement stmt = con.prepareStatement("SELECT obj_Id, char_name FROM characters WHERE account_name=? AND obj_Id<>?"))
+				{
+					stmt.setString(1, player._accountName);
+					stmt.setInt(2, objectId);
+					try (ResultSet chars = stmt.executeQuery())
+					{
+						while (chars.next())
+							player.getAccountChars().put(chars.getInt("obj_Id"), chars.getString("char_name"));
+					}
+				}
 				break;
 			}
-			
-			rset.close();
-			statement.close();
+			}
 		}
 		catch (Exception e)
 		{
 			_log.severe("Could not restore char data: " + e);
 		}
 		
+		// === OFFLINE FARM: REATIVAÇÃO PERFEITA APÓS RESTART ===
+		if (player != null && player.isOffline() && player.isInOfflineMode())
+		{
+		    player.setAutoFarm(true);
+
+		    // Força recriação da rotina de autofarm (a antiga some no restart)
+		    if (player.getAutofarmRoutine() == null)
+		    {
+		        new AutofarmPlayerRoutine(player).start();
+		        _log.info("Autofarm RECRIADO com sucesso após restart para: " + player.getName());
+		    }
+		    else
+		    {
+		        player.getAutofarmRoutine().start();
+		    }
+
+		    // Variável "final" para usar dentro do lambda (resolve o erro do Java)
+		    final Player offlinePlayer = player;
+
+		    // Garante que o AI não fique travado (roda depois de 3 segundos)
+		    ThreadPool.schedule(() -> {
+		        if (offlinePlayer != null && offlinePlayer.isInOfflineMode() && !offlinePlayer.isOnline())
+		        {
+		            offlinePlayer.getAI().setIntention(CtrlIntention.ACTIVE);
+		            _log.info("AI reativado para offline farm: " + offlinePlayer.getName());
+		        }
+		    }, 3000);
+		}
+		// ================================================
+
 		return player;
 	}
 	
@@ -6510,9 +6655,17 @@ public class Player extends Playable
 		storeCharSub();
 		storeEffect(storeActiveEffects);
 		storeRecipeBook();
+		if (_originalTitle != null) {
+            saveOriginalAppearanceToDB();
+        }
+    
 		
 		if (!isPhantom())
+		{
 			_vars.storeMe();
+			if (_missionDirty)
+				storeMissionCounters();
+		}
 	}
 	
 	public void store()
@@ -6536,7 +6689,7 @@ public class Player extends Playable
 			_classIndex = currentClassIndex;
 			
 			PreparedStatement statement = con.prepareStatement(UPDATE_CHARACTER);
-			
+
 			statement.setInt(1, level);
 			statement.setInt(2, getMaxHp());
 			statement.setDouble(3, getCurrentHp());
@@ -6549,20 +6702,20 @@ public class Player extends Playable
 			statement.setInt(10, getAppearance().getHairColor());
 			statement.setInt(11, getAppearance().getSex().ordinal());
 			statement.setInt(12, getHeading());
-			
+
 			if (!isInObserverMode())
 			{
-				statement.setInt(13, getX());
-				statement.setInt(14, getY());
-				statement.setInt(15, getZ());
+			    statement.setInt(13, getX());
+			    statement.setInt(14, getY());
+			    statement.setInt(15, getZ());
 			}
 			else
 			{
-				statement.setInt(13, _savedLocation.getX());
-				statement.setInt(14, _savedLocation.getY());
-				statement.setInt(15, _savedLocation.getZ());
+			    statement.setInt(13, _savedLocation.getX());
+			    statement.setInt(14, _savedLocation.getY());
+			    statement.setInt(15, _savedLocation.getZ());
 			}
-			
+
 			statement.setLong(16, exp);
 			statement.setLong(17, getExpBeforeDeath());
 			statement.setInt(18, sp);
@@ -6582,11 +6735,11 @@ public class Player extends Playable
 			statement.setInt(32, getClanPrivileges());
 			statement.setInt(33, wantsPeace() ? 1 : 0);
 			statement.setInt(34, getBaseClass());
-			
+
 			long totalOnlineTime = _onlineTime;
 			if (_onlineBeginTime > 0)
-				totalOnlineTime += (System.currentTimeMillis() - _onlineBeginTime) / 1000;
-			
+			    totalOnlineTime += (System.currentTimeMillis() - _onlineBeginTime) / 1000;
+
 			statement.setLong(35, totalOnlineTime);
 			statement.setInt(36, getPunishLevel().value());
 			statement.setLong(37, getPunishTimer());
@@ -6606,9 +6759,10 @@ public class Player extends Playable
 			statement.setInt(51, isEquip());
 			statement.setInt(52, isWepEquip());
 			statement.setInt(53, getPcBangScore());
-			statement.setInt(54, getObjectId());
-			
-			statement.execute();
+			statement.setInt(54, isPermaHeroAura ? 1 : 0); // pvp_perma_hero
+			statement.setInt(55, getObjectId()); // WHERE obj_id=?  <--- CORRIGIDO
+
+			statement.executeUpdate();
 			statement.close();
 		}
 		catch (Exception e)
@@ -6616,6 +6770,12 @@ public class Player extends Playable
 			_log.warning("Could not store char base data: " + e);
 		}
 	}
+	
+	private String _offlineIp = null;
+
+	public void setOfflineIp(String ip)   { _offlineIp = ip; }
+	public String getOfflineIp()          { return _offlineIp; }
+	public void clearOfflineIp()          { _offlineIp = null; }  // ← ESSA É NOVA
 	
 	private void storeCharSub()
 	{
@@ -6625,9 +6785,9 @@ public class Player extends Playable
 		if (_subClasses.isEmpty())
 			return;
 		
-		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+		     PreparedStatement statement = con.prepareStatement(UPDATE_CHAR_SUBCLASS))
 		{
-			PreparedStatement statement = con.prepareStatement(UPDATE_CHAR_SUBCLASS);
 			for (SubClass subClass : _subClasses.values())
 			{
 				statement.setLong(1, subClass.getExp());
@@ -6639,7 +6799,6 @@ public class Player extends Playable
 				statement.execute();
 				statement.clearParameters();
 			}
-			statement.close();
 		}
 		catch (Exception e)
 		{
@@ -6647,7 +6806,7 @@ public class Player extends Playable
 		}
 	}
 	
-	private void storeEffect(boolean storeEffects)
+	public void storeEffect(boolean storeEffects)
 	{
 		if (isPhantom())
 			return;
@@ -6917,24 +7076,70 @@ public class Player extends Playable
 	/**
 	 * Retrieve from the database all skills of this Player and add them to _skills.
 	 */
+	private static final String RESTORE_SKILLS_FOR_CHAR_ALT_SUBCLASS = "SELECT skill_id,skill_level FROM character_skills WHERE char_obj_id=? ORDER BY (skill_level+0)"; 
+	
 	private void restoreSkills()
-	{
-		try (Connection con = L2DatabaseFactory.getInstance().getConnection(); PreparedStatement ps = con.prepareStatement(RESTORE_SKILLS_FOR_CHAR))
 		{
-			ps.setInt(1, getObjectId());
-			ps.setInt(2, getClassIndex());
-			
-			final ResultSet rs = ps.executeQuery();
-			while (rs.next())
-				super.addSkill(SkillTable.getInstance().getInfo(rs.getInt("skill_id"), rs.getInt("skill_level")));
-			
-			rs.close();
+			try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+			{
+				if(!Config.KEEP_SUBCLASS_SKILLS)
+				{
+					PreparedStatement statement = con.prepareStatement(RESTORE_SKILLS_FOR_CHAR);
+					statement.setInt(1, getObjectId());
+					statement.setInt(2, getClassIndex());
+					ResultSet rset = statement.executeQuery();
+					
+					// Go though the recordset of this SQL query
+					while (rset.next())
+					{
+						int id = rset.getInt("skill_id");
+						int level = rset.getInt("skill_level");
+						
+						if (id > 9000)
+							continue; // fake skills for base stats
+						
+						// Create a L2Skill object for each record
+						L2Skill skill = SkillTable.getInstance().getInfo(id, level);
+						
+						// Add the L2Skill object to the L2Character _skills and its Func objects to the calculator set of the L2Character
+						super.addSkill(skill);
+					}
+					
+					rset.close();
+					statement.close();
+				}	
+				else
+				{
+					// Retrieve all skills of this L2PcInstance from the database
+					PreparedStatement statement = con.prepareStatement(RESTORE_SKILLS_FOR_CHAR_ALT_SUBCLASS);
+					statement.setInt(1, getObjectId());
+					ResultSet rset = statement.executeQuery();
+					
+					// Go though the recordset of this SQL query
+					while (rset.next())
+					{
+						int id = rset.getInt("skill_id");
+						int level = rset.getInt("skill_level");
+						
+						if (id > 9000)
+							continue; // fake skills for base stats
+						
+						// Create a L2Skill object for each record
+						L2Skill skill = SkillTable.getInstance().getInfo(id, level);
+						
+						// Add the L2Skill object to the L2Character _skills and its Func objects to the calculator set of the L2Character
+						super.addSkill(skill);
+					}
+					
+					rset.close();
+					statement.close();
+				}
+			}
+			catch (Exception e)
+			{
+				_log.warning("Could not restore character skills: " + e);
+			}
 		}
-		catch (Exception e)
-		{
-			_log.warning("Could not restore character skills: " + e);
-		}
-	}
 	
 	/**
 	 * Retrieve from the database all skill effects of this Player and add them to the player.
@@ -6943,67 +7148,68 @@ public class Player extends Playable
 	{
 		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
 		{
-			PreparedStatement statement = con.prepareStatement(RESTORE_SKILL_SAVE);
-			statement.setInt(1, getObjectId());
-			statement.setInt(2, getClassIndex());
-			ResultSet rset = statement.executeQuery();
-			
-			while (rset.next())
+			try (PreparedStatement statement = con.prepareStatement(RESTORE_SKILL_SAVE))
 			{
-				int effectCount = rset.getInt("effect_count");
-				int effectCurTime = rset.getInt("effect_cur_time");
-				long reuseDelay = rset.getLong("reuse_delay");
-				long systime = rset.getLong("systime");
-				int restoreType = rset.getInt("restore_type");
-				
-				final L2Skill skill = SkillTable.getInstance().getInfo(rset.getInt("skill_id"), rset.getInt("skill_level"));
-				if (skill == null)
-					continue;
-				
-				final long remainingTime = systime - System.currentTimeMillis();
-				if (remainingTime > 10)
+				statement.setInt(1, getObjectId());
+				statement.setInt(2, getClassIndex());
+				try (ResultSet rset = statement.executeQuery())
 				{
-					disableSkill(skill, remainingTime);
-					addTimeStamp(skill, reuseDelay, systime);
-				}
-				
-				/**
-				 * Restore Type 1 The remaning skills lost effect upon logout but were still under a high reuse delay.
-				 */
-				if (restoreType > 0)
-					continue;
-				
-				/**
-				 * Restore Type 0 These skills were still in effect on the character upon logout. Some of which were self casted and might still have a long reuse delay which also is restored.
-				 */
-				if (skill.hasEffects())
-				{
-					final Env env = new Env();
-					env.setCharacter(this);
-					env.setTarget(this);
-					env.setSkill(skill);
-					
-					for (EffectTemplate et : skill.getEffectTemplates())
+					while (rset.next())
 					{
-						final L2Effect ef = et.getEffect(env);
-						if (ef != null)
+						int effectCount = rset.getInt("effect_count");
+						int effectCurTime = rset.getInt("effect_cur_time");
+						long reuseDelay = rset.getLong("reuse_delay");
+						long systime = rset.getLong("systime");
+						int restoreType = rset.getInt("restore_type");
+						
+						final L2Skill skill = SkillTable.getInstance().getInfo(rset.getInt("skill_id"), rset.getInt("skill_level"));
+						if (skill == null)
+							continue;
+						
+						final long remainingTime = systime - System.currentTimeMillis();
+						if (remainingTime > 10)
 						{
-							ef.setCount(effectCount);
-							ef.setFirstTime(effectCurTime);
-							ef.scheduleEffect();
+							disableSkill(skill, remainingTime);
+							addTimeStamp(skill, reuseDelay, systime);
+						}
+						
+						/**
+						 * Restore Type 1 The remaning skills lost effect upon logout but were still under a high reuse delay.
+						 */
+						if (restoreType > 0)
+							continue;
+						
+						/**
+						 * Restore Type 0 These skills were still in effect on the character upon logout. Some of which were self casted and might still have a long reuse delay which also is restored.
+						 */
+						if (skill.hasEffects())
+						{
+							final Env env = new Env();
+							env.setCharacter(this);
+							env.setTarget(this);
+							env.setSkill(skill);
+							
+							for (EffectTemplate et : skill.getEffectTemplates())
+							{
+								final L2Effect ef = et.getEffect(env);
+								if (ef != null)
+								{
+									ef.setCount(effectCount);
+									ef.setFirstTime(effectCurTime);
+									ef.scheduleEffect();
+								}
+							}
 						}
 					}
 				}
 			}
 			
-			rset.close();
-			statement.close();
-			
-			statement = con.prepareStatement(DELETE_SKILL_SAVE);
-			statement.setInt(1, getObjectId());
-			statement.setInt(2, getClassIndex());
-			statement.executeUpdate();
-			statement.close();
+			try (PreparedStatement statement = con.prepareStatement(DELETE_SKILL_SAVE))
+			{
+				statement.setInt(1, getObjectId());
+				statement.setInt(2, getClassIndex());
+				statement.executeUpdate();
+			}
 		}
 		catch (Exception e)
 		{
@@ -8619,6 +8825,82 @@ public class Player extends Playable
 		}
 		_activeSoulShots.clear();
 	}
+	
+    // ====================== AUTO SOULSHOTS PARA OFFLINE VIP ======================
+    // Salva os Auto SoulShots ativos no banco (chame antes de entrar em offline)
+    public void storeAutoSoulShots() {
+        if (_activeSoulShots == null || _activeSoulShots.isEmpty()) {
+            clearAutoSoulShotsInDB(); // Limpa se vazio
+            return;
+        }
+
+        StringBuilder sb = new StringBuilder();
+        for (int itemId : _activeSoulShots) {
+            if (sb.length() > 0) sb.append(",");
+            sb.append(itemId);
+        }
+        String shotsStr = sb.toString();
+
+        try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+             PreparedStatement ps = con.prepareStatement("UPDATE characters SET auto_soulshots = ? WHERE obj_Id = ?")) {
+            ps.setString(1, shotsStr);
+            ps.setInt(2, getObjectId());
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            _log.warning("Erro ao salvar auto soulshots para " + getName() + ": " + e);
+        }
+    }
+
+    // Carrega e ativa os Auto SoulShots do banco (chame ao restaurar offline VIP)
+    public void restoreAutoSoulShots() {
+        String shotsStr = null;
+
+        try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+             PreparedStatement ps = con.prepareStatement("SELECT auto_soulshots FROM characters WHERE obj_Id = ?")) {
+            ps.setInt(1, getObjectId());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    shotsStr = rs.getString("auto_soulshots");
+                }
+            }
+        } catch (SQLException e) {
+            _log.warning("Erro ao carregar auto soulshots para " + getName() + ": " + e);
+            return;
+        }
+
+        if (shotsStr == null || shotsStr.isEmpty()) return;
+
+        // Limpa atuais (por segurança)
+        disableAutoShotsAll();
+
+        // Adiciona de volta
+        for (String idStr : shotsStr.split(",")) {
+            try {
+                int itemId = Integer.parseInt(idStr.trim());
+                if (itemId > 0) {
+                    addAutoSoulShot(itemId); // Adiciona ao set
+                    sendPacket(new ExAutoSoulShot(itemId, 1)); // Ativa visual (1 = on)
+                }
+            } catch (NumberFormatException e) {
+                // Ignora ID inválido
+            }
+        }
+
+        // Recarrega os tiros iniciais (consome e anima o primeiro shot)
+        rechargeShots(true, true);
+    }
+
+    // Limpa a coluna no DB (opcional, chame se _activeSoulShots vazio)
+    private void clearAutoSoulShotsInDB() {
+        try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+             PreparedStatement ps = con.prepareStatement("UPDATE characters SET auto_soulshots = NULL WHERE obj_Id = ?")) {
+            ps.setInt(1, getObjectId());
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            _log.warning("Erro ao limpar auto soulshots para " + getName() + ": " + e);
+        }
+    }
+    // =============================================================================
 	
 	class LookingForFishTask implements Runnable
 	{
@@ -10285,8 +10567,18 @@ public class Player extends Playable
 	@Override
 	public void deleteMe()
 	{
+	    
+		               
+		               _bot.stop();
+		              
 		cleanup();
 		store();
+		if (getAutofarmRoutine() != null)
+		{
+		    getAutofarmRoutine().stop();
+		    setAutofarmRoutine(null);
+		    setAutoFarm(false);
+		}
 		super.deleteMe();
 	}
 	
@@ -10336,6 +10628,8 @@ public class Player extends Playable
 			
 			// Remove the Player from the world
 			decayMe();
+			
+			_bot.stop();
 			
 			// If a party is in progress, leave it
 			if (isInParty())
@@ -10400,6 +10694,8 @@ public class Player extends Playable
 			}
 			
 			World.getInstance().removePlayer(this); // force remove in case of crash during teleport
+			
+			DonationManager.getInstance().offlinePlayer(this);
 			
 			// friends & blocklist update
 			notifyFriends(false);
@@ -11298,23 +11594,6 @@ public class Player extends Playable
 		return this;
 	}
 	
-	/**
-	 * @return the bossEventDamage
-	 */
-	public int getBossEventDamage()
-	{
-		return bossEventDamage;
-	}
-	
-	/**
-	 * @param bossEventDamage the bossEventDamage to set
-	 */
-	public void setBossEventDamage(int bossEventDamage)
-	{
-		this.bossEventDamage = bossEventDamage;
-	}
-	
-	private int bossEventDamage = 0;
 	
 	@Override
 	public final void sendDamageMessage(Creature target, int damage, boolean mcrit, boolean pcrit, boolean miss)
@@ -12548,6 +12827,11 @@ public class Player extends Playable
 					if (k >= 1323 && k <= 1327)
 						flag1 = true;
 				}
+				// agregar sus rango de skill aqui en mi caso son estas
+                
+               if (k >= 24000 && k <= 24007) {
+                   flag1 = true;
+               }
 				
 				if (Config.CHECK_HERO_SKILLS)
 				{
@@ -13743,28 +14027,71 @@ public class Player extends Playable
 			sendPacket(new CharInfo(player)); 
 	}
 	
+	private static final String UPDATE_MISSION_COUNTERS = "UPDATE characters_mission SET party_mobs=?, mobs=?, tvt_event=?, pvp_event=?, raid_event=?, tournament_1x1_event=?, tournament_2x2_event=?, tournament_5x5_event=?, tournament_9x9_event=? WHERE obj_Id=?";
+	private volatile boolean _missionDirty;
+	private final AtomicBoolean _missionSaveScheduled = new AtomicBoolean(false);
+
+	private void scheduleMissionCountersSave() {
+		if (isPhantom())
+			return;
+		
+		_missionDirty = true;
+		if (_missionSaveScheduled.compareAndSet(false, true)) {
+			ThreadPool.execute(() -> {
+				try {
+					storeMissionCounters();
+				} finally {
+					_missionSaveScheduled.set(false);
+					if (_missionDirty)
+						scheduleMissionCountersSave();
+				}
+			});
+		}
+	}
+
+	private void storeMissionCounters() {
+		if (isPhantom() || !_missionDirty)
+			return;
+		
+		_missionDirty = false;
+		final int partyKills = _partyKills;
+		final int monsterKills = _monsterKills;
+		final int tvtCont = _tvt_cont;
+		final int pvpCont = _pvp_cont;
+		final int raidCont = _raid_cont;
+		final int t1x1 = _tournament_1x1_cont;
+		final int t2x2 = _tournament_2x2_cont;
+		final int t5x5 = _tournament_5x5_cont;
+		final int t9x9 = _tournament_9x9_cont;
+		
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+		     PreparedStatement stmt = con.prepareStatement(UPDATE_MISSION_COUNTERS)) {
+			stmt.setInt(1, partyKills);
+			stmt.setInt(2, monsterKills);
+			stmt.setInt(3, tvtCont);
+			stmt.setInt(4, pvpCont);
+			stmt.setInt(5, raidCont);
+			stmt.setInt(6, t1x1);
+			stmt.setInt(7, t2x2);
+			stmt.setInt(8, t5x5);
+			stmt.setInt(9, t9x9);
+			stmt.setInt(10, getObjectId());
+			stmt.executeUpdate();
+		} catch (Exception e) {
+			_missionDirty = true;
+			if (Config.DEBUG)
+				e.printStackTrace();
+			_log.log(Level.WARNING, "[storeMissionCounters]: Error ", e);
+		}
+	}
+
 	public int getPartyMonsterKills() {
 		return this._partyKills;
 	}
 	
 	public void setPartyMonsterKills(int value) {
-		Connection con = null;
-		try {
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement stmt = con.prepareStatement("UPDATE characters_mission SET party_mobs=? WHERE obj_Id=?");
-			stmt.setInt(1, value);
-			stmt.setInt(2, getObjectId());
-			stmt.execute();
-			stmt.close();
-			stmt = null;
-		} catch (Exception e) {
-			if (Config.DEBUG)
-				e.printStackTrace(); 
-			_log.log(Level.SEVERE, "[setPartyMonsterKills]: Error ", e);
-		} finally {
-			CloseUtil.close(con);
-		} 
 		this._partyKills = value;
+		scheduleMissionCountersSave();
 	}
 	
 	public int getMonsterKills() {
@@ -13772,23 +14099,8 @@ public class Player extends Playable
 	}
 	
 	public void setMonsterKills(int value) {
-		Connection con = null;
-		try {
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement stmt = con.prepareStatement("UPDATE characters_mission SET mobs=? WHERE obj_Id=?");
-			stmt.setInt(1, value);
-			stmt.setInt(2, getObjectId());
-			stmt.execute();
-			stmt.close();
-			stmt = null;
-		} catch (Exception e) {
-			if (Config.DEBUG)
-				e.printStackTrace(); 
-			_log.log(Level.SEVERE, "[setMonsterKills]: Error ", e);
-		} finally {
-			CloseUtil.close(con);
-		} 
 		this._monsterKills = value;
+		scheduleMissionCountersSave();
 	}
 	
 	public int getTvTCont() {
@@ -13796,23 +14108,8 @@ public class Player extends Playable
 	}
 	
 	public void setTvTCont(int value) {
-		Connection con = null;
-		try {
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement stmt = con.prepareStatement("UPDATE characters_mission SET tvt_event=? WHERE obj_Id=?");
-			stmt.setInt(1, value);
-			stmt.setInt(2, getObjectId());
-			stmt.execute();
-			stmt.close();
-			stmt = null;
-			this._tvt_cont = value;
-		} catch (Exception e) {
-			if (Config.DEBUG)
-				e.printStackTrace(); 
-			_log.log(Level.SEVERE, "[setTvTCont]: Error ", e);
-		} finally {
-			CloseUtil.close(con);
-		} 
+		this._tvt_cont = value;
+		scheduleMissionCountersSave();
 	}
 	
 	public int getPvPCont() {
@@ -13820,24 +14117,8 @@ public class Player extends Playable
 	}
 	
 	public void setPvPCont(int value) {
-		Connection con = null;
-		try {
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement stmt = con.prepareStatement("UPDATE characters_mission SET pvp_event=? WHERE obj_Id=?");
-			stmt.setInt(1, value);
-			stmt.setInt(2, getObjectId());
-			stmt.execute();
-			stmt.close();
-			stmt = null;
-			_pvp_cont = value;
-			
-		} catch (Exception e) {
-			if (Config.DEBUG)
-				e.printStackTrace(); 
-			_log.log(Level.WARNING, "setPVPCont: " + e.getMessage(), e);
-		} finally {
-			CloseUtil.close(con);
-		} 	
+		this._pvp_cont = value;
+		scheduleMissionCountersSave();
 	}
 	
 	public int getRaidCont() {
@@ -13845,23 +14126,8 @@ public class Player extends Playable
 	}
 	
 	public void setRaidCont(int value) {
-		Connection con = null;
-		try {
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement stmt = con.prepareStatement("UPDATE characters_mission SET raid_event=? WHERE obj_Id=?");
-			stmt.setInt(1, value);
-			stmt.setInt(2, getObjectId());
-			stmt.execute();
-			stmt.close();
-			stmt = null;
-			this._raid_cont = value;
-		} catch (Exception e) {
-			if (Config.DEBUG)
-				e.printStackTrace(); 
-			_log.log(Level.SEVERE, "[setRaidCont]: Error ", e);
-		} finally {
-			CloseUtil.close(con);
-		} 
+		this._raid_cont = value;
+		scheduleMissionCountersSave();
 	}
 	
 	public int getTournament1x1Cont() {
@@ -13869,23 +14135,8 @@ public class Player extends Playable
 	}
 	
 	public void setTournament1x1Cont(int value) {
-		Connection con = null;
-		try {
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement stmt = con.prepareStatement("UPDATE characters_mission SET tournament_1x1_event=? WHERE obj_Id=?");
-			stmt.setInt(1, value);
-			stmt.setInt(2, getObjectId());
-			stmt.execute();
-			stmt.close();
-			stmt = null;
-			this._tournament_1x1_cont = value;
-		} catch (Exception e) {
-			if (Config.DEBUG)
-				e.printStackTrace(); 
-			_log.log(Level.SEVERE, "[setTournament1x1Cont]: Error ", e);
-		} finally {
-			CloseUtil.close(con);
-		} 
+		this._tournament_1x1_cont = value;
+		scheduleMissionCountersSave();
 	}
 	
 	public int getTournament2x2Cont() {
@@ -13893,23 +14144,8 @@ public class Player extends Playable
 	}
 	
 	public void setTournament2x2Cont(int value) {
-		Connection con = null;
-		try {
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement stmt = con.prepareStatement("UPDATE characters_mission SET tournament_2x2_event=? WHERE obj_Id=?");
-			stmt.setInt(1, value);
-			stmt.setInt(2, getObjectId());
-			stmt.execute();
-			stmt.close();
-			stmt = null;
-			this._tournament_2x2_cont = value;
-		} catch (Exception e) {
-			if (Config.DEBUG)
-				e.printStackTrace(); 
-			_log.log(Level.SEVERE, "[setTournament2x2Cont]: Error ", e);
-		} finally {
-			CloseUtil.close(con);
-		} 
+		this._tournament_2x2_cont = value;
+		scheduleMissionCountersSave();
 	}
 	
 	public int getTournament5x5Cont() {
@@ -13917,23 +14153,8 @@ public class Player extends Playable
 	}
 	
 	public void setTournament5x5Cont(int value) {
-		Connection con = null;
-		try {
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement stmt = con.prepareStatement("UPDATE characters_mission SET tournament_5x5_event=? WHERE obj_Id=?");
-			stmt.setInt(1, value);
-			stmt.setInt(2, getObjectId());
-			stmt.execute();
-			stmt.close();
-			stmt = null;
-			this._tournament_5x5_cont = value;
-		} catch (Exception e) {
-			if (Config.DEBUG)
-				e.printStackTrace(); 
-			_log.log(Level.SEVERE, "[setTournament5x5Cont]: Error ", e);
-		} finally {
-			CloseUtil.close(con);
-		} 
+		this._tournament_5x5_cont = value;
+		scheduleMissionCountersSave();
 	}
 	
 	public int getTournament9x9Cont() {
@@ -13941,34 +14162,18 @@ public class Player extends Playable
 	}
 	
 	public void setTournament9x9Cont(int value) {
-		Connection con = null;
-		try {
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement stmt = con.prepareStatement("UPDATE characters_mission SET tournament_9x9_event=? WHERE obj_Id=?");
-			stmt.setInt(1, value);
-			stmt.setInt(2, getObjectId());
-			stmt.execute();
-			stmt.close();
-			stmt = null;
-			this._tournament_9x9_cont = value;
-		} catch (Exception e) {
-			if (Config.DEBUG)
-				e.printStackTrace(); 
-			_log.log(Level.SEVERE, "[setTournament9x9Cont]: Error ", e);
-		} finally {
-			CloseUtil.close(con);
-		} 
+		this._tournament_9x9_cont = value;
+		scheduleMissionCountersSave();
 	}
 	
 	public synchronized boolean check_obj_mission(int charid) {
 		boolean result = true;
-		try (Connection con = L2DatabaseFactory.getInstance().getConnection()) {
-			PreparedStatement statement = con.prepareStatement("SELECT obj_Id FROM characters_mission WHERE obj_Id=?");
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+		     PreparedStatement statement = con.prepareStatement("SELECT obj_Id FROM characters_mission WHERE obj_Id=?")) {
 			statement.setInt(1, charid);
-			ResultSet rset = statement.executeQuery();
-			result = rset.next();
-			rset.close();
-			statement.close();
+			try (ResultSet rset = statement.executeQuery()) {
+				result = rset.next();
+			}
 		} catch (SQLException e) {
 			_log.log(Level.WARNING, "check_obj: " + e.getMessage(), e);
 		} 
@@ -13976,10 +14181,8 @@ public class Player extends Playable
 	}
 	
 	public void updateMission() {
-		Connection con = null;
-		try {
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement stmt = con.prepareStatement("REPLACE INTO characters_mission (obj_Id, char_name, tvt_event, tvt_completed, tvt_hwid, pvp_event, pvp_completed, pvp_hwid, raid_event, raid_completed, raid_hwid, mobs, mob_completed, mob_hwid, party_mobs, party_mob_completed, party_mob_hwid, tournament_1x1_event, tournament_1x1_completed, tournament_1x1_hwid, tournament_2x2_event, tournament_2x2_completed, tournament_2x2_hwid, tournament_5x5_event, tournament_5x5_completed, tournament_5x5_hwid, tournament_9x9_event, tournament_9x9_completed, tournament_9x9_hwid) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+		     PreparedStatement stmt = con.prepareStatement("REPLACE INTO characters_mission (obj_Id, char_name, tvt_event, tvt_completed, tvt_hwid, pvp_event, pvp_completed, pvp_hwid, raid_event, raid_completed, raid_hwid, mobs, mob_completed, mob_hwid, party_mobs, party_mob_completed, party_mob_hwid, tournament_1x1_event, tournament_1x1_completed, tournament_1x1_hwid, tournament_2x2_event, tournament_2x2_completed, tournament_2x2_hwid, tournament_5x5_event, tournament_5x5_completed, tournament_5x5_hwid, tournament_9x9_event, tournament_9x9_completed, tournament_9x9_hwid) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")) {
 			stmt.setInt(1, getObjectId());
 			stmt.setString(2, getName());
 			stmt.setInt(3, getTvTCont());
@@ -14010,13 +14213,9 @@ public class Player extends Playable
 			stmt.setInt(28, 0);
 			stmt.setString(29, " ");
 			stmt.execute();
-			stmt.close();
-			stmt = null;
 		} catch (Exception e) {
 			e.printStackTrace();
-		} finally {
-			CloseUtil.close(con);
-		} 
+		}
 	}
 	
 	public void setTvTCompleted(boolean value) {
@@ -14111,43 +14310,36 @@ public class Player extends Playable
 		int party_mobs = 0;
 		int party_mob_completed = 0;
 
-		Connection con = null;
-		try {
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement statement = con.prepareStatement("SELECT tvt_event,tvt_completed,pvp_event,pvp_completed,raid_event,raid_completed,mobs,mob_completed,party_mobs,party_mob_completed,tournament_1x1_event,tournament_1x1_completed,tournament_2x2_event,tournament_2x2_completed,tournament_5x5_event,tournament_5x5_completed,tournament_9x9_event,tournament_9x9_completed FROM characters_mission WHERE obj_Id = ?");
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+		     PreparedStatement statement = con.prepareStatement("SELECT tvt_event,tvt_completed,pvp_event,pvp_completed,raid_event,raid_completed,mobs,mob_completed,party_mobs,party_mob_completed,tournament_1x1_event,tournament_1x1_completed,tournament_2x2_event,tournament_2x2_completed,tournament_5x5_event,tournament_5x5_completed,tournament_9x9_event,tournament_9x9_completed FROM characters_mission WHERE obj_Id = ?")) {
 			statement.setInt(1, getObjectId());
-			ResultSet rset = statement.executeQuery();
-			while (rset.next()) {
-				tvt_event = rset.getInt("tvt_event");
-				tvt_completed = rset.getInt("tvt_completed");
-				pvp_event = rset.getInt("pvp_event");
-				pvp_completed = rset.getInt("pvp_completed");
-				raid_event = rset.getInt("raid_event");
-				raid_completed = rset.getInt("raid_completed");
-				mobs = rset.getInt("mobs");
-				mob_completed = rset.getInt("mob_completed");
-				party_mobs = rset.getInt("party_mobs");
-				party_mob_completed = rset.getInt("party_mob_completed");
+			try (ResultSet rset = statement.executeQuery()) {
+				while (rset.next()) {
+					tvt_event = rset.getInt("tvt_event");
+					tvt_completed = rset.getInt("tvt_completed");
+					pvp_event = rset.getInt("pvp_event");
+					pvp_completed = rset.getInt("pvp_completed");
+					raid_event = rset.getInt("raid_event");
+					raid_completed = rset.getInt("raid_completed");
+					mobs = rset.getInt("mobs");
+					mob_completed = rset.getInt("mob_completed");
+					party_mobs = rset.getInt("party_mobs");
+					party_mob_completed = rset.getInt("party_mob_completed");
 
-				event_1x1 = rset.getInt("tournament_1x1_event");
-				completed_1x1 = rset.getInt("tournament_1x1_completed");
-				event_2x2 = rset.getInt("tournament_2x2_event");
-				completed_2x2 = rset.getInt("tournament_2x2_completed");
-				event_5x5 = rset.getInt("tournament_5x5_event");
-				completed_5x5 = rset.getInt("tournament_5x5_completed");
-				event_9x9 = rset.getInt("tournament_9x9_event");
-				completed_9x9 = rset.getInt("tournament_9x9_completed");
-			} 
-			rset.close();
-			statement.close();
-			statement = null;
-			rset = null;
+					event_1x1 = rset.getInt("tournament_1x1_event");
+					completed_1x1 = rset.getInt("tournament_1x1_completed");
+					event_2x2 = rset.getInt("tournament_2x2_event");
+					completed_2x2 = rset.getInt("tournament_2x2_completed");
+					event_5x5 = rset.getInt("tournament_5x5_event");
+					completed_5x5 = rset.getInt("tournament_5x5_completed");
+					event_9x9 = rset.getInt("tournament_9x9_event");
+					completed_9x9 = rset.getInt("tournament_9x9_completed");
+				}
+			}
 		} catch (Exception e) {
 			if (Config.DEBUG)
 				e.printStackTrace(); 
 			_log.warning("[ReloadMission]: " + e);
-		} finally {
-			CloseUtil.close(con);
 		} 
 		this._tvt_cont = tvt_event;
 		if (tvt_completed >= 1)
@@ -14389,6 +14581,11 @@ public class Player extends Playable
 	private boolean _enchantGlow;
 	private int _teamtour;
 	
+	/** PvP Hero Aura System - SOMENTE VISUAL */
+	private int     heroConsecutivePvPKills = 0;
+	private boolean isTempHeroAura          = false;
+	private boolean isPermaHeroAura         = false;
+	
 	public boolean isVotePlayer() {
 		return this._isVotePlayer;
 	}
@@ -14468,5 +14665,532 @@ public class Player extends Playable
 	public void setDress(DressMe val)
 	{
 		_dressMe = val;
+	}
+	
+	private boolean _gbforadena = false;
+		public boolean isAutoGb()
+		{
+			return _gbforadena;
+		}
+		public void setAutoGb(boolean gbforadena) 
+		{
+			_gbforadena = gbforadena;
+		}
+	
+
+   // ------------
+   // Autofarm
+   // ------------
+
+   private boolean _autoFarm;
+   
+   public void setAutoFarm(boolean comm)
+   {
+       _autoFarm = comm;
+   }
+   
+   public AutofarmPlayerRoutine getAutofarmRoutine()
+   {
+       return _autofarmRoutine;
+   }
+
+   public void setAutofarmRoutine(AutofarmPlayerRoutine routine)
+   {
+       _autofarmRoutine = routine;
+   }
+
+   public void startAutofarmIfOffline()
+   {
+       // CONDIÇÃO CORRETA E SIMPLES: só ativa se estiver em modo offline E tiver o flag ativado
+       if (isInOfflineMode() && isAutoFarm() && !isOnline())
+       {
+           if (_autofarmRoutine == null)
+           {
+               _autofarmRoutine = new AutofarmPlayerRoutine(this);
+               _autofarmRoutine.start();
+               _log.info("Autofarm RECRIADO e iniciado após restart/server load: " + getName());
+           }
+           else
+           {
+               _autofarmRoutine.start();
+           }
+
+           getAI().setIntention(CtrlIntention.ACTIVE);
+       }
+   }
+
+   public boolean isAutoFarm()
+   {
+       return _autoFarm;
+   }
+   
+   private int autoFarmRadius = 1200;
+   
+   public void setRadius(int value) 
+   {
+       autoFarmRadius = MathUtil.limit(value, 200, 3000);
+   }
+   
+   public int getRadius()
+   {
+       return autoFarmRadius;
+   }
+   
+   private int autoFarmShortCut = 9;
+   
+   public void setPage(int value) 
+   {
+       autoFarmShortCut = MathUtil.limit(value, 0, 9);
+   }
+   
+   public int getPage()
+   {
+       return autoFarmShortCut;
+   }
+   
+   private int autoFarmHealPercente = 30;
+   
+   public void setHealPercent(int value) 
+   {
+       autoFarmHealPercente = MathUtil.limit(value, 20, 90);
+   }
+   
+   public int getHealPercent()
+   {
+       return autoFarmHealPercente;
+   }
+   
+   private boolean autoFarmBuffProtection = false;
+   
+   public void setNoBuffProtection(boolean val) 
+   {
+       autoFarmBuffProtection = val;
+   }
+   
+   public boolean isNoBuffProtected()
+   {
+       return autoFarmBuffProtection;
+   }
+   
+   private boolean autoAntiKsProtection = false;
+   
+   public void setAntiKsProtection(boolean val) 
+   {
+       autoAntiKsProtection = val;
+   }
+   
+   public boolean isAntiKsProtected()
+   {
+       return autoAntiKsProtection;
+   }
+   
+   private boolean autoFarmSummonAttack = false;
+   
+   public void setSummonAttack(boolean val) 
+   {
+       autoFarmSummonAttack = val;
+   }
+   
+   public boolean isSummonAttack()
+   {
+       return autoFarmSummonAttack;
+   }
+   
+   private int autoFarmSummonSkillPercente = 0;
+   
+   public void setSummonSkillPercent(int value) 
+   {
+       autoFarmSummonSkillPercente = MathUtil.limit(value, 0, 90);
+   }
+   
+   public int getSummonSkillPercent()
+   {
+       return autoFarmSummonSkillPercente;
+   }
+
+   private int hpPotionPercent = 60;
+   private int mpPotionPercent = 60;
+
+   public void setHpPotionPercentage(int value)
+   {
+       hpPotionPercent = MathUtil.limit(value, 0, 100);
+   }
+
+   public int getHpPotionPercentage() 
+   {
+       return hpPotionPercent;
+   }
+
+   public void setMpPotionPercentage(int value) 
+   {
+       mpPotionPercent = MathUtil.limit(value, 0, 100);
+   }
+
+   public int getMpPotionPercentage()
+   {
+       return mpPotionPercent;
+   }
+
+   private List<Integer> _ignoredMonster = new ArrayList<>();
+
+   public void ignoredMonster(Integer npcId)
+   {
+       _ignoredMonster.add(npcId);
+   }
+
+   public void activeMonster(Integer npcId)
+   {
+       if (_ignoredMonster.contains(npcId))
+           _ignoredMonster.remove(npcId);
+   }
+
+   public boolean ignoredMonsterContain(int npcId)
+   {
+       return _ignoredMonster.contains(npcId);
+   }
+
+   private AutofarmPlayerRoutine _bot = new AutofarmPlayerRoutine(this);
+   
+   public AutofarmPlayerRoutine getBot()
+   {
+       if (_bot == null)
+           _bot = new AutofarmPlayerRoutine(this);
+       
+       return _bot;
+   }
+   
+   private int bossEventDamage = 0;
+
+   public int getBossEventDamage() { return bossEventDamage; }
+   public void setBossEventDamage(int dmg) { bossEventDamage = dmg; }
+   
+   
+    
+   public void saveAutoFarmSettings() {
+	    try (Connection con = L2DatabaseFactory.getInstance().getConnection()) {
+	        // Salvar configurações do autofarm
+	        String updateSql = "REPLACE INTO character_autofarm (char_id, char_name, radius, short_cut, heal_percent, buff_protection, anti_ks_protection, summon_attack, summon_skill_percent, hp_potion_percent, mp_potion_percent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+	        try (PreparedStatement updateStatement = con.prepareStatement(updateSql)) {
+	            updateStatement.setInt(1, getObjectId());
+	            updateStatement.setString(2, getName());
+	            updateStatement.setInt(3, autoFarmRadius);
+	            updateStatement.setInt(4, autoFarmShortCut);
+	            updateStatement.setInt(5, autoFarmHealPercente);
+	            updateStatement.setBoolean(6, autoFarmBuffProtection);
+	            updateStatement.setBoolean(7, autoAntiKsProtection);
+	            updateStatement.setBoolean(8, autoFarmSummonAttack);
+	            updateStatement.setInt(9, autoFarmSummonSkillPercente);
+	            updateStatement.setInt(10, hpPotionPercent);
+	            updateStatement.setInt(11, mpPotionPercent);
+	            updateStatement.executeUpdate();
+	        }
+
+	        // Salvar monstros ignorados
+	        String deleteIgnoredSql = "DELETE FROM character_autofarm_ignored_monsters WHERE char_id = ?";
+	        try (PreparedStatement deleteStatement = con.prepareStatement(deleteIgnoredSql)) {
+	            deleteStatement.setInt(1, getObjectId());
+	            deleteStatement.executeUpdate();
+	        }
+
+	        if (!_ignoredMonster.isEmpty()) {
+	            String insertIgnoredSql = "INSERT INTO character_autofarm_ignored_monsters (char_id, npc_id) VALUES (?, ?)";
+	            try (PreparedStatement insertStatement = con.prepareStatement(insertIgnoredSql)) {
+	                for (Integer npcId : _ignoredMonster) {
+	                    insertStatement.setInt(1, getObjectId());
+	                    insertStatement.setInt(2, npcId);
+	                    insertStatement.addBatch();
+	                }
+	                insertStatement.executeBatch();
+	            }
+	        }
+	    } catch (SQLException e) {
+	        e.printStackTrace();
+	    }
+	}
+
+   public void loadAutoFarmSettings() {
+	    try (Connection con = L2DatabaseFactory.getInstance().getConnection()) {
+	        // Carregar configurações do autofarm
+	        String selectSql = "SELECT * FROM character_autofarm WHERE char_id = ?";
+	        try (PreparedStatement selectStatement = con.prepareStatement(selectSql)) {
+	            selectStatement.setInt(1, getObjectId());
+	            try (ResultSet resultSet = selectStatement.executeQuery()) {
+	                if (resultSet.next()) {
+	                    autoFarmRadius = resultSet.getInt("radius");
+	                    autoFarmShortCut = resultSet.getInt("short_cut");
+	                    autoFarmHealPercente = resultSet.getInt("heal_percent");
+	                    autoFarmBuffProtection = resultSet.getBoolean("buff_protection");
+	                    autoAntiKsProtection = resultSet.getBoolean("anti_ks_protection");
+	                    autoFarmSummonAttack = resultSet.getBoolean("summon_attack");
+	                    autoFarmSummonSkillPercente = resultSet.getInt("summon_skill_percent");
+	                    hpPotionPercent = resultSet.getInt("hp_potion_percent");
+	                    mpPotionPercent = resultSet.getInt("mp_potion_percent");
+	                } else {
+	                    autoFarmRadius = 1200;
+	                    autoFarmShortCut = 0;
+	                    autoFarmHealPercente = 30;
+	                    autoFarmBuffProtection = false;
+	                    autoAntiKsProtection = false;
+	                    autoFarmSummonAttack = false;
+	                    autoFarmSummonSkillPercente = 0;
+	                    hpPotionPercent = 60;
+	                    mpPotionPercent = 60;
+	                }
+	            }
+	        }
+
+	        // Carregar monstros ignorados
+	        _ignoredMonster.clear();
+	        String selectIgnoredSql = "SELECT npc_id FROM character_autofarm_ignored_monsters WHERE char_id = ?";
+	        try (PreparedStatement selectIgnoredStatement = con.prepareStatement(selectIgnoredSql)) {
+	            selectIgnoredStatement.setInt(1, getObjectId());
+	            try (ResultSet resultSet = selectIgnoredStatement.executeQuery()) {
+	                while (resultSet.next()) {
+	                    _ignoredMonster.add(resultSet.getInt("npc_id"));
+	                }
+	            }
+	        }
+	    } catch (SQLException e) {
+	        e.printStackTrace();
+	    }
+	}
+   
+   public void addDamage(Creature target, int damage)
+	{
+	    // Lógica existente, se houver (ex: para outros eventos como PvP ou autofarm)
+
+	    // Adição para Boss Event
+	    if (BossEvent.getInstance().getState() == BossEvent.EventState.FIGHTING 
+	        && BossEvent.getInstance().eventPlayers.contains(this)
+	        && target.getObjectId() == BossEvent.getInstance().getObjectId())
+	    {
+	        bossEventDamage += damage;
+	    }
+	}
+   
+// ====================== OFFLINE FARM ======================
+	private boolean _isOffline = false;
+	private boolean _isInOfflineMode = false;
+
+	public void setOffline(boolean value)
+	{
+	    _isOffline = value;
+	}
+
+	public boolean isOffline()
+	{
+	    return _isOffline;
+	}
+
+	public void setIsInOfflineMode(boolean value)
+	{
+	    _isInOfflineMode = value;
+	}
+
+	public boolean isInOfflineMode()
+	{
+	    return _isInOfflineMode;
+	}
+	// ========================================================
+	
+	// ====== OFFLINE FARM - TITLE E CORES POR CONFIG ======
+	private String _originalTitle = null;
+	private int _originalNameColor = 0xFFFFFF;
+	private int _originalTitleColor = 0xFFFF77;
+	
+
+    // Método para ativar Offline Farm (chame isso no comando .offline ou onde o player ativa)
+    public void startOfflineFarm() {
+        if (!Config.OFFLINE_FARM_CUSTOM_APPEARANCE || isInOfflineMode()) {
+            return; // Já está offline ou config desativada
+        }
+
+        // Salve originais no DB se ainda não salvos (verifique se null no DB)
+        loadOriginalAppearanceFromDB(); // Carrega se já existirem (caso restart)
+
+        if (_originalTitle == null) { // Só salva se não já salvos
+            _originalTitle = getTitle();
+            _originalNameColor = getAppearance().getNameColor();
+            _originalTitleColor = getAppearance().getTitleColor();
+            saveOriginalAppearanceToDB(); // Persiste no DB
+        }
+
+        // Aplique customs
+        setTitle(Config.OFFLINE_FARM_TITLE);
+        getAppearance().setNameColor(Config.OFFLINE_FARM_NAME_COLOR);
+        getAppearance().setTitleColor(Config.OFFLINE_FARM_TITLE_COLOR);
+        broadcastUserInfo();
+
+        // Sete flags e inicie routine (código existente)
+        setIsInOfflineMode(true);
+        setOffline(true);
+        setAutoFarm(true);
+        startAutofarmIfOffline();
+
+        // Desconecte o client (assumindo que você faz isso no comando)
+        // Ex: getClient().close(ServerClose.STATIC_PACKET);
+    }
+
+    // Método para carregar originais do DB (chame no restore() ou quando precisar)
+    private void loadOriginalAppearanceFromDB() {
+        try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+             PreparedStatement ps = con.prepareStatement("SELECT original_title, original_name_color, original_title_color FROM characters WHERE obj_Id = ?")) {
+            ps.setInt(1, getObjectId());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    _originalTitle = rs.getString("original_title");
+                    _originalNameColor = rs.getInt("original_name_color");
+                    _originalTitleColor = rs.getInt("original_title_color");
+                }
+            }
+        } catch (SQLException e) {
+            _log.warning("Erro ao carregar originais de aparência para " + getName() + ": " + e);
+        }
+    }
+
+    // Método para salvar originais no DB
+    private void saveOriginalAppearanceToDB() {
+        try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+             PreparedStatement ps = con.prepareStatement("UPDATE characters SET original_title = ?, original_name_color = ?, original_title_color = ? WHERE obj_Id = ?")) {
+            ps.setString(1, _originalTitle);
+            ps.setInt(2, _originalNameColor);
+            ps.setInt(3, _originalTitleColor);
+            ps.setInt(4, getObjectId());
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            _log.warning("Erro ao salvar originais de aparência para " + getName() + ": " + e);
+        }
+    }
+
+    // Método para limpar originais no DB (ao restaurar)
+    private void clearOriginalAppearanceInDB() {
+        try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+             PreparedStatement ps = con.prepareStatement("UPDATE characters SET original_title = NULL, original_name_color = 0, original_title_color = 0 WHERE obj_Id = ?")) {
+            ps.setInt(1, getObjectId());
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            _log.warning("Erro ao limpar originais de aparência para " + getName() + ": " + e);
+        }
+    }
+
+	public void setOfflineFarmAppearance()
+	{
+	    if (!Config.OFFLINE_FARM_CUSTOM_APPEARANCE)
+	        return;
+
+	    // Só salva os originais se o título atual NÃO for o título custom
+	    // Isso garante que após restart, mesmo com título "[FARM]" no DB, não vai sobrescrever os originais
+	    if (_originalTitle == null && (getTitle() == null || !getTitle().equals(Config.OFFLINE_FARM_TITLE)))
+	    {
+	        _originalTitle = getTitle() != null ? getTitle() : "";
+	        _originalNameColor = getAppearance().getNameColor();
+	        _originalTitleColor = getAppearance().getTitleColor();
+	    }
+
+	    // Aplica a aparência custom
+	    setTitle(Config.OFFLINE_FARM_TITLE);
+	    getAppearance().setNameColor(Config.OFFLINE_FARM_NAME_COLOR);
+	    getAppearance().setTitleColor(Config.OFFLINE_FARM_TITLE_COLOR);
+	    broadcastUserInfo();
+	}
+
+	public void restoreOriginalAppearance()
+	{
+	    // Se tinha aparência salva (entrou em offline farm alguma vez)
+	    if (_originalTitle != null)
+	    {
+	        // Restaura título e cores originais
+	        setTitle(_originalTitle);
+	        getAppearance().setNameColor(_originalNameColor);
+	        getAppearance().setTitleColor(_originalTitleColor);
+	        clearAutoSoulShotsInDB();
+
+	        // Limpa as variáveis em memória
+	        _originalTitle = null;
+	        _originalNameColor = 0xFFFFFF;
+	        _originalTitleColor = 0xFFFF77;
+
+	        // Limpa do banco (não deixa lixo)
+	        clearOriginalAppearanceInDB();
+	    }
+
+	    // Garante que o player está 100% visível e normal (caso tenha algum resquício)
+	    getAppearance().setVisible();        // remove qualquer invisibilidade residual
+	    setIsInvul(false);                   // pode tomar dano de novo
+
+	    // Atualiza visual pra todo mundo
+	    broadcastUserInfo();
+	}
+	// ====================================================
+	
+	public void onPlayerLogin()
+	{
+		restoreOriginalAppearance();
+		
+	    // Garante que qualquer resquício de offline/autofarm seja morto
+	    if (isInOfflineMode() || isOffline() || isAutoFarm())
+	    {
+	        setIsInOfflineMode(false);
+	        setOffline(false);
+	        setAutoFarm(false);
+
+	        if (getAutofarmRoutine() != null)
+	        {
+	            getAutofarmRoutine().stop();
+	            setAutofarmRoutine(null);
+	        }
+
+	        sendMessage("Offline Farm desativado automaticamente ao logar.");
+	        _log.info("Resquícios de Offline/Autofarm limpos no login: " + getName());
+	    }
+	}
+	
+	public int getAutoFarmShortCut()
+	{
+	    return autoFarmShortCut;
+	}
+
+	public void setAutoFarmShortCut(int value)
+	{
+	    autoFarmShortCut = value;
+	}
+	
+	// ===================================================================
+	// AUTO POTION PARA VIP OFFLINE FARM (SEM setVar e SEM Config.AUTO_POTION_ENABLED)
+	// ===================================================================
+	public void updateAutoPotionStatus(boolean enabled)
+	{
+	    try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+	         PreparedStatement ps = con.prepareStatement("UPDATE characters SET auto_potion = ? WHERE obj_Id = ?"))
+	    {
+	        ps.setInt(1, enabled ? 1 : 0);
+	        ps.setInt(2, getObjectId());
+	        ps.executeUpdate();
+	    }
+	    catch (Exception e)
+	    {
+	        _log.warning("Erro ao salvar auto_potion para " + getName() + ": " + e);
+	    }
+	}
+
+	public void restoreAutoPotionIfEnabled()
+	{
+	    try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+	         PreparedStatement ps = con.prepareStatement("SELECT auto_potion FROM characters WHERE obj_Id = ?"))
+	    {
+	        ps.setInt(1, getObjectId());
+	        try (ResultSet rs = ps.executeQuery())
+	        {
+	            if (rs.next() && rs.getInt("auto_potion") == 1)
+	            {
+	                // CHAMA O MÉTODO ESTÁTICO
+	                VoicedAutoPotion.startAutoPotionForPlayer(this);
+	            }
+	        }
+	    }
+	    catch (Exception e)
+	    {
+	        _log.warning("Erro ao restaurar auto_potion para " + getName() + ": " + e);
+	    }
 	}
 }

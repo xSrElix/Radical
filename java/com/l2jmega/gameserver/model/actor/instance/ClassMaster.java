@@ -4,6 +4,8 @@ import java.util.List;
 
 import com.l2jmega.commons.lang.StringUtil;
 
+import Base.DollSystem.DollsData;
+
 import com.l2jmega.Config;
 import com.l2jmega.gameserver.data.CharTemplateTable;
 import com.l2jmega.gameserver.data.ItemTable;
@@ -90,6 +92,7 @@ public final class ClassMaster extends Folk
 				if (Config.CHECK_SKILLS_ON_ENTER)
 					player.checkAllowedSkills();
 
+                DollsData.refreshAllDollSkills(player);
 				if (Config.ADD_SKILL_NOBLES && !player.isNoble())
 					player.addSkill(SkillTable.getInstance().getInfo(1323, 1), false);	
 				
@@ -318,7 +321,7 @@ public final class ClassMaster extends Folk
 			player.getSubClasses().get(player.getClassIndex()).setClassId(player.getActiveClass());
 		else
 			player.setBaseClass(player.getActiveClass());
-		
+		DollsData.refreshAllDollSkills(player);
 		player.sendPacket(new HennaInfo(player));
 		player.broadcastUserInfo();
 		

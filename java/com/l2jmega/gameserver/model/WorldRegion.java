@@ -28,7 +28,7 @@ public final class WorldRegion
 	private final int _tileX;
 	private final int _tileY;
 	
-	private boolean _active;
+	private volatile boolean _active;
 	private AtomicInteger _playersCount = new AtomicInteger();
 	
 	public WorldRegion(int x, int y)
@@ -166,8 +166,11 @@ public final class WorldRegion
 	 * This function turns this region's AI on or off.
 	 * @param value : if true, activate hp/mp regen and random animation. If false, clean aggro/attack list, set objects on IDLE and drop their AI tasks.
 	 */
-	public void setActive(boolean value)
+	public synchronized void setActive(boolean value)
 	{
+		if (!value && !isEmptyNeighborhood())
+			return;
+		
 		if (_active == value)
 			return;
 		

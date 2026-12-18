@@ -3,12 +3,15 @@ package com.l2jmega.gameserver.taskmanager;
 import java.util.Calendar;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import com.l2jmega.commons.concurrent.ThreadPool;
 
 import com.l2jmega.gameserver.data.SkillTable;
 import com.l2jmega.gameserver.instancemanager.DayNightSpawnManager;
 import com.l2jmega.gameserver.model.L2Skill;
+import com.l2jmega.gameserver.model.World;
 import com.l2jmega.gameserver.model.actor.Creature;
 import com.l2jmega.gameserver.model.actor.instance.Player;
 import com.l2jmega.gameserver.network.SystemMessageId;
@@ -20,6 +23,7 @@ import com.l2jmega.gameserver.network.serverpackets.SystemMessage;
  */
 public final class GameTimeTaskManager implements Runnable
 {
+	private static final Logger _log = Logger.getLogger(GameTimeTaskManager.class.getName());
 	private static final int MINUTES_PER_DAY = 24 * 60; // 24h * 60m
 	
 	public static final int HOURS_PER_GAME_DAY = 4; // 4h is 1 game day
@@ -157,32 +161,44 @@ public final class GameTimeTaskManager implements Runnable
 		// Loop all players.
 		for (Map.Entry<Player, Integer> entry : _players.entrySet())
 		{
-			// Get player.
 			final Player player = entry.getKey();
-			
-			// Player isn't online, skip.
-			if (!player.isOnline())
-				continue;
-			
-			// Shadow Sense skill is set and player has Shadow Sense skill, activate/deactivate its effect.
-			if (skill != null && player.getSkillLevel(SHADOW_SENSE) > 0)
+			try
 			{
-				// Remove and add Shadow Sense to activate/deactivate effect.
-				player.removeSkill(skill, false);
-				player.addSkill(skill, false);
+				if (player == null || (!player.isOnline() && World.getInstance().getPlayer(player.getObjectId()) != player))
+				{
+					_players.remove(player);
+					continue;
+				}
 				
-				// Inform player about effect change.
-				player.sendPacket(SystemMessage.getSystemMessage(_night ? SystemMessageId.NIGHT_S1_EFFECT_APPLIES : SystemMessageId.DAY_S1_EFFECT_DISAPPEARS).addSkillName(SHADOW_SENSE));
+				// Player isn't online (e.g. offline mode), skip.
+				if (!player.isOnline())
+					continue;
+				
+				// Shadow Sense skill is set and player has Shadow Sense skill, activate/deactivate its effect.
+				if (skill != null && player.getSkillLevel(SHADOW_SENSE) > 0)
+				{
+					// Remove and add Shadow Sense to activate/deactivate effect.
+					player.removeSkill(skill, false);
+					player.addSkill(skill, false);
+					
+					// Inform player about effect change.
+					player.sendPacket(SystemMessage.getSystemMessage(_night ? SystemMessageId.NIGHT_S1_EFFECT_APPLIES : SystemMessageId.DAY_S1_EFFECT_DISAPPEARS).addSkillName(SHADOW_SENSE));
+				}
+				
+				// Activity time has passed already.
+				if (_time >= entry.getValue())
+				{
+					// Inform player about his activity.
+					player.sendPacket(SystemMessageId.PLAYING_FOR_LONG_TIME);
+					
+					// Update activity time.
+					entry.setValue(_time + TAKE_BREAK_GAME_MINUTES);
+				}
 			}
-			
-			// Activity time has passed already.
-			if (_time >= entry.getValue())
+			catch (Exception e)
 			{
-				// Inform player about his activity.
-				player.sendPacket(SystemMessageId.PLAYING_FOR_LONG_TIME);
-				
-				// Update activity time.
-				entry.setValue(_time + TAKE_BREAK_GAME_MINUTES);
+				_players.remove(player);
+				_log.log(Level.WARNING, "GameTimeTaskManager: error processing " + player, e);
 			}
 		}
 	}

@@ -2435,7 +2435,10 @@ public final class Formulas
 			{
 				if (((Player)attacker).getClassId().getId() == 12 || ((Player)attacker).getClassId().getId() == 94)
 				{
-					if (((Player)target).getClassId().getId() == 2 || ((Player)target).getClassId().getId() == 88)
+				    // Archmage vs Archmage
+				    if (((Player)target).getClassId().getId() == 12 || ((Player)target).getClassId().getId() == 94)
+				        damage *= Config.Archmage_vs_Archmage;
+				    else if (((Player)target).getClassId().getId() == 2 || ((Player)target).getClassId().getId() == 88)
 						damage *= Config.Archmage_vs_Duelist;		  	
 					else if (((Player)target).getClassId().getId() == 3 || ((Player)target).getClassId().getId() == 89)
 						damage *= Config.Archmage_vs_DreadNought;
@@ -2502,7 +2505,9 @@ public final class Formulas
 				/** Soultaker VS */
 				else if (((Player)attacker).getClassId().getId() == 13 || ((Player)attacker).getClassId().getId() == 95)
 				{
-					if (((Player)target).getClassId().getId() == 2 || ((Player)target).getClassId().getId() == 88)
+					if (((Player)target).getClassId().getId() == 13 || ((Player)target).getClassId().getId() == 95)
+				        damage *= Config.Soultaker_vs_Soultaker;
+				    else if (((Player)target).getClassId().getId() == 2 || ((Player)target).getClassId().getId() == 88)
 						damage *= Config.Soultaker_vs_Duelist;		  	
 					else if (((Player)target).getClassId().getId() == 3 || ((Player)target).getClassId().getId() == 89)
 						damage *= Config.Soultaker_vs_DreadNought;
@@ -2569,7 +2574,9 @@ public final class Formulas
 				/** Arcana_Lord VS */
 				else if (((Player)attacker).getClassId().getId() == 14 || ((Player)attacker).getClassId().getId() == 96)
 				{
-					if (((Player)target).getClassId().getId() == 2 || ((Player)target).getClassId().getId() == 88)
+					if (((Player)target).getClassId().getId() == 14 || ((Player)target).getClassId().getId() == 96)
+				        damage *= Config.Arcana_Lord_vs_Arcana_Lord;
+				    else if (((Player)target).getClassId().getId() == 2 || ((Player)target).getClassId().getId() == 88)
 						damage *= Config.Arcana_Lord_vs_Duelist;		  	
 					else if (((Player)target).getClassId().getId() == 3 || ((Player)target).getClassId().getId() == 89)
 						damage *= Config.Arcana_Lord_vs_DreadNought;
@@ -2635,7 +2642,9 @@ public final class Formulas
 				/** Cardinal VS */
 				else if (((Player)attacker).getClassId().getId() == 16 || ((Player)attacker).getClassId().getId() == 97)
 				{
-					if (((Player)target).getClassId().getId() == 2 || ((Player)target).getClassId().getId() == 88)
+					if (((Player)target).getClassId().getId() == 16 || ((Player)target).getClassId().getId() == 97)
+				        damage *= Config.Cardinal_vs_Cardinal;
+				    else if (((Player)target).getClassId().getId() == 2 || ((Player)target).getClassId().getId() == 88)
 						damage *= Config.Cardinal_vs_Duelist;		  	
 					else if (((Player)target).getClassId().getId() == 3 || ((Player)target).getClassId().getId() == 89)
 						damage *= Config.Cardinal_vs_DreadNought;
@@ -2702,7 +2711,9 @@ public final class Formulas
 				/** Hierophant VS */
 				else if (((Player)attacker).getClassId().getId() == 17 || ((Player)attacker).getClassId().getId() == 98)
 				{
-					if (((Player)target).getClassId().getId() == 2 || ((Player)target).getClassId().getId() == 88)
+					if (((Player)target).getClassId().getId() == 17 || ((Player)target).getClassId().getId() == 98)
+				        damage *= Config.Hierophant_vs_Hierophant;
+				    else if (((Player)target).getClassId().getId() == 2 || ((Player)target).getClassId().getId() == 88)
 						damage *= Config.Hierophant_vs_Duelist;		  	
 					else if (((Player)target).getClassId().getId() == 3 || ((Player)target).getClassId().getId() == 89)
 						damage *= Config.Hierophant_vs_DreadNought;
@@ -2769,7 +2780,9 @@ public final class Formulas
 				/** Mystic_Muse VS */
 				else if (((Player)attacker).getClassId().getId() == 27 || ((Player)attacker).getClassId().getId() == 103)
 				{
-					if (((Player)target).getClassId().getId() == 2 || ((Player)target).getClassId().getId() == 88)
+					if (((Player)target).getClassId().getId() == 27 || ((Player)target).getClassId().getId() == 103)
+				        damage *= Config.Mystic_Muse_vs_Mystic_Muse;
+				    else if (((Player)target).getClassId().getId() == 2 || ((Player)target).getClassId().getId() == 88)
 						damage *= Config.Mystic_Muse_vs_Duelist;		  	
 					else if (((Player)target).getClassId().getId() == 3 || ((Player)target).getClassId().getId() == 89)
 						damage *= Config.Mystic_Muse_vs_DreadNought;
@@ -2836,7 +2849,9 @@ public final class Formulas
 				/** Elemental_Master VS */
 				else if (((Player)attacker).getClassId().getId() == 28 || ((Player)attacker).getClassId().getId() == 104)
 				{
-					if (((Player)target).getClassId().getId() == 2 || ((Player)target).getClassId().getId() == 88)
+					if (((Player)target).getClassId().getId() == 28 || ((Player)target).getClassId().getId() == 104)
+				        damage *= Config.Elemental_Master_vs_Elemental_Master;
+				    else if (((Player)target).getClassId().getId() == 2 || ((Player)target).getClassId().getId() == 88)
 						damage *= Config.Elemental_Master_vs_Duelist;		  	
 					else if (((Player)target).getClassId().getId() == 3 || ((Player)target).getClassId().getId() == 89)
 						damage *= Config.Elemental_Master_vs_DreadNought;
@@ -2903,7 +2918,9 @@ public final class Formulas
 				/** Eva_s_Saint VS */
 				else if (((Player)attacker).getClassId().getId() == 30 || ((Player)attacker).getClassId().getId() == 105)
 				{
-					if (((Player)target).getClassId().getId() == 2 || ((Player)target).getClassId().getId() == 88)
+					if (((Player)target).getClassId().getId() == 30 || ((Player)target).getClassId().getId() == 105)
+				        damage *= Config.Eva_s_Saint_vs_Eva_s_Saint;
+				    else if (((Player)target).getClassId().getId() == 2 || ((Player)target).getClassId().getId() == 88)
 						damage *= Config.Eva_s_Saint_vs_Duelist;		  	
 					else if (((Player)target).getClassId().getId() == 3 || ((Player)target).getClassId().getId() == 89)
 						damage *= Config.Eva_s_Saint_vs_DreadNought;
@@ -2970,7 +2987,9 @@ public final class Formulas
 				/** Storm_Screamer VS */ 
 				else if (((Player)attacker).getClassId().getId() == 40 || ((Player)attacker).getClassId().getId() == 110)
 				{
-					if (((Player)target).getClassId().getId() == 2 || ((Player)target).getClassId().getId() == 88)
+					if (((Player)target).getClassId().getId() == 40 || ((Player)target).getClassId().getId() == 110)
+				        damage *= Config.Storm_Screamer_vs_Storm_Screamer;
+				    else if (((Player)target).getClassId().getId() == 2 || ((Player)target).getClassId().getId() == 88)
 						damage *= Config.Storm_Screamer_vs_Duelist;		  	
 					else if (((Player)target).getClassId().getId() == 3 || ((Player)target).getClassId().getId() == 89)
 						damage *= Config.Storm_Screamer_vs_DreadNought;
@@ -3037,7 +3056,9 @@ public final class Formulas
 				/** Spectral_Master VS */
 				else if (((Player)attacker).getClassId().getId() == 41 || ((Player)attacker).getClassId().getId() == 111)
 				{
-					if (((Player)target).getClassId().getId() == 2 || ((Player)target).getClassId().getId() == 88)
+					if (((Player)target).getClassId().getId() == 41 || ((Player)target).getClassId().getId() == 111)
+				        damage *= Config.Spectral_Master_vs_Spectral_Master;
+				    else if (((Player)target).getClassId().getId() == 2 || ((Player)target).getClassId().getId() == 88)
 						damage *= Config.Spectral_Master_vs_Duelist;		  	
 					else if (((Player)target).getClassId().getId() == 3 || ((Player)target).getClassId().getId() == 89)
 						damage *= Config.Spectral_Master_vs_DreadNought;
@@ -3104,7 +3125,9 @@ public final class Formulas
 				/** Shillien_Saint VS */
 				else if (((Player)attacker).getClassId().getId() == 43 || ((Player)attacker).getClassId().getId() == 112)
 				{
-					if (((Player)target).getClassId().getId() == 2 || ((Player)target).getClassId().getId() == 88)
+					if (((Player)target).getClassId().getId() == 43 || ((Player)target).getClassId().getId() == 112)
+				        damage *= Config.Shillien_Saint_vs_Shillien_Saint;
+				    else if (((Player)target).getClassId().getId() == 2 || ((Player)target).getClassId().getId() == 88)
 						damage *= Config.Shillien_Saint_vs_Duelist;		  	
 					else if (((Player)target).getClassId().getId() == 3 || ((Player)target).getClassId().getId() == 89)
 						damage *= Config.Shillien_Saint_vs_DreadNought;
@@ -3171,7 +3194,9 @@ public final class Formulas
 				/** Dominator VS */
 				else if (((Player)attacker).getClassId().getId() == 51 || ((Player)attacker).getClassId().getId() == 115)
 				{
-					if (((Player)target).getClassId().getId() == 2 || ((Player)target).getClassId().getId() == 88)
+					if (((Player)target).getClassId().getId() == 51 || ((Player)target).getClassId().getId() == 115)
+				        damage *= Config.Dominator_vs_Dominator;
+				    else if (((Player)target).getClassId().getId() == 2 || ((Player)target).getClassId().getId() == 88)
 						damage *= Config.Dominator_vs_Duelist;		  	
 					else if (((Player)target).getClassId().getId() == 3 || ((Player)target).getClassId().getId() == 89)
 						damage *= Config.Dominator_vs_DreadNought;
@@ -3238,7 +3263,9 @@ public final class Formulas
 				/** Doomcryer VS */
 				else if (((Player)attacker).getClassId().getId() == 52 || ((Player)attacker).getClassId().getId() == 116)
 				{
-					if (((Player)target).getClassId().getId() == 2 || ((Player)target).getClassId().getId() == 88)
+					if (((Player)target).getClassId().getId() == 52 || ((Player)target).getClassId().getId() == 116)
+				        damage *= Config.Doomcryer_vs_Doomcryer;
+				    else if (((Player)target).getClassId().getId() == 2 || ((Player)target).getClassId().getId() == 88)
 						damage *= Config.Doomcryer_vs_Duelist;		  	
 					else if (((Player)target).getClassId().getId() == 3 || ((Player)target).getClassId().getId() == 89)
 						damage *= Config.Doomcryer_vs_DreadNought;
@@ -3532,20 +3559,13 @@ public final class Formulas
 	 * @param rate
 	 * @return delay in ms.
 	 */
-	/*public static final int calcPAtkSpd(Creature attacker, Creature target, double rate)
+	public static final int calcPAtkSpd(Creature attacker, Creature target, double rate)
 	{
-		if (rate < 2)
-			return Config.ANTI_SS_BUG_1;
-		
-		return (int) (Config.ANTI_SS_BUG_3 / rate);
-	}*/
-	   public static final int calcPAtkSpd(Creature attacker, Creature target, double rate)
-	   {
-	       if (rate < 2)
-	           return 2700;
-	       
-	       return (int) (470000 / rate);
-	   }
+	    if (rate < 2)
+	        return Config.ANTI_SS_BUG_1;
+
+	    return (int) (Config.ANTI_SS_BUG_3 / rate);
+	}
 	
 	/**
 	 * Calculate delay (in milliseconds) for skills cast.

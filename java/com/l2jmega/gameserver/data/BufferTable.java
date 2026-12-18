@@ -17,6 +17,8 @@ import com.l2jmega.commons.lang.StringUtil;
 
 import com.l2jmega.Config;
 import com.l2jmega.L2DatabaseFactory;
+import com.l2jmega.gameserver.model.World;
+import com.l2jmega.gameserver.model.actor.instance.Player;
 import com.l2jmega.gameserver.model.holder.BuffSkillHolder;
 import com.l2jmega.gameserver.xmlfactory.XMLDocumentFactory;
 
@@ -111,52 +113,102 @@ public class BufferTable
 	
 	public void saveSchemes()
 	{
-		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
-		{
-			// Delete all entries from database.
-			PreparedStatement st = con.prepareStatement(DELETE_SCHEMES);
-			st.execute();
-			st.close();
-			
-			st = con.prepareStatement(INSERT_SCHEME);
-			
-			// Save _schemesTable content.
-			for (Map.Entry<Integer, HashMap<String, ArrayList<Integer>>> player : _schemesTable.entrySet())
-			{
-				for (Map.Entry<String, ArrayList<Integer>> scheme : player.getValue().entrySet())
-				{
-					// Build a String composed of skill ids seperated by a ",".
-					final StringBuilder sb = new StringBuilder();
-					for (int skillId : scheme.getValue())
-						StringUtil.append(sb, skillId, ",");
-					
-					// Delete the last "," : must be called only if there is something to delete !
-					if (sb.length() > 0)
-						sb.setLength(sb.length() - 1);
-					
-					st.setInt(1, player.getKey());
-					st.setString(2, scheme.getKey());
-					st.setString(3, sb.toString());
-					st.addBatch();
-				}
-			}
-			st.executeBatch();
-			st.close();
-		}
-		catch (Exception e)
-		{
-			_log.warning("BufferTable: Error while saving schemes : " + e);
-		}
+	    try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+	         PreparedStatement deleteStmt = con.prepareStatement(DELETE_SCHEMES);
+	         PreparedStatement insertStmt = con.prepareStatement(INSERT_SCHEME))
+	    {
+	        // Apaga todos os schemes antigos
+	        deleteStmt.executeUpdate();
+
+	        int savedSchemes = 0;
+	        int invalidSchemes = 0;
+
+	        // Percorre todos os players e schemes
+	        for (Map.Entry<Integer, HashMap<String, ArrayList<Integer>>> playerEntry : _schemesTable.entrySet())
+	        {
+	            int playerId = playerEntry.getKey();
+	            Player player = World.getInstance().getPlayer(playerId); // Pode ser null se offline
+
+	            for (Map.Entry<String, ArrayList<Integer>> schemeEntry : playerEntry.getValue().entrySet())
+	            {
+	                String schemeName = schemeEntry.getKey();
+	                ArrayList<Integer> skills = schemeEntry.getValue();
+
+	                // === VALIDAÇÃO: Máximo 65 buffs por scheme ===
+	                if (skills.size() > 65)
+	                {
+	                    invalidSchemes++;
+	                    _log.warning("BufferTable: Scheme \"" + schemeName + "\" do player ID " + playerId + " tem " + skills.size() + " buffs (máx 65). Removido ao salvar.");
+
+	                    if (player != null)
+	                    {
+	                        player.sendMessage("Seu scheme \"" + schemeName + "\" excedeu o limite de 65 buffs e foi removido.");
+	                    }
+
+	                    // Remove o scheme inválido da memória (não será salvo)
+	                    playerEntry.getValue().remove(schemeName);
+	                    continue; // pula para o próximo scheme
+	                }
+
+	                // Constrói a string de skills: 1001,1002,1035,...
+	                StringBuilder sb = new StringBuilder();
+	                for (int skillId : skills)
+	                {
+	                    StringUtil.append(sb, skillId, ",");
+	                }
+
+	                if (sb.length() > 0)
+	                    sb.setLength(sb.length() - 1); // remove última vírgula
+
+	                insertStmt.setInt(1, playerId);
+	                insertStmt.setString(2, schemeName);
+	                insertStmt.setString(3, sb.toString());
+	                insertStmt.addBatch();
+
+	                savedSchemes++;
+	            }
+	        }
+
+	        // Executa todos os INSERTs de uma vez
+	        insertStmt.executeBatch();
+
+	        _log.info("BufferTable: Salvou " + savedSchemes + " schemes válidos. " + invalidSchemes + " schemes inválidos foram removidos (mais de 65 buffs).");
+	    }
+	    catch (Exception e)
+	    {
+	        _log.warning("BufferTable: Erro crítico ao salvar schemes: " + e);
+	    }
 	}
 	
 	public void setScheme(int playerId, String schemeName, ArrayList<Integer> list)
 	{
-		if (!_schemesTable.containsKey(playerId))
-			_schemesTable.put(playerId, new HashMap<String, ArrayList<Integer>>());
-		else if (_schemesTable.get(playerId).size() >= Config.BUFFER_MAX_SCHEMES)
-			return;
-		
-		_schemesTable.get(playerId).put(schemeName, list);
+	    // Verifica se a lista tem mais de 65 buffs
+	    if (list.size() > 65)
+	    {
+	        // Encontra o player online para enviar mensagem (se estiver logado)
+	        Player player = World.getInstance().getPlayer(playerId);
+	        if (player != null)
+	        {
+	            player.sendMessage("Erro: Você não pode salvar mais de 65 buffs em um scheme.");
+	            player.sendMessage("O scheme \"" + schemeName + "\" foi rejeitado.");
+	        }
+	        
+	        _log.warning("BufferTable: Player " + playerId + " tentou salvar scheme \"" + schemeName + "\" com " + list.size() + " buffs (máximo permitido: 65).");
+	        return;
+	    }
+
+	    if (!_schemesTable.containsKey(playerId))
+	        _schemesTable.put(playerId, new HashMap<>());
+	    else if (_schemesTable.get(playerId).size() >= Config.BUFFER_MAX_SCHEMES)
+	    {
+	        // Mensagem caso exceda o número máximo de schemes por player
+	        Player player = World.getInstance().getPlayer(playerId);
+	        if (player != null)
+	            player.sendMessage("Você já possui o máximo de " + Config.BUFFER_MAX_SCHEMES + " schemes salvos.");
+	        return;
+	    }
+
+	    _schemesTable.get(playerId).put(schemeName, list);
 	}
 	
 	/**

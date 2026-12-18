@@ -1,153 +1,68 @@
-/*
- * This program is free software: you can redistribute it and/or modify it under
- * the terms of the GNU General Public License as published by the Free Software
- * Foundation, either version 3 of the License, or (at your option) any later
- * version.
- * 
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
- * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
- * details.
- * 
- * You should have received a copy of the GNU General Public License along with
- * this program. If not, see <http://www.gnu.org/licenses/>.
- */
 package com.l2jmega.gameserver.handler.itemhandlers.hero;
-
+ 
 import com.l2jmega.gameserver.handler.IItemHandler;
 import com.l2jmega.gameserver.instancemanager.HeroManager;
 import com.l2jmega.gameserver.model.actor.Playable;
 import com.l2jmega.gameserver.model.actor.instance.Player;
 import com.l2jmega.gameserver.model.item.instance.ItemInstance;
 import com.l2jmega.gameserver.network.serverpackets.ExShowScreenMessage;
-
+ 
 import java.sql.Date;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.logging.Logger;
-
+ 
 /**
- * @author MeGaPacK
+ * Hero7days: Garante 7 dias de Hero, independente do dia/mês atual.
  */
-public class Hero7days implements IItemHandler
-{
-	
-	protected static final Logger LOGGER = Logger.getLogger(Hero7days.class.getName());
-	
-	@Override
-	public void useItem(Playable playable, ItemInstance item, boolean forceUse)
-	{
-		
-		if (!(playable instanceof Player))
-			return;
-		
-		Player activeChar = (Player) playable;
-		
-		if (activeChar.isInOlympiadMode())
-		{
-			activeChar.sendMessage("SYS: Voce nao pode fazer isso.");
-			return;
-		}
-		
-		if (activeChar.isHero())
-		{
-			activeChar.sendMessage("SYS: Voce ja esta com status Hero.");
-			return;
-		}
-		
-		playable.destroyItem("Consume", item.getObjectId(), 1, null, false);
-		
-		int mes = 7;
-		if (HeroManager.getInstance().hasHeroPrivileges(activeChar.getObjectId()))
-		{
-			long _daysleft;
-			final long now = Calendar.getInstance().getTimeInMillis();
-			long duration = HeroManager.getInstance().getHeroDuration(activeChar.getObjectId());
-			final long endDay = duration;
-			
-			_daysleft = ((endDay - now) / 86400000) + mes + 1;
-			
-			long end_day;
-			final Calendar calendar = Calendar.getInstance();
-			if (_daysleft >= 30)
-			{
-				while (_daysleft >= 30)
-				{
-					if (calendar.get(Calendar.MONTH) == 11)
-						calendar.roll(Calendar.YEAR, true);
-					calendar.roll(Calendar.MONTH, true);
-					_daysleft -= 30;
-				}
-			}
-			
-			if (_daysleft < 30 && _daysleft > 0)
-			{
-				while (_daysleft > 0)
-				{
-					if (calendar.get(Calendar.DATE) == 28 && calendar.get(Calendar.MONTH) == 1)
-						calendar.roll(Calendar.MONTH, true);
-					if (calendar.get(Calendar.DATE) == 30)
-					{
-						if (calendar.get(Calendar.MONTH) == 11)
-							calendar.roll(Calendar.YEAR, true);
-						calendar.roll(Calendar.MONTH, true);
-						
-					}
-					calendar.roll(Calendar.DATE, true);
-					_daysleft--;
-				}
-			}
-			
-			end_day = calendar.getTimeInMillis();
-			HeroManager.getInstance().updateHero(activeChar.getObjectId(), end_day);
-		}
-		else
-		{
-			long end_day;
-			final Calendar calendar = Calendar.getInstance();
-			if (mes >= 31)
-			{
-				while (mes >= 31)
-				{
-					if (calendar.get(Calendar.MONTH) == 11)
-						calendar.roll(Calendar.YEAR, true);
-					calendar.roll(Calendar.MONTH, true);
-					mes -= 31;
-				}
-			}
-			
-			if (mes < 31 && mes > 0)
-			{
-				while (mes > 0)
-				{
-					if (calendar.get(Calendar.DATE) == 28 && calendar.get(Calendar.MONTH) == 1)
-						calendar.roll(Calendar.MONTH, true);
-					if (calendar.get(Calendar.DATE) == 31)
-					{
-						if (calendar.get(Calendar.MONTH) == 11)
-							calendar.roll(Calendar.YEAR, true);
-						calendar.roll(Calendar.MONTH, true);
-						
-					}
-					calendar.roll(Calendar.DATE, true);
-					mes--;
-				}
-			}
-			
-			end_day = calendar.getTimeInMillis();
-			HeroManager.getInstance().addHero(activeChar.getObjectId(), end_day);
-		}
-		
-		long _daysleft;
-		final long now = Calendar.getInstance().getTimeInMillis();
-		long duration = HeroManager.getInstance().getHeroDuration(activeChar.getObjectId());
-		final long endDay = duration;
-		_daysleft = ((endDay - now) / 86400000);
-		if (_daysleft < 270)
-		{
-			activeChar.sendPacket(new ExShowScreenMessage("Your Hero privileges ends at " + new SimpleDateFormat("dd MMM, HH:mm").format(new Date(duration)) + ".", 10000));
-			activeChar.sendMessage("Your Hero privileges ends at " + new SimpleDateFormat("dd MMM, HH:mm").format(new Date(duration)) + ".");
-		}
-		
-	}
+public class Hero7days implements IItemHandler {
+ 
+    protected static final Logger LOGGER = Logger.getLogger(Hero7days.class.getName());
+    private static final int HERO_DAYS = 7; // Exact number of days
+ 
+    @Override
+    public void useItem(Playable playable, ItemInstance item, boolean forceUse) {
+        if (!(playable instanceof Player)) {
+            return;
+        }
+ 
+        Player activeChar = (Player) playable;
+ 
+        if (activeChar.isOlympiadProtection() || activeChar.isInCombat() || activeChar.isInOlympiadMode() || activeChar.isDead()) {
+            activeChar.sendMessage("SYS: You cannot use this item right now.");
+            return;
+        }
+ 
+        // Check if player is already a Hero
+        if (activeChar.isHero()) {
+            activeChar.sendMessage("SYS: You already have Hero status.");
+            return;
+        }
+ 
+        // Consume the item
+        if (!playable.destroyItem("Consume", item.getObjectId(), 1, null, false)) {
+            activeChar.sendMessage("SYS: Failed to consume the item.");
+            return;
+        }
+ 
+        final long now = System.currentTimeMillis();
+        long currentEnd = Math.max(now, HeroManager.getInstance().getHeroDuration(activeChar.getObjectId()));
+ 
+        // Add 7 days (7 * 24 * 60 * 60 * 1000 ms)
+        long additionalTime = HERO_DAYS * 24L * 60 * 60 * 1000;
+        long newEndTime = currentEnd + additionalTime;
+ 
+        // Apply Hero status
+        if (HeroManager.getInstance().hasHeroPrivileges(activeChar.getObjectId())) {
+            HeroManager.getInstance().updateHero(activeChar.getObjectId(), newEndTime);
+        } else {
+            HeroManager.getInstance().addHero(activeChar.getObjectId(), newEndTime);
+        }
+ 
+        // Show expiration time to the player
+        String formatted = new SimpleDateFormat("dd MMM, HH:mm").format(new Date(newEndTime));
+        String message = "Your Hero status will expire on " + formatted + ".";
+        activeChar.sendPacket(new ExShowScreenMessage(message, 10000));
+        activeChar.sendMessage("SYS: " + message);
+    }
 }

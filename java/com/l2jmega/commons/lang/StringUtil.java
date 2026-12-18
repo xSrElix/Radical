@@ -171,4 +171,43 @@ public final class StringUtil
 		
 		return result;
 	}
+	
+	/**
+	 * Trim the {@link String} set as parameter to the amount of characters set as second parameter. Add "..." in the end of the {@link String}.
+	 * @param s : The {@link String} to trim.
+	 * @param maxWidth : The maximum length.
+	 * @return The trimmed {@link String} followed by "...".
+	 */
+	public static String trimAndDress(String s, int maxWidth)
+	{
+		if (s.length() > maxWidth)
+		{
+			s = s.substring(0, maxWidth - 3);
+			s += "...";
+		}
+		return s;
+	}
+	
+	/**
+	 * Verify if the given text matches with the regex pattern.
+	 * @param text : the text to test.
+	 * @param regex : the regex pattern to make test with.
+	 * @return true if matching.
+	 */
+	public static boolean isValidString(String text, String regex)
+	{
+		Pattern pattern;
+		try
+		{
+			pattern = Pattern.compile(regex);
+		}
+		catch (PatternSyntaxException e) // case of illegal pattern
+		{
+			pattern = Pattern.compile(".*");
+		}
+		
+		Matcher regexp = pattern.matcher(text);
+		
+		return regexp.matches();
+	}
 }

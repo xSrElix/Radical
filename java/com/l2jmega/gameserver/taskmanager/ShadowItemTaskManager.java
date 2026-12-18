@@ -4,6 +4,8 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import com.l2jmega.commons.concurrent.ThreadPool;
 
@@ -21,6 +23,7 @@ import com.l2jmega.gameserver.network.serverpackets.SystemMessage;
  */
 public class ShadowItemTaskManager implements Runnable, OnEquipListener
 {
+	private static final Logger _log = Logger.getLogger(ShadowItemTaskManager.class.getName());
 	private static final int DELAY = 1; // 1 second
 	
 	private final Map<ItemInstance, Player> _shadowItems = new ConcurrentHashMap<>();
@@ -80,44 +83,56 @@ public class ShadowItemTaskManager implements Runnable, OnEquipListener
 		// For all items.
 		for (Entry<ItemInstance, Player> entry : _shadowItems.entrySet())
 		{
-			// Get item and player.
 			final ItemInstance item = entry.getKey();
 			final Player player = entry.getValue();
-			
-			// Decrease item mana.
-			int mana = item.decreaseMana(DELAY);
-			
-			// If not enough mana, destroy the item and inform the player.
-			if (mana == -1)
+			try
 			{
-				// Remove item first.
-				player.getInventory().unEquipItemInSlotAndRecord(item.getLocationSlot());
-				InventoryUpdate iu = new InventoryUpdate();
-				iu.addModifiedItem(item);
-				player.sendPacket(iu);
+				if (item == null || player == null)
+				{
+					_shadowItems.remove(item);
+					continue;
+				}
 				
-				// Destroy shadow item, remove from list.
-				player.destroyItem("ShadowItem", item, player, false);
-				player.sendPacket(SystemMessage.getSystemMessage(SystemMessageId.S1S_REMAINING_MANA_IS_NOW_0).addItemName(item.getItemId()));
-				_shadowItems.remove(item);
+				// Decrease item mana.
+				int mana = item.decreaseMana(DELAY);
 				
-				continue;
+				// If not enough mana, destroy the item and inform the player.
+				if (mana == -1)
+				{
+					// Remove item first.
+					_shadowItems.remove(item);
+					player.getInventory().unEquipItemInSlotAndRecord(item.getLocationSlot());
+					InventoryUpdate iu = new InventoryUpdate();
+					iu.addModifiedItem(item);
+					player.sendPacket(iu);
+					
+					// Destroy shadow item, remove from list.
+					player.destroyItem("ShadowItem", item, player, false);
+					player.sendPacket(SystemMessage.getSystemMessage(SystemMessageId.S1S_REMAINING_MANA_IS_NOW_0).addItemName(item.getItemId()));
+					
+					continue;
+				}
+				
+				// Enough mana, show messages.
+				if (mana == 60 - DELAY)
+					player.sendPacket(SystemMessage.getSystemMessage(SystemMessageId.S1S_REMAINING_MANA_IS_NOW_1).addItemName(item.getItemId()));
+				else if (mana == 300 - DELAY)
+					player.sendPacket(SystemMessage.getSystemMessage(SystemMessageId.S1S_REMAINING_MANA_IS_NOW_5).addItemName(item.getItemId()));
+				else if (mana == 600 - DELAY)
+					player.sendPacket(SystemMessage.getSystemMessage(SystemMessageId.S1S_REMAINING_MANA_IS_NOW_10).addItemName(item.getItemId()));
+				
+				// Update inventory every minute.
+				if (mana % 60 == 60 - DELAY)
+				{
+					InventoryUpdate iu = new InventoryUpdate();
+					iu.addModifiedItem(item);
+					player.sendPacket(iu);
+				}
 			}
-			
-			// Enough mana, show messages.
-			if (mana == 60 - DELAY)
-				player.sendPacket(SystemMessage.getSystemMessage(SystemMessageId.S1S_REMAINING_MANA_IS_NOW_1).addItemName(item.getItemId()));
-			else if (mana == 300 - DELAY)
-				player.sendPacket(SystemMessage.getSystemMessage(SystemMessageId.S1S_REMAINING_MANA_IS_NOW_5).addItemName(item.getItemId()));
-			else if (mana == 600 - DELAY)
-				player.sendPacket(SystemMessage.getSystemMessage(SystemMessageId.S1S_REMAINING_MANA_IS_NOW_10).addItemName(item.getItemId()));
-			
-			// Update inventory every minute.
-			if (mana % 60 == 60 - DELAY)
+			catch (Exception e)
 			{
-				InventoryUpdate iu = new InventoryUpdate();
-				iu.addModifiedItem(item);
-				player.sendPacket(iu);
+				_shadowItems.remove(item);
+				_log.log(Level.WARNING, "ShadowItemTaskManager: error processing " + item, e);
 			}
 		}
 	}

@@ -62,11 +62,13 @@ import com.l2jmega.gameserver.handler.itemhandlers.custom.ClanFull;
 import com.l2jmega.gameserver.handler.itemhandlers.custom.ClanNameChange;
 import com.l2jmega.gameserver.handler.itemhandlers.custom.ClassItem;
 import com.l2jmega.gameserver.handler.itemhandlers.custom.DeletePk;
+import com.l2jmega.gameserver.handler.itemhandlers.custom.InfiniteBuffItems;
 import com.l2jmega.gameserver.handler.itemhandlers.custom.InfinityStone;
 import com.l2jmega.gameserver.handler.itemhandlers.custom.LevelCoin;
 import com.l2jmega.gameserver.handler.itemhandlers.custom.LuckBox;
 import com.l2jmega.gameserver.handler.itemhandlers.custom.NameChange;
 import com.l2jmega.gameserver.handler.itemhandlers.custom.NoblesItem;
+import com.l2jmega.gameserver.handler.itemhandlers.custom.RandomBox;
 import com.l2jmega.gameserver.handler.itemhandlers.custom.SexCoin;
 import com.l2jmega.gameserver.handler.itemhandlers.custom.Skins;
 import com.l2jmega.gameserver.handler.itemhandlers.hero.Hero15days;
@@ -150,6 +152,7 @@ public class ItemHandler
 		registerItemHandler(new Skins());
 		registerItemHandler(new DeletePk());
 		registerItemHandler(new InfinityStone());
+		registerItemHandler(new InfiniteBuffItems());
         //Clan Items
 		registerItemHandler(new ClanLevel6());
 		registerItemHandler(new ClanLevel7());
@@ -177,6 +180,7 @@ public class ItemHandler
 		registerItemHandler(new SkillVigilance());
 		registerItemHandler(new SkillVitality());
 		registerItemHandler(new SkillWithstandAttack());
+		registerItemHandler(new RandomBox());
 	
 	}
 	

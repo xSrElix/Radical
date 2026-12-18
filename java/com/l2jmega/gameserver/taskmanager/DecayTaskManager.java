@@ -2,6 +2,8 @@ package com.l2jmega.gameserver.taskmanager;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import com.l2jmega.commons.concurrent.ThreadPool;
 
@@ -14,6 +16,7 @@ import com.l2jmega.gameserver.model.actor.Creature;
  */
 public final class DecayTaskManager implements Runnable
 {
+	private static final Logger _log = Logger.getLogger(DecayTaskManager.class.getName());
 	private final Map<Creature, Long> _characters = new ConcurrentHashMap<>();
 	
 	public static final DecayTaskManager getInstance()
@@ -92,15 +95,28 @@ public final class DecayTaskManager implements Runnable
 		// Loop all characters.
 		for (Map.Entry<Creature, Long> entry : _characters.entrySet())
 		{
-			// Time hasn't passed yet, skip.
-			if (time < entry.getValue())
-				continue;
-			
 			final Creature character = entry.getKey();
-			
-			// Decay character and remove task.
-			character.onDecay();
-			_characters.remove(character);
+			try
+			{
+				if (character == null)
+				{
+					_characters.remove(character);
+					continue;
+				}
+				
+				// Time hasn't passed yet, skip.
+				if (time < entry.getValue())
+					continue;
+				
+				// Remove before decay so exceptions cannot leave the entry stuck.
+				_characters.remove(character);
+				character.onDecay();
+			}
+			catch (Exception e)
+			{
+				_characters.remove(character);
+				_log.log(Level.WARNING, "DecayTaskManager: error decaying " + character, e);
+			}
 		}
 	}
 	

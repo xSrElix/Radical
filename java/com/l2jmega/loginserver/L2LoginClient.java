@@ -33,6 +33,10 @@ public final class L2LoginClient extends MMOClient<MMOConnection<L2LoginClient>>
 	private final int _sessionId;
 	private boolean _joinedGS;
 	private final long _connectionStartTime;
+	// === OFFLINE FARM PERSISTENTE ===
+	private boolean _inOfflineMode = false;
+	private String _offlineCharName = "";
+	private long _offlineStartTime = 0;
 
 	public L2LoginClient(final MMOConnection<L2LoginClient> con)
 	{
@@ -232,5 +236,27 @@ public final class L2LoginClient extends MMOClient<MMOConnection<L2LoginClient>>
 		CONNECTED,
 		AUTHED_GG,
 		AUTHED_LOGIN;
+	}
+	
+	public boolean isInOfflineMode()
+	{
+	    return _inOfflineMode;
+	}
+
+	public void setOfflineMode(boolean mode, String charName)
+	{
+	    _inOfflineMode = mode;
+	    _offlineCharName = mode ? charName : "";
+	    _offlineStartTime = mode ? System.currentTimeMillis() : 0;
+	}
+
+	public String getOfflineCharName()
+	{
+	    return _offlineCharName;
+	}
+
+	public long getOfflineStartTime()
+	{
+	    return _offlineStartTime;
 	}
 }

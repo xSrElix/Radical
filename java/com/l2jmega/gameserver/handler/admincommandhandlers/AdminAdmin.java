@@ -21,6 +21,7 @@ import com.l2jmega.gameserver.data.xml.PkColorTable;
 import com.l2jmega.gameserver.data.xml.PvpColorTable;
 import com.l2jmega.gameserver.data.xml.TeleportLocationData;
 import com.l2jmega.gameserver.data.xml.WalkerRouteData;
+import com.l2jmega.gameserver.donationmanager.DonationManager;
 import com.l2jmega.gameserver.handler.IAdminCommandHandler;
 import com.l2jmega.gameserver.instancemanager.CursedWeaponsManager;
 import com.l2jmega.gameserver.instancemanager.OlyClassDamageManager;
@@ -196,6 +197,8 @@ public class AdminAdmin implements IAdminCommandHandler
 						Phantom_Attack.getInstance().reload();
 						PhantomNameManager.INSTANCE.initialise();
 						PhantomTitleManager.INSTANCE.initialise();
+						
+						DonationManager.getInstance().reload();
 					}
 					else if (type.startsWith("dress"))
 					{

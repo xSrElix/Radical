@@ -5,6 +5,8 @@ import java.util.Set;
 
 import com.l2jmega.commons.lang.StringUtil;
 
+import Base.DollSystem.DollsData;
+
 import com.l2jmega.Config;
 import com.l2jmega.events.ArenaTask;
 import com.l2jmega.gameserver.data.CharTemplateTable;
@@ -360,12 +362,20 @@ public class VillageMaster extends Folk
 				          player.sendMessage("SYS: AIOX nao pode utilizar este NPC.");
 				          return;
 				        } 
-	
-					if (player.getSubClasses() == null || player.getSubClasses().isEmpty())
-					{
-						html.setFile("data/html/villagemaster/SubClass_ModifyEmpty.htm");
-						break;
-					}
+				      
+				   // Verifica se a taxa de item está habilitada (bypass para GMs)
+				      if (Config.ENABLE_SUBCLASS_CHANGE_FEE && !player.isGM()) {
+				          if (player.getInventory().getInventoryItemCount(Config.SUBCLASS_CHANGE_ITEM_ID, -1) < Config.SUBCLASS_CHANGE_ITEM_AMOUNT) {
+				              player.sendPacket(SystemMessage.getSystemMessage(SystemMessageId.NOT_ENOUGH_ITEMS).addItemName(Config.SUBCLASS_CHANGE_ITEM_ID));
+				              // Reverte para a classe base se não tiver o item
+				              player.setActiveClass(0);
+				              player.sendMessage("The sub class could not be changed due to missing items. Reverted to base class.");
+				              return;
+				          }
+				          // Consome o item
+				          player.destroyItemByItemId("Troca de Subclasse", Config.SUBCLASS_CHANGE_ITEM_ID, (int) Config.SUBCLASS_CHANGE_ITEM_AMOUNT, player, true);
+				          player.sendPacket(SystemMessage.getSystemMessage(SystemMessageId.S2_S1_DISAPPEARED).addItemName(Config.SUBCLASS_CHANGE_ITEM_ID).addNumber((int) Config.SUBCLASS_CHANGE_ITEM_AMOUNT));
+				      }
 					
 					// custom value
 					if (player.getSubClasses().size() > Config.ALLOWED_SUBCLASS)
@@ -495,7 +505,7 @@ public class VillageMaster extends Folk
 							return;
 						
 						player.setActiveClass(player.getSubClasses().size());
-						
+						DollsData.refreshAllDollSkills(player);
 						html.setFile("data/html/villagemaster/SubClass_AddOk.htm");
 						player.sendPacket(SystemMessageId.ADD_NEW_SUBCLASS); // Subclass added.
 						if (Config.CHECK_SKILLS_ON_ENTER && !Config.AUTO_LEARN_SKILLS)
@@ -552,6 +562,7 @@ public class VillageMaster extends Folk
 					player.sendPacket(SystemMessageId.SUBCLASS_TRANSFER_COMPLETED); // Transfer completed.
 					if (Config.CHECK_SKILLS_ON_ENTER && !Config.AUTO_LEARN_SKILLS)
 						player.checkAllowedSkills();
+						DollsData.refreshAllDollSkills(player);
 					return;
 					
 				case 6: // Change/Cancel Subclass - Choice
@@ -633,7 +644,7 @@ public class VillageMaster extends Folk
 						player.stopAllEffectsExceptThoseThatLastThroughDeath(); // all effects from old subclass stopped!
 						player.stopCubics();
 						player.setActiveClass(paramOne);
-						
+						DollsData.refreshAllDollSkills(player);
 						html.setFile("data/html/villagemaster/SubClass_ModifyOk.htm");
 						player.sendPacket(SystemMessageId.ADD_NEW_SUBCLASS); // Subclass added.
 						if (Config.CHECK_SKILLS_ON_ENTER && !Config.AUTO_LEARN_SKILLS)
@@ -1121,4 +1132,6 @@ public class VillageMaster extends Folk
 		
 		player.sendPacket(ActionFailed.STATIC_PACKET);
 	}
+	
+	
 }

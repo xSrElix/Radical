@@ -3,6 +3,7 @@ package com.l2jmega.gameserver.model;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.logging.Logger;
 
 import com.l2jmega.commons.math.MathUtil;
@@ -412,6 +413,93 @@ public abstract class WorldObject
 	 */
 	public void removeKnownObject(WorldObject object)
 	{
+	}
+	
+	/**
+	 * @param object : {@link WorldObject} to test.
+	 * @return {@code true} if the given object is inside this object's surrounding regions (knownlist), without allocating any list.
+	 */
+	public final boolean knowsObject(WorldObject object)
+	{
+		if (object == null || object == this)
+			return false;
+		
+		final WorldRegion region = _region;
+		final WorldRegion targetRegion = object.getRegion();
+		if (region == null || targetRegion == null)
+			return false;
+		
+		return region.getSurroundingRegions().contains(targetRegion);
+	}
+	
+	/**
+	 * @param <A> : Object type must be instance of {@link WorldObject}.
+	 * @param type : Class specifying object type.
+	 * @return {@code true} if at least one known object of the given type exists in surrounding regions, without allocating any list.
+	 */
+	public final <A> boolean hasKnownType(Class<A> type)
+	{
+		final WorldRegion region = _region;
+		if (region == null)
+			return false;
+		
+		for (WorldRegion reg : region.getSurroundingRegions())
+		{
+			for (WorldObject obj : reg.getObjects())
+			{
+				if (obj != this && type.isAssignableFrom(obj.getClass()))
+					return true;
+			}
+		}
+		
+		return false;
+	}
+	
+	/**
+	 * Iterates over known objects of the given type in surrounding regions without allocating any intermediate list.
+	 * @param <A> : Object type must be instance of {@link WorldObject}.
+	 * @param type : Class specifying object type.
+	 * @param action : Action to execute for each matching object.
+	 */
+	@SuppressWarnings("unchecked")
+	public final <A> void forEachKnownType(Class<A> type, Consumer<A> action)
+	{
+		final WorldRegion region = _region;
+		if (region == null)
+			return;
+		
+		for (WorldRegion reg : region.getSurroundingRegions())
+		{
+			for (WorldObject obj : reg.getObjects())
+			{
+				if (obj != this && type.isAssignableFrom(obj.getClass()))
+					action.accept((A) obj);
+			}
+		}
+	}
+	
+	/**
+	 * Iterates over known objects of the given type within radius without allocating any intermediate list.
+	 * @param <A> : Object type must be instance of {@link WorldObject}.
+	 * @param type : Class specifying object type.
+	 * @param radius : Radius in which object must be located.
+	 * @param action : Action to execute for each matching object.
+	 */
+	@SuppressWarnings("unchecked")
+	public final <A> void forEachKnownTypeInRadius(Class<A> type, int radius, Consumer<A> action)
+	{
+		final WorldRegion region = _region;
+		if (region == null)
+			return;
+		
+		for (WorldRegion reg : region.getSurroundingRegions())
+		{
+			for (WorldObject obj : reg.getObjects())
+			{
+				if (obj != this && type.isAssignableFrom(obj.getClass()) && MathUtil.checkIfInRange(radius, this, obj, true))
+					action.accept((A) obj);
+			}
+		}
 	}
 	
 	/**

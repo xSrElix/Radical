@@ -29,6 +29,7 @@ import com.l2jmega.gameserver.skills.basefuncs.Func;
 import com.l2jmega.gameserver.skills.basefuncs.FuncTemplate;
 import com.l2jmega.gameserver.skills.conditions.Condition;
 import com.l2jmega.gameserver.templates.StatsSet;
+import com.l2jmega.Config;
 
 /**
  * This class contains all informations concerning the item (weapon, armor, etc). Mother class of :
@@ -127,7 +128,14 @@ public abstract class Item
 		_materialType = set.getEnum("material", MaterialType.class, MaterialType.STEEL);
 		_duration = set.getInteger("duration", -1);
 		_bodyPart = ItemTable._slots.get(set.getString("bodypart", "none"));
-		_referencePrice = set.getInteger("price", 0);
+		if(Config.BLOCK_SELL_ITEMS_ADENA)
+					{
+						_referencePrice = 0;
+					}
+					else
+					{
+						_referencePrice = set.getInteger("price", 0);
+					}
 		_crystalType = set.getEnum("crystal_type", CrystalType.class, CrystalType.NONE);
 		_crystalCount = set.getInteger("crystal_count", 0);
 		

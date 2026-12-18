@@ -92,6 +92,9 @@ import com.l2jmega.gameserver.templates.skills.L2EffectFlag;
 import com.l2jmega.gameserver.templates.skills.L2EffectType;
 import com.l2jmega.gameserver.templates.skills.L2SkillType;
 import com.l2jmega.gameserver.util.Broadcast;
+import com.l2jmega.gameserver.instancemanager.bossInstancedEvent.BossEvent;
+import com.l2jmega.gameserver.instancemanager.bossInstancedEvent.BossEvent.EventState;
+import com.l2jmega.gameserver.network.clientpackets.Say2;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -506,6 +509,20 @@ public abstract class Creature extends WorldObject
 	 * </ul>
 	 * @param target The Creature targeted
 	 */
+	
+	/** Timestamp do último ataque físico válido (anti animation cancel exploit) */
+	private volatile long _lastPhysicalAttackTime = 0;
+	
+	public long getLastPhysicalAttackTime()
+	{
+	    return _lastPhysicalAttackTime;
+	}
+
+	public void setLastPhysicalAttackTime(long time)
+	{
+	    _lastPhysicalAttackTime = time;
+	}
+	
 	public void doAttack(Creature target)
 	{
 		if (target == null || isAttackingDisabled())
@@ -516,7 +533,7 @@ public abstract class Creature extends WorldObject
 		
 		if (!isAlikeDead())
 		{
-			if (this instanceof Npc && target.isAlikeDead() || !getKnownType(Creature.class).contains(target))
+			if (this instanceof Npc && target.isAlikeDead() || !knowsObject(target))
 			{
 				getAI().setIntention(CtrlIntention.ACTIVE);
 				sendPacket(ActionFailed.STATIC_PACKET);
@@ -633,6 +650,50 @@ public abstract class Creature extends WorldObject
 		_attackEndTime = GameTimeController.getInstance().getGameTicks();
 		_attackEndTime += (timeAtk / GameTimeController.MILLIS_IN_TICK);
 		_attackEndTime -= 1;
+		
+		// ===================================================================
+		// ANTI ANIMATION CANCEL EXPLOIT - Server-side physical attack cooldown
+		// Protege contra spam de hits via micro-movimentos (cliques no chão)
+		// Mantém o attack speed ultra alto (2100+) intacto quando usado normalmente
+		// ===================================================================
+		
+		
+
+		// Só aplica para Players (summons e NPCs não precisam, mas pode incluir se quiser)
+		if (this instanceof Player)
+		{
+		    // Variável para armazenar o último horário de ataque físico válido
+		    // (adicionaremos ela na classe Creature mais abaixo)
+		    
+		    long currentTime = System.currentTimeMillis();
+		    long lastAttackTime = getLastPhysicalAttackTime();
+		    
+		    // Calcula o delay mínimo permitido (baseado no timeAtk real do jogo)
+		    // timeAtk está em milissegundos
+		    long minDelay = timeAtk;
+		    
+		    // Tolerance de 60ms para compensar lag, packet delay ou pequena variação de rede
+		    // Ajuste se achar muito permissivo ou restritivo (50-80ms é bom)
+		    long tolerance = 60;
+		    
+		    if (lastAttackTime > 0 && (currentTime - lastAttackTime) < (minDelay - tolerance))
+		    {
+		        // Ataque veio cedo demais → exploit detectado → ignora silenciosamente
+		        sendPacket(ActionFailed.STATIC_PACKET);
+		        
+		        // Opcional: aborta o ataque atual para limpar animação
+		        abortAttack();
+		        
+		        // Notifica AI para não travar
+		        ThreadPool.schedule(new NotifyAITask(CtrlEvent.EVT_READY_TO_ACT), 100);
+		        
+		        return;
+		    }
+		    
+		    // Ataque válido → atualiza o timestamp
+		    setLastPhysicalAttackTime(currentTime);
+		}
+		// ===================================================================
 		
 		// Create Attack
 		Attack attack = new Attack(this, isChargedShot(ShotType.SOULSHOT), (weaponItem != null) ? weaponItem.getCrystalType().getId() : 0);
@@ -1534,6 +1595,30 @@ public abstract class Creature extends WorldObject
 		
 		if (Config.BOTS_PREVENTION && (killer instanceof Player && !killer.isPhantom()) && (this instanceof Monster))
 			BotsPreventionManager.getInstance().updatecounter(killer, this);
+		
+		if (BossEvent.getInstance().getState() == EventState.FIGHTING)
+		{
+		    if (BossEvent.getInstance().bossSpawn.getNpc() == this)
+		    {
+		        BossEvent.getInstance().finishEvent();
+		        BossEvent.getInstance().bossKilled = true;
+		        if (killer instanceof Player)
+		        {
+		            Player lastAttacker = killer.getActingPlayer();
+		            BossEvent.getInstance().setLastAttacker(lastAttacker);
+		            _log.info("Boss Event Finished. Last Attacker : " + lastAttacker.getName());
+		            _log.info("Players rewarded: " + BossEvent.getInstance().eventPlayers.size());
+		            if (Config.BOSS_EVENT_REWARD_LAST_ATTACKER)
+		            {
+		                if (lastAttacker.getBossEventDamage() > Config.BOSS_EVENT_MIN_DAMAGE_TO_OBTAIN_REWARD)
+		                {
+		                    BossEvent.getInstance().reward(lastAttacker, Config.BOSS_EVENT_LAST_ATTACKER_REWARDS);
+		                    lastAttacker.sendChatMessage(0, Say2.CRITICAL_ANNOUNCE, "[Boss Event]", "Congratulations, you was the last attacker! So you will receive wonderful rewards.");
+		                }
+		            }
+		        }
+		    }
+		}
 		
 		calculateRewards(killer);
 		
@@ -3803,7 +3888,7 @@ public abstract class Creature extends WorldObject
 			return;
 		}
 		
-		if ((this instanceof Npc && target.isAlikeDead()) || target.isDead() || (!getKnownType(Creature.class).contains(target) && !(this instanceof Door)))
+		if ((this instanceof Npc && target.isAlikeDead()) || target.isDead() || (!knowsObject(target) && !(this instanceof Door)))
 		{
 			getAI().notifyEvent(CtrlEvent.EVT_CANCEL);
 			
@@ -5327,7 +5412,17 @@ public abstract class Creature extends WorldObject
 		if (isChampion() && Config.CHAMPION_HP != 0)
 			getStatus().reduceHp(i / Config.CHAMPION_HP, attacker, awake, isDOT, false);
 		else
-			getStatus().reduceHp(i, attacker, awake, isDOT, false);
+			    getStatus().reduceHp(i, attacker, awake, isDOT, false);
+
+			// BOSS EVENT – RASTREAMENTO DE DANO
+			if (attacker instanceof Player player
+			    && BossEvent.getInstance().getState() == BossEvent.EventState.FIGHTING
+			    && BossEvent.getInstance().eventPlayers.contains(player)
+			    && getObjectId() == BossEvent.getInstance().getObjectId())
+			{
+			    int dmg = (int) i;
+			    player.setBossEventDamage(player.getBossEventDamage() + dmg);
+			}
 	}
 	
 	public void reduceCurrentMp(double i)

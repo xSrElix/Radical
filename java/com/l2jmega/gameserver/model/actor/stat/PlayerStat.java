@@ -1,6 +1,7 @@
 package com.l2jmega.gameserver.model.actor.stat;
 
 import com.l2jmega.Config;
+import com.l2jmega.events.manager.LastHeroEventManager;
 import com.l2jmega.gameserver.instancemanager.ZoneManager;
 import com.l2jmega.gameserver.model.L2Skill;
 import com.l2jmega.gameserver.model.actor.Creature;
@@ -22,10 +23,15 @@ import com.l2jmega.gameserver.network.serverpackets.UserInfo;
 import com.l2jmega.gameserver.scripting.QuestState;
 import com.l2jmega.gameserver.skills.Stats;
 
+import java.util.Map;
+import java.util.logging.Logger;
+
 import com.l2jmega.commons.math.MathUtil;
 
 public class PlayerStat extends PlayableStat
 {
+	 protected static final Logger _log = Logger.getLogger(PlayerStat.class.getName());
+	 
 	private int _oldMaxHp; // stats watch
 	private int _oldMaxMp; // stats watch
 	private int _oldMaxCp; // stats watch
@@ -331,23 +337,55 @@ public class PlayerStat extends PlayableStat
 	@Override
 	public final int getSp()
 	{
-		if (getActiveChar().isSubClassActive())
-			return getActiveChar().getSubClasses().get(getActiveChar().getClassIndex()).getSp();
-		
-		return super.getSp();
+	    Player player = getActiveChar();
+	    if (player == null)
+	        return 0;
+
+	    if (player.isSubClassActive())
+	    {
+	        Map<Integer, SubClass> subClasses = player.getSubClasses();
+	        if (subClasses != null)
+	        {
+	            SubClass sub = subClasses.get(player.getClassIndex());
+	            if (sub != null)
+	                return sub.getSp();
+	        }
+	        
+	        // Se chegou aqui, subclasses não carregadas direito → fallback seguro
+	        _log.warning("Player " + player.getName() + " has active subclass but subClasses map is null or missing index. Returning 0 SP.");
+	        return 0;
+	    }
+	    
+	    return super.getSp();
 	}
 	
 	@Override
 	public final void setSp(int value)
 	{
-		if (getActiveChar().isSubClassActive())
-			getActiveChar().getSubClasses().get(getActiveChar().getClassIndex()).setSp(value);
-		else
-			super.setSp(value);
-		
-		StatusUpdate su = new StatusUpdate(getActiveChar());
-		su.addAttribute(StatusUpdate.SP, getSp());
-		getActiveChar().sendPacket(su);
+	    Player player = getActiveChar();
+	    if (player == null)
+	        return;
+
+	    if (player.isSubClassActive())
+	    {
+	        Map<Integer, SubClass> subClasses = player.getSubClasses();
+	        if (subClasses != null)
+	        {
+	            SubClass sub = subClasses.get(player.getClassIndex());
+	            if (sub != null)
+	            {
+	                sub.setSp(value);
+	            }
+	        }
+	    }
+	    else
+	    {
+	        super.setSp(value);
+	    }
+
+	    StatusUpdate su = new StatusUpdate(player);
+	    su.addAttribute(StatusUpdate.SP, getSp());
+	    player.sendPacket(su);
 	}
 	
 	@Override

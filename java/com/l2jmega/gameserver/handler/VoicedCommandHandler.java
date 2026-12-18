@@ -17,6 +17,8 @@ package com.l2jmega.gameserver.handler;
 import java.util.HashMap;
 import java.util.Map;
 
+import hopzone.eu.command.VoteCMD;
+
 import com.l2jmega.gameserver.handler.voicedcommandhandlers.VoicedAutoPotion;
 import com.l2jmega.gameserver.handler.voicedcommandhandlers.VoicedBanking;
 import com.l2jmega.gameserver.handler.voicedcommandhandlers.VoicedBossSpawn;
@@ -26,10 +28,13 @@ import com.l2jmega.gameserver.handler.voicedcommandhandlers.VoicedColor;
 import com.l2jmega.gameserver.handler.voicedcommandhandlers.VoicedDonate;
 import com.l2jmega.gameserver.handler.voicedcommandhandlers.VoicedEnchant;
 import com.l2jmega.gameserver.handler.voicedcommandhandlers.VoicedEvent;
+import com.l2jmega.gameserver.handler.voicedcommandhandlers.VoicedLastHero;
 import com.l2jmega.gameserver.handler.voicedcommandhandlers.VoicedLuckyDice;
 import com.l2jmega.gameserver.handler.voicedcommandhandlers.VoicedMenu;
 import com.l2jmega.gameserver.handler.voicedcommandhandlers.VoicedMission;
+import com.l2jmega.gameserver.handler.voicedcommandhandlers.VoicedOfflineFarm;
 import com.l2jmega.gameserver.handler.voicedcommandhandlers.VoicedPassword;
+import com.l2jmega.gameserver.handler.voicedcommandhandlers.VoicedPix;
 import com.l2jmega.gameserver.handler.voicedcommandhandlers.VoicedPlayersCont;
 import com.l2jmega.gameserver.handler.voicedcommandhandlers.VoicedRanking;
 import com.l2jmega.gameserver.handler.voicedcommandhandlers.VoicedRepair;
@@ -37,6 +42,8 @@ import com.l2jmega.gameserver.handler.voicedcommandhandlers.VoicedReport;
 import com.l2jmega.gameserver.handler.voicedcommandhandlers.VoicedStatus;
 import com.l2jmega.gameserver.handler.voicedcommandhandlers.VoicedTrySkin;
 import com.l2jmega.gameserver.handler.voicedcommandhandlers.VoicedVoteZone;
+import com.l2jmega.gameserver.handler.voicedcommandhandlers.Vip;
+import com.l2jmega.gameserver.handler.voicedcommandhandlers.VoicedAutoFarm;
 
 public class VoicedCommandHandler
 {
@@ -52,7 +59,8 @@ public class VoicedCommandHandler
 		registerHandler(new VoicedAutoPotion());
 		registerHandler(new VoicedPassword());
 		registerHandler(new VoicedEnchant());
-		
+		registerHandler(new VoicedAutoFarm());
+		registerHandler(new VoteCMD());
 		registerHandler(new VoicedTrySkin());
 		registerHandler(new VoicedRanking());
 		registerHandler(new VoicedReport());
@@ -69,7 +77,11 @@ public class VoicedCommandHandler
 		registerHandler(new VoicedMission());
 		registerHandler(new VoicedVoteZone());
 		registerHandler(new VoicedLuckyDice());
-		registerHandler(new VoicedStatus());	
+		registerHandler(new VoicedStatus());
+		registerHandler(new VoicedPix());
+		registerHandler(new VoicedOfflineFarm());
+		registerHandler(new Vip());
+		registerHandler(new VoicedLastHero());
 	}
 	
 	public void registerHandler(IVoicedCommandHandler handler)

@@ -21,6 +21,9 @@ import java.util.logging.Logger;
 import com.l2jmega.commons.concurrent.ThreadPool;
 
 import com.l2jmega.Config;
+import com.l2jmega.gameserver.model.World;
+import com.l2jmega.gameserver.model.actor.instance.Player;
+import com.l2jmega.gameserver.network.serverpackets.ExShowScreenMessage;
 
 /**
  * This Config for Auto Restart GameServer Initialize class getInstance() Set Time in Config File Thank You L2JServer | L2JRussia
@@ -118,12 +121,13 @@ public class Restart
 	
 	class StartRestartTask implements Runnable
 	{
-		@Override
-		public void run()
-		{	
-			_log.info("Restart System: iniciando....");
-			_started = true;
-			Shutdown.getInstance().autoRestart(Config.RESTART_SECONDS);
-		}
+	    @Override
+	    public void run()
+	    {
+	        _log.info("Restart System: iniciando....");
+
+	        _started = true;
+	        Shutdown.getInstance().autoRestart(Config.RESTART_SECONDS);
+	    }
 	}
 }

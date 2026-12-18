@@ -712,51 +712,66 @@ public class AdminEditChar implements IAdminCommandHandler
 	 */
 	private static void gatherCharacterInfo(Player activeChar, Player player, String filename)
 	{
-		final String clientInfo = player.getClient().toString();
-		final String account = clientInfo.substring(clientInfo.indexOf("Account: ") + 9, clientInfo.indexOf(" - IP: "));
-		final String ip = clientInfo.substring(clientInfo.indexOf(" - IP: ") + 7, clientInfo.lastIndexOf("]"));
-		
-		final NpcHtmlMessage html = new NpcHtmlMessage(0);
-		html.setFile("data/html/admin/" + filename);
-		html.replace("%name%", player.getName());
-		html.replace("%level%", player.getLevel());
-		html.replace("%clan%", player.getClan() != null ? "<a action=\"bypass -h admin_clan_info " + player.getName() + "\">" + player.getClan().getName() + "</a>" : "none");
-		html.replace("%xp%", player.getExp());
-		html.replace("%sp%", player.getSp());
-		html.replace("%class%", player.getTemplate().getClassName());
-		html.replace("%ordinal%", player.getClassId().ordinal());
-		html.replace("%classid%", player.getClassId().toString());
-		html.replace("%baseclass%", CharTemplateTable.getInstance().getClassNameById(player.getBaseClass()));
-		html.replace("%x%", player.getX());
-		html.replace("%y%", player.getY());
-		html.replace("%z%", player.getZ());
-		html.replace("%currenthp%", (int) player.getCurrentHp());
-		html.replace("%maxhp%", player.getMaxHp());
-		html.replace("%karma%", player.getKarma());
-		html.replace("%currentmp%", (int) player.getCurrentMp());
-		html.replace("%maxmp%", player.getMaxMp());
-		html.replace("%pvpflag%", player.getPvpFlag());
-		html.replace("%currentcp%", (int) player.getCurrentCp());
-		html.replace("%maxcp%", player.getMaxCp());
-		html.replace("%pvpkills%", player.getPvpKills());
-		html.replace("%pkkills%", player.getPkKills());
-		html.replace("%currentload%", player.getCurrentLoad());
-		html.replace("%maxload%", player.getMaxLoad());
-		html.replace("%percent%", MathUtil.roundTo(((float) player.getCurrentLoad() / (float) player.getMaxLoad()) * 100, 2));
-		html.replace("%patk%", player.getPAtk(null));
-		html.replace("%matk%", player.getMAtk(null, null));
-		html.replace("%pdef%", player.getPDef(null));
-		html.replace("%mdef%", player.getMDef(null, null));
-		html.replace("%accuracy%", player.getAccuracy());
-		html.replace("%evasion%", player.getEvasionRate(null));
-		html.replace("%critical%", player.getCriticalHit(null, null));
-		html.replace("%runspeed%", player.getMoveSpeed());
-		html.replace("%patkspd%", player.getPAtkSpd());
-		html.replace("%matkspd%", player.getMAtkSpd());
-		html.replace("%account%", account);
-		html.replace("%ip%", ip);
-		html.replace("%ai%", player.getAI().getIntention().name());
-		activeChar.sendPacket(html);
+	    String account = "OFFLINE_FARM";
+	    String ip = "OFFLINE";
+
+	    if (player.getClient() != null)
+	    {
+	        String clientInfo = player.getClient().toString();
+	        try
+	        {
+	            account = clientInfo.substring(clientInfo.indexOf("Account: ") + 9, clientInfo.indexOf(" - IP: "));
+	            ip = clientInfo.substring(clientInfo.indexOf(" - IP: ") + 7, clientInfo.lastIndexOf("]"));
+	        }
+	        catch (Exception e)
+	        {
+	            account = player.getClient().getAccountName() != null ? player.getClient().getAccountName() : "unknown";
+	            ip = "unknown";
+	        }
+	    }
+
+	    final NpcHtmlMessage html = new NpcHtmlMessage(0);
+	    html.setFile("data/html/admin/" + filename);
+	    html.replace("%name%", player.getName());
+	    html.replace("%level%", player.getLevel());
+	    html.replace("%clan%", player.getClan() != null ? "<a action=\"bypass -h admin_clan_info " + player.getName() + "\">" + player.getClan().getName() + "</a>" : "none");
+	    html.replace("%xp%", player.getExp());
+	    html.replace("%sp%", player.getSp());
+	    html.replace("%class%", player.getTemplate().getClassName());
+	    html.replace("%ordinal%", player.getClassId().ordinal());
+	    html.replace("%classid%", player.getClassId().toString());
+	    html.replace("%baseclass%", CharTemplateTable.getInstance().getClassNameById(player.getBaseClass()));
+	    html.replace("%x%", player.getX());
+	    html.replace("%y%", player.getY());
+	    html.replace("%z%", player.getZ());
+	    html.replace("%currenthp%", (int) player.getCurrentHp());
+	    html.replace("%maxhp%", player.getMaxHp());
+	    html.replace("%karma%", player.getKarma());
+	    html.replace("%currentmp%", (int) player.getCurrentMp());
+	    html.replace("%maxmp%", player.getMaxMp());
+	    html.replace("%pvpflag%", player.getPvpFlag());
+	    html.replace("%currentcp%", (int) player.getCurrentCp());
+	    html.replace("%maxcp%", player.getMaxCp());
+	    html.replace("%pvpkills%", player.getPvpKills());
+	    html.replace("%pkkills%", player.getPkKills());
+	    html.replace("%currentload%", player.getCurrentLoad());
+	    html.replace("%maxload%", player.getMaxLoad());
+	    html.replace("%percent%", MathUtil.roundTo(((float) player.getCurrentLoad() / (float) player.getMaxLoad()) * 100, 2));
+	    html.replace("%patk%", player.getPAtk(null));
+	    html.replace("%matk%", player.getMAtk(null, null));
+	    html.replace("%pdef%", player.getPDef(null));
+	    html.replace("%mdef%", player.getMDef(null, null));
+	    html.replace("%accuracy%", player.getAccuracy());
+	    html.replace("%evasion%", player.getEvasionRate(null));
+	    html.replace("%critical%", player.getCriticalHit(null, null));
+	    html.replace("%runspeed%", player.getMoveSpeed());
+	    html.replace("%patkspd%", player.getPAtkSpd());
+	    html.replace("%matkspd%", player.getMAtkSpd());
+	    html.replace("%account%", account);
+	    html.replace("%ip%", ip);
+	    html.replace("%ai%", player.getAI().getIntention().name());
+	    
+	    activeChar.sendPacket(html);
 	}
 	
 	private static void setTargetKarma(Player activeChar, int newKarma)

@@ -8,6 +8,7 @@ import com.l2jmega.L2jMega;
 import com.l2jmega.events.ArenaTask;
 import com.l2jmega.events.PartyFarm;
 import com.l2jmega.events.manager.CTFEventManager;
+import com.l2jmega.events.manager.LastHeroEventManager;
 import com.l2jmega.events.manager.TvTEventManager;
 import com.l2jmega.events.pvpevent.PvPEventManager;
 import com.l2jmega.gameserver.communitybbs.Manager.ForumsBBSManager;
@@ -47,6 +48,9 @@ import com.l2jmega.gameserver.data.xml.StaticObjectData;
 import com.l2jmega.gameserver.data.xml.SummonItemData;
 import com.l2jmega.gameserver.data.xml.TeleportLocationData;
 import com.l2jmega.gameserver.data.xml.WalkerRouteData;
+import com.l2jmega.gameserver.donationmanager.CurrencyManager;
+import com.l2jmega.gameserver.donationmanager.DonationManager;
+import com.l2jmega.gameserver.donationmanager.tasks.DonationTaskManager;
 import com.l2jmega.gameserver.geoengine.GeoEngine;
 import com.l2jmega.gameserver.handler.AdminCommandHandler;
 import com.l2jmega.gameserver.handler.ChatHandler;
@@ -91,6 +95,7 @@ import com.l2jmega.gameserver.instancemanager.VipManager;
 import com.l2jmega.gameserver.instancemanager.VoteZone;
 import com.l2jmega.gameserver.instancemanager.ZoneManager;
 import com.l2jmega.gameserver.instancemanager.games.MonsterRace;
+import com.l2jmega.gameserver.model.OfflineFarmManager;
 import com.l2jmega.gameserver.model.World;
 import com.l2jmega.gameserver.model.entity.Hero;
 import com.l2jmega.gameserver.model.olympiad.Olympiad;
@@ -117,6 +122,11 @@ import com.l2jmega.gameserver.taskmanager.WaterTaskManager;
 import com.l2jmega.gameserver.xmlfactory.XMLDocumentFactory;
 import com.l2jmega.util.DeadLockDetector;
 import com.l2jmega.util.IPv4Filter;
+import com.l2jmega.gameserver.handler.VoicedCommandHandler;
+import hopzone.eu.VDSystemManager;
+import com.l2jmega.gameserver.data.AuctionTable;
+import com.l2jmega.gameserver.data.IconTable;
+import com.l2jmega.gameserver.instancemanager.bossInstancedEvent.BossEvent;
 
 import hwid.Hwid;
 
@@ -135,6 +145,7 @@ import com.l2jmega.commons.logging.CLogger;
 import com.l2jmega.commons.mmocore.SelectorConfig;
 import com.l2jmega.commons.mmocore.SelectorThread;
 import com.l2jmega.commons.util.SysUtil;
+import Base.DollSystem.DollsData;
 
 import phantom.PhantomNameManager;
 import phantom.PhantomTitleManager;
@@ -182,6 +193,10 @@ public class GameServer
 		// Factories
 		XMLDocumentFactory.getInstance();
 		L2DatabaseFactory.getInstance();
+		
+		AuctionTable.getInstance();
+		IconTable.getInstance();
+		VDSystemManager.getInstance();
 		
 		ThreadPool.init();
 		
@@ -259,6 +274,7 @@ public class GameServer
 		RandomAnimationTaskManager.getInstance();
 		ShadowItemTaskManager.getInstance();
 		WaterTaskManager.getInstance();
+		
 		CheckManager.getInstance();
 		ChatBanManager.getInstance();
 		CheckManager.getInstance();
@@ -302,6 +318,7 @@ public class GameServer
 		
 		StringUtil.printSection("Quests & Scripts");
 		ScriptManager.getInstance();
+		DonationManager.getInstance();
 		
 		if (Config.ALLOW_BOAT)
 		{
@@ -314,6 +331,8 @@ public class GameServer
 		}
 		
 		StringUtil.printSection("Events");
+		
+		BossEvent.getInstance();  // Trigger constructor + scheduling
 		
 		if (Config.ALLOW_WEDDING)
 			CoupleManager.getInstance();
@@ -337,6 +356,16 @@ public class GameServer
 		else
 			LOGGER.info("TvT Event is disabled.");
 		
+		if (Config.LASTHERO_ENABLED)
+		{
+		    LastHeroEventManager.getInstance();  // Faz tudo: registra horários, calcula próximo evento, etc.
+		    LOGGER.info("Last Hero Event Engine: Enabled.");
+		}
+		else
+		{
+			LOGGER.info("Last Hero Event Engine: Disabled.");
+		}
+
 		if (Config.CTF_EVENT_ENABLED)
 		{
 			CTFEventManager.getInstance().startCTFEventRegistration();
@@ -465,6 +494,9 @@ public class GameServer
 		LOGGER.info("Loaded {} user command handlers.", UserCommandHandler.getInstance().size());
 		LOGGER.info("Loaded {} voiced command handlers.", +VoicedCommandHandler.getInstance().size());
 		
+		StringUtil.printSection("Dolls Data");
+       DollsData.getInstance();
+		
 		StringUtil.printSection("System");
 		Runtime.getRuntime().addShutdownHook(Shutdown.getInstance());
 		ForumsBBSManager.getInstance();
@@ -486,6 +518,9 @@ public class GameServer
 		LOGGER.info("Maximum allowed players: {}.", Config.MAXIMUM_ONLINE_USERS);
 		
 		LOGGER.info("Server Loaded in " + (System.currentTimeMillis() - serverLoadStart) / 1000 + " seconds");
+		
+		// Carrega jogadores em Offline Farm após o servidor iniciar
+		OfflineFarmManager.getInstance().loadOfflinePlayers();
 		
 		ServerStatus.getInstance();
 		

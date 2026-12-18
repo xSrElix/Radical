@@ -23,6 +23,7 @@ import com.l2jmega.gameserver.model.olympiad.Olympiad;
 import com.l2jmega.gameserver.model.zone.ZoneId;
 import com.l2jmega.gameserver.network.serverpackets.NpcHtmlMessage;
 import com.l2jmega.gameserver.network.serverpackets.OpenUrl;
+import com.l2jmega.gameserver.taskmanager.AutoGoldBar;
 
 import java.sql.Date;
 import java.text.SimpleDateFormat;
@@ -59,6 +60,7 @@ public class VoicedMenu implements IVoicedCommandHandler
 		"trySkin",
 		"hair",
 		"pin",
+		"setAutoGb",
 		"bp_changedressmestatus",
 		"disable_Helm",
 		"disable_skin"
@@ -253,6 +255,20 @@ public class VoicedMenu implements IVoicedCommandHandler
 				activeChar.broadcastUserInfo();
 			}
 		}
+		else if (command.equalsIgnoreCase("setAutoGb"))
+					{
+						if (activeChar.isAutoGb())
+						{
+							activeChar.setAutoGb(false);
+							AutoGoldBar.getInstance().remove(activeChar);
+						}
+						else
+						{
+							activeChar.setAutoGb(true);
+							AutoGoldBar.getInstance().add(activeChar);
+						}
+						VoicedMenu.showMenuHtml(activeChar);
+					}
 		else if (command.startsWith("trySkin")) 
 			if(activeChar.isVip()){
 				
@@ -318,6 +334,7 @@ public class VoicedMenu implements IVoicedCommandHandler
 		html.replace("%partyRefusal%", activeChar.isPartyInvProt() ? "checked" : "unable");
 		html.replace("%tradeRefusal%", activeChar.getTradeRefusal() ? "checked" : "unable");
 		html.replace("%messageRefusal%", activeChar.getMessageRefusal() ? "checked" : "unable");
+		html.replace("%setAutoGb%", activeChar.isAutoGb() ? "checked" : "unable");
 		html.replace("%dressme%", activeChar.isDressMeEnabled() ? "ON" : "OFF");
 		html.replace("%buff%", activeChar.isBuffProtected() ? "checked" : "unable");
 		html.replace("%optimize%", activeChar.isOptimizeFPS() ? "checked" : "unable");

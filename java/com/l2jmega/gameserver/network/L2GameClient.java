@@ -7,6 +7,10 @@ import java.nio.ByteBuffer;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.Future;
 import java.util.concurrent.RejectedExecutionException;
@@ -20,6 +24,8 @@ import com.l2jmega.commons.mmocore.MMOClient;
 import com.l2jmega.commons.mmocore.MMOConnection;
 import com.l2jmega.commons.mmocore.ReceivablePacket;
 
+import Base.AutoFarm.AutofarmPlayerRoutine;
+
 import com.l2jmega.Config;
 import com.l2jmega.L2DatabaseFactory;
 import com.l2jmega.events.ArenaTask;
@@ -30,9 +36,11 @@ import com.l2jmega.gameserver.data.PlayerNameTable;
 import com.l2jmega.gameserver.data.sql.ClanTable;
 import com.l2jmega.gameserver.model.CharSelectInfoPackage;
 import com.l2jmega.gameserver.model.World;
+import com.l2jmega.gameserver.model.actor.ai.CtrlIntention;
 import com.l2jmega.gameserver.model.actor.instance.Player;
 import com.l2jmega.gameserver.model.pledge.Clan;
 import com.l2jmega.gameserver.network.serverpackets.ActionFailed;
+import com.l2jmega.gameserver.network.serverpackets.ExShowScreenMessage;
 import com.l2jmega.gameserver.network.serverpackets.L2GameServerPacket;
 import com.l2jmega.gameserver.network.serverpackets.ServerClose;
 import com.l2jmega.gameserver.LoginServerThread.SessionKey;
@@ -44,6 +52,11 @@ import com.l2jmega.gameserver.LoginServerThread.SessionKey;
 public final class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> implements Runnable
 {
 	protected static final Logger _log = Logger.getLogger(L2GameClient.class.getName());
+	
+	// === OFFLINE FARM POR CONTA (evita multi-char) ===
+    private boolean _accountInOfflineMode = false;
+    private String _offlineCharName = "";
+    private long _offlineStartTime = 0;
 	
 	public static enum GameClientState
 	{
@@ -80,6 +93,10 @@ public final class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> i
 	
 	private final ArrayBlockingQueue<ReceivablePacket<L2GameClient>> _packetQueue;
 	private final ReentrantLock _queueLock = new ReentrantLock();
+	
+	private static final String SELECT_DONATIONS = "SELECT purchase_id FROM donations WHERE player_id=?";
+	private static final String DELETE_DONATIONS = "DELETE FROM donations WHERE player_id=?";
+	private static final String DELETE_DONATIONS_PAYMENTS = "DELETE FROM donations_payments WHERE purchase_id IN(%s)";
 	
 	public L2GameClient(MMOConnection<L2GameClient> con)
 	{
@@ -144,13 +161,40 @@ public final class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> i
 	}
 	
 	public Player getActiveChar()
+    {
+        return _activeChar;
+    }
+
+	public void setActiveChar(Player player)
 	{
-		return _activeChar;
-	}
-	
-	public void setActiveChar(Player pActiveChar)
-	{
-		_activeChar = pActiveChar;
+	    if (player != null)
+	    {
+	        AutofarmPlayerRoutine routine = player.getAutofarmRoutine();
+	        if (routine != null && (player.isInOfflineMode() || player.isOffline() || _accountInOfflineMode))
+	        {
+	            routine.stop();
+	            player.setAutofarmRoutine(null);
+	            player.setAutoFarm(false);
+
+	            player.getAI().setIntention(CtrlIntention.IDLE);
+	            player.abortAttack();
+	            player.abortCast();
+	            player.setTarget(null);
+
+	            _log.info("Autofarm DESATIVADO FORÇADO (Offline Farm) ao logar: " + player.getName());
+	        }
+	    }
+
+	    _activeChar = player;
+
+	    // Limpa flags de offline no novo player
+	    if (player != null && (player.isInOfflineMode() || _accountInOfflineMode))
+	    {
+	        player.setIsInOfflineMode(false);
+	        player.setOffline(false);
+	        player.setAutoFarm(false);
+	        _accountInOfflineMode = false;  // Limpa o flag da conta também
+	    }
 	}
 	
 	public ReentrantLock getActiveCharLock()
@@ -195,16 +239,6 @@ public final class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> i
 		
 		getConnection().sendPacket(gsp);
 		gsp.runImpl();
-	}
-	
-	public boolean isDetached()
-	{
-		return _isDetached;
-	}
-	
-	public void setDetached(boolean b)
-	{
-		_isDetached = b;
 	}
 	
 	/**
@@ -386,11 +420,51 @@ public final class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> i
 			statement.setInt(1, objid);
 			statement.execute();
 			statement.close();
+			
+			deleteDonations(con, objid);
 		}
 		catch (Exception e)
 		{
 			if (Config.DEBUG)
 				_log.log(Level.SEVERE, "Error deleting character.", e);
+		}
+	}
+	
+	private static void deleteDonations(Connection con, int objectId) throws SQLException
+	{
+		if (!Config.DONATION_CLEAR_CHAR)
+			return;
+
+		final List<Integer> purchaseIds = new ArrayList<>();
+		try (PreparedStatement ps = con.prepareStatement(SELECT_DONATIONS))
+		{
+			ps.setInt(1, objectId);
+
+			try (ResultSet rs = ps.executeQuery())
+			{
+				while (rs.next())
+					purchaseIds.add(rs.getInt("purchase_id"));
+			}
+		}
+
+		if (!purchaseIds.isEmpty())
+		{
+			final String placeholders = String.join(",", Collections.nCopies(purchaseIds.size(), "?"));
+			final String sql = String.format(DELETE_DONATIONS_PAYMENTS, placeholders);
+
+			try (PreparedStatement ps = con.prepareStatement(sql))
+			{
+				for (int i = 0; i < purchaseIds.size(); i++)
+					ps.setInt(i + 1, purchaseIds.get(i));
+
+				ps.execute();
+			}
+		}
+
+		try (PreparedStatement ps = con.prepareStatement(DELETE_DONATIONS))
+		{
+			ps.setInt(1, objectId);
+			ps.execute();
 		}
 	}
 	
@@ -489,17 +563,29 @@ public final class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> i
 	/**
 	 * Close client connection with {@link ServerClose} packet
 	 */
+	
+	
 	public void closeNow()
 	{
-		_isDetached = true; // prevents more packets execution
-		close(ServerClose.STATIC_PACKET);
-		synchronized (this)
-		{
-			if (_cleanupTask != null)
-				cancelCleanup();
-			
-			_cleanupTask = ThreadPool.schedule(new CleanupTask(), 0); // instant
-		}
+	    _log.info("closeNow() chamado para conta: " + (_accountName != null ? _accountName : "NULL"));
+
+	    if (isAccountInOfflineMode())
+	    {
+	        _log.warning("closeNow() BLOQUEADO POR isAccountInOfflineMode() = true — CONTA: " + _accountName);
+	        _log.warning(">>> Isso impede o kick do offline farm! APAGUE esse bloco!");
+	        return; // ← SE ESSE LOG APARECER, É AQUI QUE TÁ O PROBLEMA
+	    }
+
+	    _isDetached = true;
+	    close(ServerClose.STATIC_PACKET);
+
+	    synchronized (this)
+	    {
+	        if (_cleanupTask != null)
+	            cancelCleanup();
+
+	        _cleanupTask = ThreadPool.schedule(new CleanupTask(), 0);
+	    }
 	}
 	
 	/**
@@ -902,6 +988,128 @@ public final class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> i
 		return _hwid;
 	}
 	
+	public void setAccountInOfflineMode(boolean mode, String charName)
+	{
+	    _accountInOfflineMode = mode;
+	    _offlineCharName = mode ? charName : "";
+	    _offlineStartTime = mode ? System.currentTimeMillis() : 0;
+
+	    saveOfflineStatusToDB(mode, _offlineCharName);
+	    updateOfflineFarmStatusInDB(mode);
+	}
+
+    public boolean isAccountInOfflineMode()
+    {
+        return _accountInOfflineMode;
+    }
+
+    public void closeOffline()
+    {
+        Player player = getActiveChar();
+        if (player == null || !player.isOnline())
+            return;
+
+        try
+        {
+            // Marca conta como offline farm
+            _accountInOfflineMode = true;
+            _offlineCharName = player.getName();
+            _offlineStartTime = System.currentTimeMillis();
+            saveOfflineStatusToDB(true, player.getName());
+
+            player.setOffline(true);
+            player.setIsInOfflineMode(true);
+            player.setOnlineStatus(false, false);
+
+            player.leaveParty();
+            player.sendMessage("§aOffline Farm ativado com sucesso!");
+            player.sendPacket(new ExShowScreenMessage("OFFLINE FARM ATIVADO!", 10000, ExShowScreenMessage.SMPOS.TOP_CENTER, true));
+
+            player.getAppearance().setNameColor(0xFFFFFF);
+
+            player.setAutoFarm(true);
+
+            // ESSAS 3 LINHAS SÃO OBRIGATÓRIAS
+            player.setClient(null);
+            World.getInstance().removePlayer(player);
+            World.getInstance().addPlayer(player);  // re-adiciona como "bot"
+
+            ThreadPool.schedule(() -> {
+                if (player != null && player.isInOfflineMode() && player.getClient() == null)
+                {
+                    player.startAutofarmIfOffline();
+                    player.getAI().setIntention(CtrlIntention.ACTIVE);
+                }
+            }, 3000);
+
+            // APENAS desconecta o cliente — NUNCA sendLogout()
+            setDetached(true);
+            close(ServerClose.STATIC_PACKET);
+
+            _log.info("Offline Farm ativado: " + player.getName() + " (conta: " + getAccountName() + ")");
+        }
+        catch (Throwable t)
+        {
+            _log.severe("ERRO CRÍTICO no closeOffline() - Player: " + player.getName());
+            t.printStackTrace();
+        }
+    }
+
+    public String getOfflineCharName()
+    {
+        return _offlineCharName;
+    }
+
+    // Método para salvar no banco
+    private void saveOfflineStatusToDB(boolean mode, String charName)
+    {
+        ThreadPool.execute(() -> {
+            try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+                 PreparedStatement ps = con.prepareStatement(
+                     "UPDATE accounts SET offline_mode=?, offline_char_name=?, offline_start_time=? WHERE login=?"))
+            {
+                ps.setInt(1, mode ? 1 : 0);
+                ps.setString(2, mode ? charName : null);
+                ps.setLong(3, mode ? System.currentTimeMillis() : 0);
+                ps.setString(4, getAccountName());
+                ps.executeUpdate();
+            }
+            catch (Exception e)
+            {
+                _log.warning("Erro ao salvar Offline Farm: " + e);
+            }
+        });
+    }
+
+    public void updateOfflineFarmStatusInDB(boolean status)
+    {
+        ThreadPool.execute(() -> {
+            try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+                 PreparedStatement ps = con.prepareStatement(
+                     "UPDATE accounts SET offline_mode=?, offline_char_name=? WHERE login=?"))
+            {
+                ps.setInt(1, status ? 1 : 0);
+                ps.setString(2, status ? getActiveChar().getName() : null);
+                ps.setString(3, getAccountName());
+                ps.executeUpdate();
+            }
+            catch (Exception e)
+            {
+                _log.warning("Failed to update offline farm status: " + e);
+            }
+        });
+    }
+
+    public void setDetached(boolean b)
+    {
+        _isDetached = b;
+    }
+
+    public boolean isDetached()
+    {
+        return _isDetached;
+    }
+	
 	public void setHWID(String hwid)
 	{
 		_hwid = hwid;
@@ -926,4 +1134,21 @@ public final class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> i
 	{
 		_loginName = name;
 	}
+	
+
+	// Adicione este método novo na classe L2GameClient (qualquer lugar dentro da classe)
+	private void closeNowForce()
+	{
+	    if (getConnection() != null)
+	    {
+	        try
+	        {
+	            getConnection().getClient().closeNow();
+	            getConnection().close((L2GameServerPacket)null);
+	        }
+	        catch (Throwable ignored) { }
+	    }
+	}
+	
+	
 }

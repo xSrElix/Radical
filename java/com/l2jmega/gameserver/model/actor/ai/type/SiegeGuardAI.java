@@ -81,7 +81,7 @@ public class SiegeGuardAI extends AttackableAI
 			if (!_actor.isAlikeDead())
 			{
 				// If no players are around, set the Intention to ACTIVE
-				if (!getActiveChar().getKnownType(Player.class).isEmpty())
+				if (getActiveChar().hasKnownType(Player.class))
 					intention = CtrlIntention.ACTIVE;
 			}
 			
@@ -136,7 +136,7 @@ public class SiegeGuardAI extends AttackableAI
 		if (_globalAggro >= 0)
 		{
 			final Attackable npc = (Attackable) _actor;
-			for (Creature target : npc.getKnownTypeInRadius(Creature.class, npc.getTemplate().getClanRange()))
+			npc.forEachKnownTypeInRadius(Creature.class, npc.getTemplate().getClanRange(), target ->
 			{
 				if (autoAttackCondition(target)) // check aggression
 				{
@@ -144,7 +144,7 @@ public class SiegeGuardAI extends AttackableAI
 					if (npc.getHating(target) == 0)
 						npc.addDamageHate(target, 0, 1);
 				}
-			}
+			});
 			
 			// Chose a target from its aggroList
 			final Creature hated = (Creature) ((_actor.isConfused()) ? getTarget() : npc.getMostHated());

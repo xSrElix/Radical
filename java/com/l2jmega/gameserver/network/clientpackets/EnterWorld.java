@@ -42,6 +42,7 @@ import com.l2jmega.gameserver.model.olympiad.Olympiad;
 import com.l2jmega.gameserver.model.pledge.Clan;
 import com.l2jmega.gameserver.model.pledge.SubPledge;
 import com.l2jmega.gameserver.model.zone.ZoneId;
+import com.l2jmega.gameserver.network.L2GameClient;
 import com.l2jmega.gameserver.network.L2GameClient.GameClientState;
 import com.l2jmega.gameserver.network.SystemMessageId;
 import com.l2jmega.gameserver.network.serverpackets.ActionFailed;
@@ -82,6 +83,10 @@ import java.util.logging.Level;
 
 import com.l2jmega.commons.concurrent.ThreadPool;
 
+import Base.DollSystem.DollsData;
+
+
+
 public class EnterWorld extends L2GameClientPacket
 {
 	private static final String LOAD_PLAYER_QUESTS = "SELECT name,var,value FROM character_quests WHERE charId=?";
@@ -93,17 +98,23 @@ public class EnterWorld extends L2GameClientPacket
 	@Override
 	protected void runImpl()
 	{
-		final Player activeChar = getClient().getActiveChar();
-		if (activeChar == null)
-		{
-			_log.warning("EnterWorld failed! activeChar is null...");
-			getClient().closeNow();
-			return;
-		}
-		
-		getClient().setState(GameClientState.IN_GAME);
-		
-		activeChar.sendPacket(SystemMessageId.WELCOME_TO_LINEAGE);
+	    final Player activeChar = getClient().getActiveChar();
+	    if (activeChar == null)
+	        return;
+
+	 // Offline Farm agora é kickado no LoginServer (RequestAuthLogin)
+	 // Nenhuma verificação necessária aqui para evitar conflitos.
+	 getClient().setAccountInOfflineMode(false, null);
+
+	    if (activeChar == null)
+	    {
+	        _log.warning("EnterWorld failed! activeChar is null...");
+	        getClient().closeNow();
+	        return;
+	    }
+
+	    getClient().setState(GameClientState.IN_GAME);
+	    activeChar.sendPacket(SystemMessageId.WELCOME_TO_LINEAGE);
 		
 		if(activeChar.isGM() && Config.GM_VIEW_PL_ON){
 		activeChar.setPlayerCont(true);
@@ -113,8 +124,34 @@ public class EnterWorld extends L2GameClientPacket
 		AnnouncementData.getInstance().showAnnouncements(activeChar, false);
 		activeChar.onPlayerEnter();
 		
-		IPLog.auditGMAction(activeChar.getName(), activeChar.getClient().getConnection().getInetAddress().getHostAddress(), activeChar.getHWID());
-		HWID.auditGMAction(activeChar.getHWID(), activeChar.getName());
+		// ========================================================
+		// LOG DE ENTRADA COM PROTEÇÃO CONTRA NULLPOINTER
+		// ========================================================
+		String playerName = activeChar.getName();
+		String ipAddress = "unknown";
+		String hwid = (activeChar.getHWID() != null) ? activeChar.getHWID() : "unknown";
+
+		try
+		{
+		    L2GameClient client = activeChar.getClient();
+		    if (client != null)
+		    {
+		        if (client.getConnection() != null && client.getConnection().getInetAddress() != null)
+		        {
+		            ipAddress = client.getConnection().getInetAddress().getHostAddress();
+		        }
+		    }
+
+		    // Log IP + HWID
+		    IPLog.auditGMAction(playerName, ipAddress, hwid);
+		    
+		    // Log só HWID
+		    HWID.auditGMAction(hwid, playerName);
+		}
+		catch (Exception e)
+		{
+		    _log.warning("Failed to log entry for player " + playerName + ": " + e.toString());
+		}
 		
 		final int objectId = activeChar.getObjectId();
 		
@@ -238,6 +275,24 @@ public class EnterWorld extends L2GameClientPacket
 			}
 		}
 		
+		activeChar.loadAutoFarmSettings();
+		       
+		   
+		       
+		       
+		       
+		       
+		       
+		       
+		       if(activeChar.isSummonAttack()) {
+		           activeChar.sendPacket(new SystemMessage(SystemMessageId.ACTIVATE_SUMMON_ACTACK));
+		           
+		       }
+		       
+		       if(activeChar.isAntiKsProtected()) {
+		           activeChar.sendPacket(new SystemMessage(SystemMessageId.ACTIVATE_RESPECT_HUNT));
+		       }
+		
 		// activeChar.sendPacket(SevenSigns.getInstance().getCurrentPeriod().getMessageId());
 		
 		// if player is DE, check for shadow sense skill at night
@@ -248,6 +303,7 @@ public class EnterWorld extends L2GameClientPacket
 		activeChar.restoreHeroStatus();
 		activeChar.restoreVipStatus();
 		activeChar.restoreAioStatus();
+		DollsData.refreshAllDollSkills(activeChar);
 		
 		activeChar.getMacroses().sendUpdate();
 		activeChar.sendPacket(new UserInfo(activeChar));
@@ -472,6 +528,36 @@ public class EnterWorld extends L2GameClientPacket
 			AdminData.getInstance().addGm(activeChar, false);
 		else
 			AdminData.getInstance().addGm(activeChar, true);
+		
+		// VIP TEMPORÁRIO
+		if (activeChar.getMemos().getLong("vipCustom", 0) > System.currentTimeMillis())
+		{
+			activeChar.setVip(true);
+			activeChar.broadcastUserInfo();
+
+		    long remaining = activeChar.getMemos().getLong("vipCustom") - System.currentTimeMillis();
+		    ThreadPool.schedule(() ->
+		    {
+		    	activeChar.getMemos().unset("vipCustom");
+		    	activeChar.setVip(false);
+		    	activeChar.broadcastUserInfo();
+		    }, remaining);
+		}
+
+		// HERO TEMPORÁRIO
+		if (activeChar.getMemos().getLong("heroCustom", 0) > System.currentTimeMillis())
+		{
+			activeChar.setHero(true);
+			activeChar.broadcastUserInfo();
+
+		    long remaining = activeChar.getMemos().getLong("heroCustom") - System.currentTimeMillis();
+		    ThreadPool.schedule(() ->
+		    {
+		    	activeChar.getMemos().unset("heroCustom");
+		    	activeChar.setHero(false);
+		    	activeChar.broadcastUserInfo();
+		    }, remaining);
+		}
 		
 		if (Config.GM_STARTUP)
 		{

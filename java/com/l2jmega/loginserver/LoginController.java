@@ -30,7 +30,11 @@ import com.l2jmega.commons.random.Rnd;
 
 import com.l2jmega.Config;
 import com.l2jmega.L2DatabaseFactory;
+import com.l2jmega.gameserver.model.World;
+import com.l2jmega.gameserver.model.actor.instance.Player;
+import com.l2jmega.loginserver.L2LoginClient.LoginClientState;
 import com.l2jmega.loginserver.crypt.ScrambledKeyPair;
+import com.l2jmega.loginserver.network.serverpackets.LoginFail;
 import com.l2jmega.loginserver.network.serverpackets.LoginFail.LoginFailReason;
 
 public class LoginController
@@ -129,30 +133,22 @@ public class LoginController
 		return _loginServerClients.get(account);
 	}
 	
-	public AuthLoginResult tryAuthLogin(final String account, final String password, final L2LoginClient client)
+	public AuthLoginResult tryAuthLogin(String account, String password, L2LoginClient client)
 	{
-		AuthLoginResult ret = AuthLoginResult.INVALID_PASSWORD;
-		if (loginValid(account, password, client))
-		{
-			ret = AuthLoginResult.ALREADY_ON_GS;
-			if (!isAccountInAnyGameServer(account))
-			{
-				ret = AuthLoginResult.ALREADY_ON_LS;
-				synchronized (_loginServerClients)
-				{
-					if (!_loginServerClients.containsKey(account))
-					{
-						_loginServerClients.put(account, client);
-						ret = AuthLoginResult.AUTH_SUCCESS;
-						removeLoginClient(client);
-					}
-				}
-			}
-		}
-		else if (client.getAccessLevel() < 0)
-			ret = AuthLoginResult.ACCOUNT_BANNED;
-		return ret;
+	    // 1. Só verifica senha
+	    if (!loginValid(account, password, client))
+	    {
+	        if (client.getAccessLevel() < 0)
+	            return AuthLoginResult.ACCOUNT_BANNED;
+	        return AuthLoginResult.INVALID_PASSWORD;
+	    }
+
+	    // 2. FORÇA desligar qualquer offline farm dessa conta (sem bloqueio)
+
+	    // 3. Libera login
+	    return AuthLoginResult.AUTH_SUCCESS;
 	}
+	
 	
 	public void addBanForAddress(final String address, final long expiration) throws UnknownHostException
 	{
@@ -529,4 +525,6 @@ public class LoginController
 			}
 		}
 	}
+	
+	
 }

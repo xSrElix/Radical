@@ -299,7 +299,7 @@ public class Attackable extends Npc
 			if (attackerParty == null)
 			{
 				// Calculate Exp and SP rewards.
-				if (!attacker.isDead() && attacker.getKnownType(Attackable.class).contains(this))
+				if (!attacker.isDead() && attacker.knowsObject(this))
 				{
 					// Calculate the difference of level between this attacker and the L2Attackable.
 					final int levelDiff = attacker.getLevel() - getLevel();

@@ -71,6 +71,12 @@ public final class Logout extends L2GameClientPacket
 		}
 		
 		player.removeFromBossZone();
+		if (player.getClient().isAccountInOfflineMode())
+		{
+		    player.sendMessage("Você não pode usar logout no modo Offline Farm.");
+		    player.sendPacket(ActionFailed.STATIC_PACKET);
+		    return;
+		}
 		player.logout();
 	}
 }

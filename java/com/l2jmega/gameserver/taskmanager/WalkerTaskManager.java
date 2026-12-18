@@ -2,6 +2,8 @@ package com.l2jmega.gameserver.taskmanager;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import com.l2jmega.commons.concurrent.ThreadPool;
 
@@ -12,6 +14,7 @@ import com.l2jmega.gameserver.model.actor.instance.Walker;
  */
 public final class WalkerTaskManager implements Runnable
 {
+	private static final Logger _log = Logger.getLogger(WalkerTaskManager.class.getName());
 	private final Map<Walker, Long> _walkers = new ConcurrentHashMap<>();
 	
 	protected WalkerTaskManager()
@@ -43,18 +46,28 @@ public final class WalkerTaskManager implements Runnable
 		// Loop all Walkers.
 		for (Map.Entry<Walker, Long> entry : _walkers.entrySet())
 		{
-			// Time hasn't passed yet, skip.
-			if (time < entry.getValue())
-				continue;
-			
-			// Get character.
 			final Walker walker = entry.getKey();
-			
-			// Order the Walker to move to next point.
-			walker.getAI().moveToNextPoint();
-			
-			// Release it from the map.
-			_walkers.remove(walker);
+			try
+			{
+				if (walker == null)
+				{
+					_walkers.remove(walker);
+					continue;
+				}
+				
+				// Time hasn't passed yet, skip.
+				if (time < entry.getValue())
+					continue;
+				
+				// Release it from the map before moving so exceptions cannot leave it stuck.
+				_walkers.remove(walker);
+				walker.getAI().moveToNextPoint();
+			}
+			catch (Exception e)
+			{
+				_walkers.remove(walker);
+				_log.log(Level.WARNING, "WalkerTaskManager: error processing " + walker, e);
+			}
 		}
 	}
 	

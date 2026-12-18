@@ -39,11 +39,10 @@ public class ClanTable
 	protected ClanTable()
 	{
 		// Load all clans.
-		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+		     PreparedStatement ps = con.prepareStatement("SELECT * FROM clan_data");
+		     ResultSet rs = ps.executeQuery())
 		{
-			PreparedStatement ps = con.prepareStatement("SELECT * FROM clan_data");
-			ResultSet rs = ps.executeQuery();
-			
 			while (rs.next())
 			{
 				int clanId = rs.getInt("clan_id");
@@ -84,8 +83,6 @@ public class ClanTable
 				
 				clan.setIntroduction(rs.getString("introduction"), false);
 			}
-			rs.close();
-			ps.close();
 		}
 		catch (Exception e)
 		{

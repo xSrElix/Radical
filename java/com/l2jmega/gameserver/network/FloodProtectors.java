@@ -19,7 +19,9 @@ public final class FloodProtectors
 		CHARACTER_SELECT(Config.CHARACTER_SELECT_TIME),
 		GLOBAL_CHAT(Config.GLOBAL_CHAT_TIME),
 		TRADE_CHAT(Config.TRADE_CHAT_TIME),
-		SOCIAL(Config.SOCIAL_TIME);
+		SOCIAL(Config.SOCIAL_TIME),
+		DONATION_PAY(Config.DONATION_PAY_TIME),
+		DONATION_CHECK(Config.DONATION_CHECK_TIME);
 		
 		private final int _reuseDelay;
 		

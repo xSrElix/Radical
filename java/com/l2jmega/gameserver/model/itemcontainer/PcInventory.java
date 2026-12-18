@@ -22,6 +22,7 @@ import com.l2jmega.gameserver.model.tradelist.TradeList;
 import com.l2jmega.gameserver.network.serverpackets.InventoryUpdate;
 import com.l2jmega.gameserver.network.serverpackets.StatusUpdate;
 import com.l2jmega.gameserver.taskmanager.ShadowItemTaskManager;
+import Base.DollSystem.DollsData;
 
 public class PcInventory extends Inventory
 {
@@ -397,7 +398,7 @@ public class PcInventory extends Inventory
 			_adena = item;
 		else if (item.getItemId() == ANCIENT_ADENA_ID && !item.equals(_ancientAdena))
 			_ancientAdena = item;
-		
+		DollsData.getSkillDoll(actor, item);
 		return item;
 	}
 	
@@ -433,6 +434,7 @@ public class PcInventory extends Inventory
 			StatusUpdate su = new StatusUpdate(actor);
 			su.addAttribute(StatusUpdate.CUR_LOAD, actor.getCurrentLoad());
 			actor.sendPacket(su);
+			DollsData.getSkillDoll(actor, item);
 		}
 		
 		return item;
@@ -451,7 +453,7 @@ public class PcInventory extends Inventory
 	public ItemInstance transferItem(String process, int objectId, int count, ItemContainer target, Player actor, WorldObject reference)
 	{
 		ItemInstance item = super.transferItem(process, objectId, count, target, actor, reference);
-		
+		DollsData.getSkillDoll(actor, item);
 		if (_adena != null && (_adena.getCount() <= 0 || _adena.getOwnerId() != getOwnerId()))
 			_adena = null;
 		
@@ -490,7 +492,7 @@ public class PcInventory extends Inventory
 		
 		if (_adena != null && _adena.getCount() <= 0)
 			_adena = null;
-		
+		DollsData.getSkillDoll(actor, item);
 		if (_ancientAdena != null && _ancientAdena.getCount() <= 0)
 			_ancientAdena = null;
 		
@@ -529,6 +531,7 @@ public class PcInventory extends Inventory
 	public ItemInstance destroyItemByItemId(String process, int itemId, int count, Player actor, WorldObject reference)
 	{
 		ItemInstance item = getItemByItemId(itemId);
+		DollsData.getSkillDoll(actor, item);
 		if (item == null)
 			return null;
 		
@@ -570,7 +573,7 @@ public class PcInventory extends Inventory
 	public ItemInstance dropItem(String process, int objectId, int count, Player actor, WorldObject reference)
 	{
 		ItemInstance item = super.dropItem(process, objectId, count, actor, reference);
-		
+		DollsData.getSkillDoll(actor, item);
 		if (_adena != null && (_adena.getCount() <= 0 || _adena.getOwnerId() != getOwnerId()))
 			_adena = null;
 		

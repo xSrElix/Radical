@@ -34,6 +34,10 @@ public abstract class IdFactory
 		{
 			"items_on_ground",
 			"object_id"
+		},
+		{
+			"donations",
+			"purchase_id"
 		}
 	};
 	

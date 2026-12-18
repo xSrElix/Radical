@@ -2,6 +2,8 @@ package com.l2jmega.gameserver.taskmanager;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import com.l2jmega.commons.concurrent.ThreadPool;
 
@@ -17,6 +19,7 @@ import com.l2jmega.gameserver.skills.Stats;
  */
 public final class WaterTaskManager implements Runnable
 {
+	private static final Logger _log = Logger.getLogger(WaterTaskManager.class.getName());
 	private final Map<Player, Long> _players = new ConcurrentHashMap<>();
 	
 	public static final WaterTaskManager getInstance()
@@ -69,17 +72,29 @@ public final class WaterTaskManager implements Runnable
 		// Loop all players.
 		for (Map.Entry<Player, Long> entry : _players.entrySet())
 		{
-			// Time has not passed yet, skip.
-			if (time < entry.getValue())
-				continue;
-			
-			// Get player.
 			final Player player = entry.getKey();
-			
-			// Reduce 1% of HP per second.
-			final double hp = player.getMaxHp() / 100.0;
-			player.reduceCurrentHp(hp, player, false, false, null);
-			player.sendPacket(SystemMessage.getSystemMessage(SystemMessageId.DROWN_DAMAGE_S1).addNumber((int) hp));
+			try
+			{
+				if (player == null || player.isDead())
+				{
+					_players.remove(player);
+					continue;
+				}
+				
+				// Time has not passed yet, skip.
+				if (time < entry.getValue())
+					continue;
+				
+				// Reduce 1% of HP per second.
+				final double hp = player.getMaxHp() / 100.0;
+				player.reduceCurrentHp(hp, player, false, false, null);
+				player.sendPacket(SystemMessage.getSystemMessage(SystemMessageId.DROWN_DAMAGE_S1).addNumber((int) hp));
+			}
+			catch (Exception e)
+			{
+				_players.remove(player);
+				_log.log(Level.WARNING, "WaterTaskManager: error processing " + player, e);
+			}
 		}
 	}
 	

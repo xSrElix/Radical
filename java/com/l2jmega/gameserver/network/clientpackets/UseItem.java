@@ -89,13 +89,6 @@ public final class UseItem extends L2GameClientPacket
 		if (item == null)
 			return;
 		
-		//Condisao que somente weapon vai te delay para trocar
-		if (!FloodProtectors.performAction(activeChar.getClient(), Action.USER_ITEM) && item.isWeapon())
-		{
-			activeChar.sendMessage("Weapon Tem um delay, Anti Cheat");
-			return;
-		}
-		
 		if (activeChar.isGM())
 			activeChar.sendMessage(item.getItem().getName() + " , ID: " + item.getItem().getItemId());
 		
@@ -108,7 +101,7 @@ public final class UseItem extends L2GameClientPacket
 		if (activeChar.isAlikeDead() || activeChar.isStunned() || activeChar.isSleeping() || activeChar.isParalyzed() || activeChar.isAfraid())
 			return;
 		
-		if (!Config.KARMA_PLAYER_CAN_TELEPORT && activeChar.getKarma() > 0)
+		if (!Config.KARMA_PLAYER_CAN_TELEPORT && activeChar.getKarma() > 0 ||  activeChar.isInCombat())
 		{
 			final IntIntHolder[] sHolders = item.getItem().getSkills();
 			if (sHolders != null)
