@@ -4,11 +4,39 @@ bin/
 build/
 dist/
 
-# Ignora apenas logs, geodata e jars compilados dentro do Datapack (mantendo configs, xml, html, scripts e .bat)
+# Arquivos compilados (mantendo lib/ e libs/ necessarios para rodar)
+*.class
+*.jar
+!lib/*.jar
+!L2jMega-Server/game/libs/*.jar
+!L2jMega-Server/login/libs/*.jar
+L2jMega-Server/game/libs/l2jmega.jar
+L2jMega-Server/login/libs/l2jmega.jar
+*.war
+*.ear
+*.zip
+*.tar.gz
+
+# Ignora pastas gigantes e logs dentro do Datapack
 L2jMega-Server/log/
 L2jMega-Server/game/log/
 L2jMega-Server/login/log/
 L2jMega-Server/game/data/geodata/
 L2jMega-Server/game/data/pathnode/
-L2jMega-Server/game/libs/l2jmega.jar
-L2jMega-Server/login/libs/l2jmega.jar
+*.log
+*.bak
+
+# Configuracoes de IDEs e editores
+.settings/
+.classpath
+.project
+.idea/
+*.iml
+.vscode/
+.antigravity/
+test-antigravity*
+
+# Sistema Operacional
+Thumbs.db
+Desktop.ini
+.DS_Store
