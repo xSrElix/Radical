@@ -234,10 +234,14 @@ public final class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> i
 	
 	public void sendPacket(L2GameServerPacket gsp)
 	{
-		if (_isDetached)
+		if (_isDetached || gsp == null)
 			return;
 		
-		getConnection().sendPacket(gsp);
+		final MMOConnection<L2GameClient> con = getConnection();
+		if (con == null)
+			return;
+		
+		con.sendPacket(gsp);
 		gsp.runImpl();
 	}
 	
@@ -255,41 +259,41 @@ public final class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> i
 		
 		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
 		{
-			PreparedStatement statement = con.prepareStatement("SELECT clanId FROM characters WHERE obj_id=?");
-			statement.setInt(1, objid);
-			ResultSet rs = statement.executeQuery();
-			
-			rs.next();
-			
-			int clanId = rs.getInt(1);
 			byte answer = 0;
-			if (clanId != 0)
+			try (PreparedStatement statement = con.prepareStatement("SELECT clanId FROM characters WHERE obj_id=?"))
 			{
-				Clan clan = ClanTable.getInstance().getClan(clanId);
-				
-				if (clan == null)
-					answer = 0; // jeezes!
-				else if (clan.getLeaderId() == objid)
-					answer = 2;
-				else
-					answer = 1;
+				statement.setInt(1, objid);
+				try (ResultSet rs = statement.executeQuery())
+				{
+					if (!rs.next())
+						return -1;
+					
+					int clanId = rs.getInt(1);
+					if (clanId != 0)
+					{
+						Clan clan = ClanTable.getInstance().getClan(clanId);
+						if (clan == null)
+							answer = 0;
+						else if (clan.getLeaderId() == objid)
+							answer = 2;
+						else
+							answer = 1;
+					}
+				}
 			}
 			
-			rs.close();
-			statement.close();
-			
-			// Setting delete time
 			if (answer == 0)
 			{
 				if (Config.DELETE_DAYS == 0)
 					deleteCharByObjId(objid);
 				else
 				{
-					statement = con.prepareStatement("UPDATE characters SET deletetime=? WHERE obj_id=?");
-					statement.setLong(1, System.currentTimeMillis() + Config.DELETE_DAYS * 86400000L);
-					statement.setInt(2, objid);
-					statement.execute();
-					statement.close();
+					try (PreparedStatement statement = con.prepareStatement("UPDATE characters SET deletetime=? WHERE obj_id=?"))
+					{
+						statement.setLong(1, System.currentTimeMillis() + Config.DELETE_DAYS * 86400000L);
+						statement.setInt(2, objid);
+						statement.execute();
+					}
 				}
 			}
 			
@@ -310,12 +314,11 @@ public final class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> i
 		if (objid < 0)
 			return;
 		
-		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+			PreparedStatement statement = con.prepareStatement("UPDATE characters SET deletetime=0 WHERE obj_id=?"))
 		{
-			PreparedStatement statement = con.prepareStatement("UPDATE characters SET deletetime=0 WHERE obj_id=?");
 			statement.setInt(1, objid);
 			statement.execute();
-			statement.close();
 		}
 		catch (Exception e)
 		{
@@ -331,95 +334,43 @@ public final class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> i
 		
 		PlayerNameTable.getInstance().removePlayer(objid);
 		
+		final String[] singleParamQueries =
+		{
+			"DELETE FROM character_hennas WHERE char_obj_id=?",
+			"DELETE FROM character_macroses WHERE char_obj_id=?",
+			"DELETE FROM character_quests WHERE charId=?",
+			"DELETE FROM character_recipebook WHERE char_id=?",
+			"DELETE FROM character_shortcuts WHERE char_obj_id=?",
+			"DELETE FROM character_skills WHERE char_obj_id=?",
+			"DELETE FROM character_skills_save WHERE char_obj_id=?",
+			"DELETE FROM character_subclasses WHERE char_obj_id=?",
+			"DELETE FROM heroes WHERE char_id=?",
+			"DELETE FROM olympiad_nobles WHERE char_id=?",
+			"DELETE FROM seven_signs WHERE char_obj_id=?",
+			"DELETE FROM pets WHERE item_obj_id IN (SELECT object_id FROM items WHERE items.owner_id=?)",
+			"DELETE FROM augmentations WHERE item_id IN (SELECT object_id FROM items WHERE items.owner_id=?)",
+			"DELETE FROM items WHERE owner_id=?",
+			"DELETE FROM character_raid_points WHERE char_id=?",
+			"DELETE FROM characters WHERE obj_Id=?"
+		};
+		
 		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
 		{
-			PreparedStatement statement;
+			try (PreparedStatement ps = con.prepareStatement("DELETE FROM character_friends WHERE char_id=? OR friend_id=?"))
+			{
+				ps.setInt(1, objid);
+				ps.setInt(2, objid);
+				ps.execute();
+			}
 			
-			statement = con.prepareStatement("DELETE FROM character_friends WHERE char_id=? OR friend_id=?");
-			statement.setInt(1, objid);
-			statement.setInt(2, objid);
-			statement.execute();
-			statement.close();
-			
-			statement = con.prepareStatement("DELETE FROM character_hennas WHERE char_obj_id=?");
-			statement.setInt(1, objid);
-			statement.execute();
-			statement.close();
-			
-			statement = con.prepareStatement("DELETE FROM character_macroses WHERE char_obj_id=?");
-			statement.setInt(1, objid);
-			statement.execute();
-			statement.close();
-			
-			statement = con.prepareStatement("DELETE FROM character_quests WHERE charId=?");
-			statement.setInt(1, objid);
-			statement.execute();
-			statement.close();
-			
-			statement = con.prepareStatement("DELETE FROM character_recipebook WHERE char_id=?");
-			statement.setInt(1, objid);
-			statement.execute();
-			statement.close();
-			
-			statement = con.prepareStatement("DELETE FROM character_shortcuts WHERE char_obj_id=?");
-			statement.setInt(1, objid);
-			statement.execute();
-			statement.close();
-			
-			statement = con.prepareStatement("DELETE FROM character_skills WHERE char_obj_id=?");
-			statement.setInt(1, objid);
-			statement.execute();
-			statement.close();
-			
-			statement = con.prepareStatement("DELETE FROM character_skills_save WHERE char_obj_id=?");
-			statement.setInt(1, objid);
-			statement.execute();
-			statement.close();
-			
-			statement = con.prepareStatement("DELETE FROM character_subclasses WHERE char_obj_id=?");
-			statement.setInt(1, objid);
-			statement.execute();
-			statement.close();
-			
-			statement = con.prepareStatement("DELETE FROM heroes WHERE char_id=?");
-			statement.setInt(1, objid);
-			statement.execute();
-			statement.close();
-			
-			statement = con.prepareStatement("DELETE FROM olympiad_nobles WHERE char_id=?");
-			statement.setInt(1, objid);
-			statement.execute();
-			statement.close();
-			
-			statement = con.prepareStatement("DELETE FROM seven_signs WHERE char_obj_id=?");
-			statement.setInt(1, objid);
-			statement.execute();
-			statement.close();
-			
-			statement = con.prepareStatement("DELETE FROM pets WHERE item_obj_id IN (SELECT object_id FROM items WHERE items.owner_id=?)");
-			statement.setInt(1, objid);
-			statement.execute();
-			statement.close();
-			
-			statement = con.prepareStatement("DELETE FROM augmentations WHERE item_id IN (SELECT object_id FROM items WHERE items.owner_id=?)");
-			statement.setInt(1, objid);
-			statement.execute();
-			statement.close();
-			
-			statement = con.prepareStatement("DELETE FROM items WHERE owner_id=?");
-			statement.setInt(1, objid);
-			statement.execute();
-			statement.close();
-			
-			statement = con.prepareStatement("DELETE FROM character_raid_points WHERE char_id=?");
-			statement.setInt(1, objid);
-			statement.execute();
-			statement.close();
-			
-			statement = con.prepareStatement("DELETE FROM characters WHERE obj_Id=?");
-			statement.setInt(1, objid);
-			statement.execute();
-			statement.close();
+			for (String query : singleParamQueries)
+			{
+				try (PreparedStatement ps = con.prepareStatement(query))
+				{
+					ps.setInt(1, objid);
+					ps.execute();
+				}
+			}
 			
 			deleteDonations(con, objid);
 		}
@@ -567,25 +518,19 @@ public final class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> i
 	
 	public void closeNow()
 	{
-	    _log.info("closeNow() chamado para conta: " + (_accountName != null ? _accountName : "NULL"));
-
-	    if (isAccountInOfflineMode())
-	    {
-	        _log.warning("closeNow() BLOQUEADO POR isAccountInOfflineMode() = true — CONTA: " + _accountName);
-	        _log.warning(">>> Isso impede o kick do offline farm! APAGUE esse bloco!");
-	        return; // ← SE ESSE LOG APARECER, É AQUI QUE TÁ O PROBLEMA
-	    }
-
-	    _isDetached = true;
-	    close(ServerClose.STATIC_PACKET);
-
-	    synchronized (this)
-	    {
-	        if (_cleanupTask != null)
-	            cancelCleanup();
-
-	        _cleanupTask = ThreadPool.schedule(new CleanupTask(), 0);
-	    }
+		if (isAccountInOfflineMode())
+			return;
+		
+		_isDetached = true;
+		close(ServerClose.STATIC_PACKET);
+		
+		synchronized (this)
+		{
+			if (_cleanupTask != null)
+				cancelCleanup();
+			
+			_cleanupTask = ThreadPool.schedule(new CleanupTask(), 0);
+		}
 	}
 	
 	/**
@@ -621,17 +566,18 @@ public final class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> i
 		/**
 		 * @see java.lang.Runnable#run()
 		 */
-		@Override
+				@Override
 		public void run()
 		{
 			boolean fast = true;
 			
 			try
 			{
-				
 				Player player = getActiveChar();
-				if (player != null) // this should only happen on connection loss
+				if (player != null)
 				{
+					fast = !player.isInCombat() && !player.isLocked();
+					
 					if (player.isArenaProtection())
 					{
 						player.setXYZ(ArenaTask.loc1x(), ArenaTask.loc1y(), ArenaTask.loc1z());
@@ -655,6 +601,9 @@ public final class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> i
 					
 					if ((player.isInStoreMode() && Config.OFFLINE_TRADE_ENABLE) || (player.isCrafting() && Config.OFFLINE_CRAFT_ENABLE))
 					{
+						if (_autoSaveInDB != null)
+							_autoSaveInDB.cancel(false);
+						
 						player.leaveParty();
 						if (Config.OFFLINE_SET_NAME_COLOR)
 						{
@@ -664,17 +613,13 @@ public final class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> i
 						return;
 					}
 					
-					// Decrease boxes number
 					if (player._active_boxes != -1)
 						player.decreaseBoxes();
-					
 				}
 				
-				if (getActiveChar() != null && !isDetached())
-				{
+				if (!isDetached())
 					setDetached(true);
-					fast = !getActiveChar().isInCombat() && !getActiveChar().isLocked();
-				}
+				
 				cleanMe(fast);
 			}
 			catch (Exception e1)
@@ -683,6 +628,7 @@ public final class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> i
 					_log.log(Level.WARNING, "error while disconnecting client", e1);
 			}
 		}
+
 	}
 	
 	public void cleanMe(boolean fast)
@@ -942,6 +888,17 @@ public final class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> i
 		finally
 		{
 			_queueLock.unlock();
+			
+			if (!_packetQueue.isEmpty() && !_isDetached && !_queueLock.isLocked())
+			{
+				try
+				{
+					ThreadPool.execute(this);
+				}
+				catch (RejectedExecutionException ignored)
+				{
+				}
+			}
 		}
 	}
 	
@@ -1003,57 +960,60 @@ public final class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> i
         return _accountInOfflineMode;
     }
 
-    public void closeOffline()
-    {
-        Player player = getActiveChar();
-        if (player == null || !player.isOnline())
-            return;
+    	public void closeOffline()
+	{
+		Player player = getActiveChar();
+		if (player == null || !player.isOnline())
+			return;
+		
+		try
+		{
+			if (_autoSaveInDB != null)
+				_autoSaveInDB.cancel(false);
+			
+			final String charName = player.getName();
+			_accountInOfflineMode = true;
+			_offlineCharName = charName;
+			_offlineStartTime = System.currentTimeMillis();
+			saveOfflineStatusToDB(true, charName);
+			
+			player.setOffline(true);
+			player.setIsInOfflineMode(true);
+			player.setOnlineStatus(false, false);
+			
+			player.leaveParty();
+			player.sendMessage("Offline Farm ativado com sucesso!");
+			player.sendPacket(new ExShowScreenMessage("OFFLINE FARM ATIVADO!", 10000, ExShowScreenMessage.SMPOS.TOP_CENTER, true));
+			
+			player.getAppearance().setNameColor(0xFFFFFF);
+			player.setAutoFarm(true);
+			
+			player.setClient(null);
+			setActiveChar(null);
+			World.getInstance().removePlayer(player);
+			World.getInstance().addPlayer(player);
+			
+			ThreadPool.schedule(() ->
+			{
+				if (player.isInOfflineMode() && player.getClient() == null)
+				{
+					player.startAutofarmIfOffline();
+					player.getAI().setIntention(CtrlIntention.ACTIVE);
+				}
+			}, 3000);
+			
+			setDetached(true);
+			close(ServerClose.STATIC_PACKET);
+			LoginServerThread.getInstance().sendLogout(getAccountName());
+			
+			_log.info("Offline Farm ativado: " + charName + " (conta: " + getAccountName() + ")");
+		}
+		catch (Throwable t)
+		{
+			_log.log(Level.SEVERE, "ERRO CRÍTICO no closeOffline() - Player: " + player.getName(), t);
+		}
+	}
 
-        try
-        {
-            // Marca conta como offline farm
-            _accountInOfflineMode = true;
-            _offlineCharName = player.getName();
-            _offlineStartTime = System.currentTimeMillis();
-            saveOfflineStatusToDB(true, player.getName());
-
-            player.setOffline(true);
-            player.setIsInOfflineMode(true);
-            player.setOnlineStatus(false, false);
-
-            player.leaveParty();
-            player.sendMessage("§aOffline Farm ativado com sucesso!");
-            player.sendPacket(new ExShowScreenMessage("OFFLINE FARM ATIVADO!", 10000, ExShowScreenMessage.SMPOS.TOP_CENTER, true));
-
-            player.getAppearance().setNameColor(0xFFFFFF);
-
-            player.setAutoFarm(true);
-
-            // ESSAS 3 LINHAS SÃO OBRIGATÓRIAS
-            player.setClient(null);
-            World.getInstance().removePlayer(player);
-            World.getInstance().addPlayer(player);  // re-adiciona como "bot"
-
-            ThreadPool.schedule(() -> {
-                if (player != null && player.isInOfflineMode() && player.getClient() == null)
-                {
-                    player.startAutofarmIfOffline();
-                    player.getAI().setIntention(CtrlIntention.ACTIVE);
-                }
-            }, 3000);
-
-            // APENAS desconecta o cliente — NUNCA sendLogout()
-            setDetached(true);
-            close(ServerClose.STATIC_PACKET);
-
-            _log.info("Offline Farm ativado: " + player.getName() + " (conta: " + getAccountName() + ")");
-        }
-        catch (Throwable t)
-        {
-            _log.severe("ERRO CRÍTICO no closeOffline() - Player: " + player.getName());
-            t.printStackTrace();
-        }
-    }
 
     public String getOfflineCharName()
     {
@@ -1081,24 +1041,31 @@ public final class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> i
         });
     }
 
-    public void updateOfflineFarmStatusInDB(boolean status)
-    {
-        ThreadPool.execute(() -> {
-            try (Connection con = L2DatabaseFactory.getInstance().getConnection();
-                 PreparedStatement ps = con.prepareStatement(
-                     "UPDATE accounts SET offline_mode=?, offline_char_name=? WHERE login=?"))
-            {
-                ps.setInt(1, status ? 1 : 0);
-                ps.setString(2, status ? getActiveChar().getName() : null);
-                ps.setString(3, getAccountName());
-                ps.executeUpdate();
-            }
-            catch (Exception e)
-            {
-                _log.warning("Failed to update offline farm status: " + e);
-            }
-        });
-    }
+    	public void updateOfflineFarmStatusInDB(boolean status)
+	{
+		final Player active = getActiveChar();
+		final String charName = (status && active != null) ? active.getName() : null;
+		final String accName = getAccountName();
+		if (accName == null)
+			return;
+		
+		ThreadPool.execute(() ->
+		{
+			try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+				PreparedStatement ps = con.prepareStatement("UPDATE accounts SET offline_mode=?, offline_char_name=? WHERE login=?"))
+			{
+				ps.setInt(1, status ? 1 : 0);
+				ps.setString(2, charName);
+				ps.setString(3, accName);
+				ps.executeUpdate();
+			}
+			catch (Exception e)
+			{
+				_log.warning("Failed to update offline farm status: " + e);
+			}
+		});
+	}
+
 
     public void setDetached(boolean b)
     {

@@ -30,6 +30,12 @@ public final class L2GamePacketHandler implements IPacketHandler<L2GameClient>, 
 		if (client.dropPacket())
 			return null;
 		
+		if (!buf.hasRemaining())
+		{
+			client.onUnknownPacket();
+			return null;
+		}
+		
 		int opcode = buf.get() & 0xFF;
 		
 		ReceivablePacket<L2GameClient> msg = null;
@@ -833,17 +839,20 @@ public final class L2GamePacketHandler implements IPacketHandler<L2GameClient>, 
 		return msg;
 	}
 	
-	private static void printDebug(int opcode, ByteBuffer buf, GameClientState state, L2GameClient client)
+		private static void printDebug(int opcode, ByteBuffer buf, GameClientState state, L2GameClient client)
 	{
 		client.onUnknownPacket();
 		if (!Config.PACKET_HANDLER_DEBUG)
 			return;
 		
-		int size = buf.remaining();
+		int size = Math.min(buf.remaining(), 64);
 		_log.warning("Unknown Packet: 0x" + Integer.toHexString(opcode) + " on State: " + state.name() + " Client: " + client.toString());
-		byte[] array = new byte[size];
-		buf.get(array);
-		_log.warning(HexUtil.printData(array, size));
+		if (size > 0)
+		{
+			byte[] array = new byte[size];
+			buf.get(array);
+			_log.warning(HexUtil.printData(array, size));
+		}
 	}
 	
 	private static void printDebugDoubleOpcode(int opcode, int id2, ByteBuffer buf, GameClientState state, L2GameClient client)
@@ -852,12 +861,16 @@ public final class L2GamePacketHandler implements IPacketHandler<L2GameClient>, 
 		if (!Config.PACKET_HANDLER_DEBUG)
 			return;
 		
-		int size = buf.remaining();
+		int size = Math.min(buf.remaining(), 64);
 		_log.warning("Unknown Packet: 0x" + Integer.toHexString(opcode) + ":" + Integer.toHexString(id2) + " on State: " + state.name() + " Client: " + client.toString());
-		byte[] array = new byte[size];
-		buf.get(array);
-		_log.warning(HexUtil.printData(array, size));
+		if (size > 0)
+		{
+			byte[] array = new byte[size];
+			buf.get(array);
+			_log.warning(HexUtil.printData(array, size));
+		}
 	}
+
 	
 	// impl
 	@Override
