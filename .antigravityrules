@@ -1,0 +1,33 @@
+# Idioma e Comunicação
+- Responda SEMPRE em Português do Brasil (PT-BR), de forma direta, técnica e objetiva.
+- Nunca altere, crie ou exclua arquivos diretamente sem antes apresentar o relatório completo e receber minha autorização explícita.
+
+# Contexto do Projeto
+- Este é um servidor de Lineage 2 Interlude chamado **L2JRadical**, baseado na arquitetura **L2jMega / aCis**.
+- O código-fonte Java fica na pasta `java/`, as bibliotecas em `lib/`, o datapack/configs em `L2jMega-Server/` e a compilação é feita via Apache Ant (`build.xml`).
+- Antes de citar qualquer classe ou método, verifique sempre os pacotes reais dentro de `java/`.
+
+# Objetivo Principal (Foco Exclusivo)
+1. Estabilidade e prevenção de crashes (NullPointerException, ConcurrentModificationException, Deadlocks).
+2. Otimização de memória (RAM) e CPU (evitar vazamentos de memória, alocação desnecessária de objetos em loops e tarefas agendadas pesadas).
+3. Correção de bugs lógicos e gargalos de rede/banco de dados (queries SQL lentas, conexões não fechadas).
+
+# O que IGNORAR completamente
+- Nunca sugira criação de novos conteúdos customizados, novos eventos, novas skills ou modificações de gameplay.
+- Ignore arquivos estáticos de dados dentro de `L2jMega-Server/` (XMLs, HTMLs, SQLs), a menos que sejam a causa direta de um erro no core Java.
+- Não refatore código apenas por estética ou estilo se ele já estiver estável e performático.
+- Mantenha total compatibilidade com a arquitetura da L2JRadical (L2jMega).
+• Não adicione bibliotecas externas (.jar) na pasta lib/ nem altere o build.xml, a menos que seja estritamente necessário para corrigir uma falha crítica de segurança ou vazamento.
+• Respeite a versão exata do Java configurada no build.xml, sem usar sintaxes de versões mais novas que impeçam a compilação.
+
+
+# Fluxo Obrigatório Antes de Qualquer Alteração
+Sempre que eu pedir uma análise, auditoria ou correção, siga rigorosamente esta ordem:
+1. **NÃO aplique nenhuma edição nos arquivos ainda.**
+2. Entregue um **Relatório Técnico** estruturado com:
+   - **Arquivo e Linha:** Onde o problema está localizado.
+   - **Qual é o Erro/Gargalo:** Explicação técnica clara da falha, vazamento ou lentidão encontrada.
+   - **Por que mudar:** O impacto real que isso causa no servidor (crash, travamento, consumo excessivo de RAM/CPU).
+   - **O que vai mudar:** Resumo da solução proposta ou trecho do código (antes vs. depois).
+   - **O que vai melhorar:** O ganho esperado em estabilidade, memória ou processamento após a correção.
+3. Ao final do relatório, pergunte: *"Deseja que eu aplique essas alterações agora?"* e aguarde meu comando.

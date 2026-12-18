@@ -1,0 +1,35 @@
+# Pastas de compilacao especificas desta source (L2jMega / L2JRadical)
+L2jMega-JAR/
+L2jMega-Server/
+bin/
+build/
+dist/
+
+# Arquivos compilados e pacotes
+*.class
+*.jar
+!lib/*.jar
+*.war
+*.ear
+*.zip
+*.tar.gz
+
+# Logs, backups e dados temporarios do servidor
+log/
+logs/
+*.log
+*.bak
+
+# Configuracoes de IDEs e editores (opcional: remova se quiser salvar o projeto do Eclipse)
+.settings/
+.classpath
+.project
+.idea/
+*.iml
+.vscode/
+.antigravity/
+
+# Arquivos do Sistema Operacional
+Thumbs.db
+Desktop.ini
+.DS_Store
