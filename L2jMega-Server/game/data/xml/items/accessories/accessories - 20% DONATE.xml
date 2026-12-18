@@ -1,0 +1,386 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list>
+	<item id="9751" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="9752" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="9753" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="9849" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="9850" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="9851" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="20100" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="20101" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="20102" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="20103" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="20104" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="20105" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="20106" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="20107" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="20108" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="20109" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="20110" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="9963" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="9964" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="9965" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="9966" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="9967" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="9968" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="9969" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="9970" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="9971" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="9972" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="9973" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="9974" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="9975" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="9976" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+	
+	<item id="9898" type="Armor" name="Cap of The 80th">
+		<set name="default_action" val="equip" />
+		<set name="bodypart" val="hair" />
+		<set name="material" val="WOOD" />
+		<set name="weight" val="10" />
+	    <set name="is_oly_restricted" val="true" />
+		<for>
+ 			<mul val='1.20' order='0x30' stat='pDef'/>
+ 			<mul val='1.20' order='0x30' stat='mDef'/>
+		</for>
+	</item>
+</list>

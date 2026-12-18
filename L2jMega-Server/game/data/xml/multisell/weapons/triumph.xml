@@ -1,0 +1,139 @@
+<?xml version='1.0' encoding='utf-8'?>
+  <!-- WEAPON GRADE-S -->
+
+<list maintainEnchantment="true">
+
+  <item id="1">
+    <ingredient id="9633" count="1" />
+    <ingredient id="9522" count="50" />
+    <ingredient id="9508" count="150" />
+    <production id="10542" count="1" />
+  </item> 
+  
+  <item id="1">
+    <ingredient id="9634" count="1" />
+    <ingredient id="9522" count="50" />
+    <ingredient id="9508" count="150" />
+    <production id="10516" count="1" />
+  </item> 
+  
+  <item id="1">
+    <ingredient id="9634" count="1" />
+    <ingredient id="9522" count="50" />
+    <ingredient id="9508" count="150" />
+    <production id="10519" count="1" />
+  </item> 
+  
+  <item id="1">
+    <ingredient id="9635" count="1" />
+    <ingredient id="9522" count="50" />
+    <ingredient id="9508" count="150" />
+    <production id="10527" count="1" />
+  </item> 
+  
+  <item id="1">
+    <ingredient id="9636" count="1" />
+    <ingredient id="9522" count="50" />
+    <ingredient id="9508" count="150" />
+    <production id="10523" count="1" />
+  </item> 
+  
+  <item id="1">
+    <ingredient id="9637" count="1" />
+    <ingredient id="9522" count="50" />
+    <ingredient id="9508" count="150" />
+    <production id="10531" count="1" />
+  </item> 
+  
+  <item id="1">
+    <ingredient id="9637" count="1" />
+    <ingredient id="9522" count="50" />
+    <ingredient id="9508" count="150" />
+    <production id="10534" count="1" />
+  </item> 
+  
+  <item id="1">
+    <ingredient id="9637" count="1" />
+    <ingredient id="9522" count="50" />
+    <ingredient id="9508" count="150" />
+    <production id="10537" count="1" />
+  </item> 
+  
+ <item id="1">
+    <ingredient id="9632" count="1" />
+    <ingredient id="9522" count="50" />
+    <ingredient id="9508" count="150" />
+    <production id="10530" count="1" />
+  </item>  
+  
+ <item id="1">
+    <ingredient id="9631" count="1" />
+    <ingredient id="9522" count="50" />
+    <ingredient id="9508" count="150" />
+    <production id="10552" count="1" />
+  </item>  
+  
+  <item id="1">
+    <ingredient id="9631" count="1" />
+    <ingredient id="9522" count="50" />
+    <ingredient id="9508" count="150" />
+    <production id="10549" count="1" />
+  </item>
+  
+  <item id="1">
+    <ingredient id="9631" count="1" />
+    <ingredient id="9522" count="50" />
+    <ingredient id="9508" count="150" />
+    <production id="10546" count="1" />
+  </item>
+  
+ <item id="1">
+    <ingredient id="9638" count="1" />
+    <ingredient id="9522" count="50" />
+    <ingredient id="9508" count="150" />
+    <production id="10543" count="1" />
+  </item>  
+  
+ <item id="1">
+    <ingredient id="9639" count="1" />
+    <ingredient id="9522" count="50" />
+    <ingredient id="9508" count="150" />
+    <production id="10546" count="1" />
+  </item>  
+  
+ <item id="1">
+    <ingredient id="9639" count="1" />
+    <ingredient id="9522" count="50" />
+    <ingredient id="9508" count="150" />
+    <production id="10549" count="1" />
+  </item>
+  
+ <item id="1">
+    <ingredient id="9639" count="1" />
+    <ingredient id="9522" count="50" />
+    <ingredient id="9508" count="150" />
+    <production id="10552" count="1" />
+  </item>
+  
+ <item id="1">
+    <ingredient id="9640" count="1" />
+    <ingredient id="9522" count="50" />
+    <ingredient id="9508" count="150" />
+    <production id="10513" count="1" />
+  </item> 
+  
+ <item id="1">
+    <ingredient id="9640" count="1" />
+    <ingredient id="9522" count="50" />
+    <ingredient id="9508" count="150" />
+    <production id="10514" count="1" />
+  </item> 
+  
+ <item id="1">
+    <ingredient id="9640" count="1" />
+    <ingredient id="9522" count="50" />
+    <ingredient id="9508" count="150" />
+    <production id="10515" count="1" />
+  </item> 
+  
+</list>

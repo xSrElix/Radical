@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="utf-8"?>
+<list>
+	<npc id="25269" name="Beast Lord Behemoth" title="Raid Boss">
+		<set name="level" val="80"/>
+		<set name="radius" val="46"/>
+		<set name="height" val="71.5"/>
+		<set name="rHand" val="0"/>
+		<set name="lHand" val="0"/>
+		<set name="type" val="RaidBoss"/>
+		<set name="exp" val="3206477"/>
+		<set name="sp" val="835990"/>
+		<set name="hp" val="689061.053710865"/>
+		<set name="mp" val="1674.8"/>
+		<set name="hpRegen" val="92.3387631310317"/>
+		<set name="mpRegen" val="3"/>
+		<set name="pAtk" val="1445.33274686674"/>
+		<set name="pDef" val="1185.643995"/>
+		<set name="mAtk" val="1426.64874503057"/>
+		<set name="mDef" val="578.3992"/>
+		<set name="crit" val="1"/>
+		<set name="atkSpd" val="253"/>
+		<set name="str" val="60"/>
+		<set name="int" val="76"/>
+		<set name="dex" val="73"/>
+		<set name="wit" val="70"/>
+		<set name="con" val="57"/>
+		<set name="men" val="80"/>
+		<set name="corpseTime" val="7"/>
+		<set name="walkSpd" val="60"/>
+		<set name="runSpd" val="180"/>
+		<set name="dropHerbGroup" val="0"/>
+		<ai type="DEFAULT" ssCount="0" ssRate="0" spsCount="0" spsRate="0" aggro="0" canMove="true" seedable="false"/>
+		<skills>
+			<skill id="4045" level="1"/>
+			<skill id="4416" level="11"/>
+			<skill id="4494" level="1"/>
+			<skill id="4744" level="7"/>
+			<skill id="4889" level="1"/>
+		</skills>
+		<drops>
+			<category id="2">
+				<drop itemid="6577" min="5" max="10" chance="1000000"/>
+			</category>
+			<category id="3">
+				<drop itemid="6577" min="5" max="10" chance="1000000"/>
+			</category>
+			<category id="4">
+				<drop itemid="9506" min="1" max="3" chance="1000000"/>
+			</category>
+	
+			<category id="5">
+				<drop itemid="9507" min="1" max="3" chance="1000000"/>
+			</category>
+			
+			<category id="6">
+				<drop itemid="9507" min="1" max="3" chance="1000000"/>
+			</category>
+			
+			<category id="7">
+				<drop itemid="6578" min="5" max="10" chance="1000000"/>
+			</category>
+			
+			<category id="8">
+				<drop itemid="6578" min="5" max="10" chance="1000000"/>
+			</category>
+			
+			<category id="9">
+				<drop itemid="6578" min="5" max="10" chance="1000000"/>
+			</category>
+			
+			<category id="10">
+				<drop itemid="6578" min="5" max="10" chance="1000000"/>
+			</category>
+			
+
+			<category id="11">
+				<drop itemid="6577" min="5" max="10" chance="1000000"/>
+			</category>
+			
+            <category id="12">
+				<drop itemid="6577" min="5" max="10" chance="1000000"/>
+			</category>
+			
+			<category id="13">
+				<drop itemid="6577" min="5" max="10" chance="1000000"/>
+			</category>
+			
+			<category id="14">
+				<drop itemid="6578" min="5" max="10" chance="1000000"/>
+			</category>
+			
+			<category id="15">
+				<drop itemid="6578" min="5" max="10" chance="1000000"/>
+			</category>
+			<category id="16">
+				<drop itemid="6578" min="5" max="10" chance="1000000"/>
+			</category>
+			
+			<category id="17">
+				<drop itemid="6578" min="5" max="10" chance="1000000"/>
+			</category>
+			
+			<category id="18">
+				<drop itemid="6572" min="5" max="10" chance="1000000"/>
+			</category>
+			<category id="19">
+					<drop itemid="57" min="500000" max="1000000" chance="1000000"/>
+			</category>
+			<category id="20">
+					<drop itemid="9508" min="10" max="20" chance="1000000"/>
+			</category>
+			<category id="21">
+					<drop itemid="9508" min="10" max="20" chance="1000000"/>
+			</category>
+			<category id="22">
+					<drop itemid="9508" min="10" max="20" chance="1000000"/>
+			</category>
+			<category id="23">
+					<drop itemid="9508" min="1" max="5" chance="1000000"/>
+			</category>
+			<category id="24">
+					<drop itemid="9500" min="1" max="1" chance="1000000"/>
+			</category>
+			<category id="25">
+				<drop itemid="9501" min="5" max="10" chance="1000000"/>
+			</category>
+			<category id="26">
+				<drop itemid="9501" min="5" max="10" chance="1000000"/>
+			</category>
+			<category id="27">
+				<drop itemid="9501" min="5" max="10" chance="1000000"/>
+			</category>
+			<category id="28">
+					<drop itemid="9509" min="1" max="5" chance="1000000"/>
+			</category>
+			<category id="29">
+					<drop itemid="9509" min="1" max="5" chance="1000000"/>
+			</category>
+			<category id="30">
+					<drop itemid="9509" min="1" max="5" chance="1000000"/>
+			</category>
+			<category id="31">
+					<drop itemid="9555" min="5" max="10" chance="1000000"/>
+			</category>
+			<category id="32">
+					<drop itemid="9555" min="5" max="10" chance="1000000"/>
+			</category>
+			<category id="33">
+					<drop itemid="9555" min="5" max="10" chance="1000000"/>
+			</category>
+		</drops>
+		<minions>
+			<minion id="25270" min="3" max="3"/>
+			<minion id="25271" min="2" max="2"/>
+		</minions>
+	</npc>
+	
+		<npc id="25270" name="Behemoth Javeliner" title="Raid Fighter">
+		<set name="level" val="69"/>
+		<set name="radius" val="10"/>
+		<set name="height" val="22"/>
+		<set name="rHand" val="2507"/>
+		<set name="lHand" val="0"/>
+		<set name="type" val="Monster"/>
+		<set name="exp" val="0"/>
+		<set name="sp" val="2260"/>
+		<set name="hp" val="39454.502230506"/>
+		<set name="mp" val="1314"/>
+		<set name="hpRegen" val="116.468584127042"/>
+		<set name="mpRegen" val="2.7"/>
+		<set name="pAtk" val="4178.50449075237"/>
+		<set name="pDef" val="436.725945"/>
+		<set name="mAtk" val="2773.51840577869"/>
+		<set name="mDef" val="426.1"/>
+		<set name="crit" val="8"/>
+		<set name="atkSpd" val="253"/>
+		<set name="str" val="40"/>
+		<set name="int" val="21"/>
+		<set name="dex" val="30"/>
+		<set name="wit" val="20"/>
+		<set name="con" val="43"/>
+		<set name="men" val="20"/>
+		<set name="corpseTime" val="7"/>
+		<set name="walkSpd" val="43"/>
+		<set name="runSpd" val="170"/>
+		<set name="dropHerbGroup" val="0"/>
+		<ai type="DEFAULT" ssCount="0" ssRate="0" spsCount="0" spsRate="0" aggro="0" canMove="true" seedable="false"/>
+		<skills>
+			<skill id="4045" level="1"/>
+			<skill id="4414" level="3"/>
+			<skill id="4416" level="6"/>
+			<skill id="4774" level="7"/>
+		</skills>
+		<drops>
+			<category id="1">
+				<drop itemid="1344" min="20" max="60" chance="898500"/>
+			</category>
+		</drops>
+	</npc>
+	<npc id="25271" name="Behemoth Flare" title="Raid Fighter">
+		<set name="level" val="69"/>
+		<set name="radius" val="13"/>
+		<set name="height" val="22"/>
+		<set name="rHand" val="0"/>
+		<set name="lHand" val="0"/>
+		<set name="type" val="Monster"/>
+		<set name="exp" val="0"/>
+		<set name="sp" val="2260"/>
+		<set name="hp" val="29443.6583977989"/>
+		<set name="mp" val="1314"/>
+		<set name="hpRegen" val="116.468584127042"/>
+		<set name="mpRegen" val="2.7"/>
+		<set name="pAtk" val="4178.50449075237"/>
+		<set name="pDef" val="436.725945"/>
+		<set name="mAtk" val="2773.51840577869"/>
+		<set name="mDef" val="426.1"/>
+		<set name="crit" val="1"/>
+		<set name="atkSpd" val="253"/>
+		<set name="str" val="40"/>
+		<set name="int" val="21"/>
+		<set name="dex" val="30"/>
+		<set name="wit" val="20"/>
+		<set name="con" val="43"/>
+		<set name="men" val="20"/>
+		<set name="corpseTime" val="7"/>
+		<set name="walkSpd" val="80"/>
+		<set name="runSpd" val="165"/>
+		<set name="dropHerbGroup" val="0"/>
+		<ai type="DEFAULT" ssCount="0" ssRate="0" spsCount="0" spsRate="0" aggro="0" canMove="true" seedable="false"/>
+		<skills>
+			<skill id="4045" level="1"/>
+			<skill id="4416" level="2"/>
+		</skills>
+		<drops>
+			<category id="1">
+				<drop itemid="1344" min="20" max="60" chance="898500"/>
+			</category>
+		</drops>
+	</npc>
+</list>

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list>
+
+	<item id="3926" type="EtcItem" name="Ability">
+		<set name="default_action" val="skill_reduce" />
+		<set name="etcitem_type" val="scroll" />
+		<set name="material" val="PAPER" />
+		<set name="weight" val="120" />
+		<set name="is_stackable" val="true" />
+		<set name="is_oly_restricted" val="true" />
+		<set name="handler" val="InfiniteBuffItems" />
+		<set name="item_skill" val="2050-1" />
+	</item>
+	<item id="3927" type="EtcItem" name="Ability">
+		<set name="default_action" val="skill_reduce" />
+		<set name="etcitem_type" val="scroll" />
+		<set name="material" val="PAPER" />
+		<set name="weight" val="120" />
+		<set name="is_stackable" val="true" />
+		<set name="is_oly_restricted" val="true" />
+		<set name="handler" val="InfiniteBuffItems" />
+		<set name="item_skill" val="2051-1" />
+	</item>
+
+	<item id="3928" type="EtcItem" name="Ability">
+		<set name="default_action" val="skill_reduce" />
+		<set name="etcitem_type" val="scroll" />
+		<set name="material" val="PAPER" />
+		<set name="weight" val="120" />
+		<set name="is_stackable" val="true" />
+		<set name="is_oly_restricted" val="true" />
+		<set name="handler" val="InfiniteBuffItems" />
+		<set name="item_skill" val="2052-1" />
+	</item>
+		<item id="3929" type="EtcItem" name="Ability">
+		<set name="default_action" val="skill_reduce" />
+		<set name="etcitem_type" val="scroll" />
+		<set name="material" val="PAPER" />
+		<set name="weight" val="120" />ilh
+		<set name="is_stackable" val="true" />
+		<set name="is_oly_restricted" val="true" />
+		<set name="handler" val="InfiniteBuffItems" />
+		<set name="item_skill" val="2053-1" />
+	</item>
+		<item id="3930" type="EtcItem" name="Ability">
+		<set name="default_action" val="skill_reduce" />
+		<set name="etcitem_type" val="scroll" />
+		<set name="material" val="PAPER" />
+		<set name="weight" val="120" />
+		<set name="is_stackable" val="true" />
+		<set name="is_oly_restricted" val="true" />
+		<set name="handler" val="InfiniteBuffItems" />
+		<set name="item_skill" val="2054-1" />
+	</item>
+		<item id="3931" type="EtcItem" name="Ability">
+		<set name="default_action" val="skill_reduce" />
+		<set name="etcitem_type" val="scroll" />
+		<set name="material" val="PAPER" />
+		<set name="weight" val="120" />
+		<set name="is_stackable" val="true" />
+		<set name="is_oly_restricted" val="true" />
+		<set name="handler" val="InfiniteBuffItems" />
+		<set name="item_skill" val="2055-1" />
+	</item>
+		<item id="3932" type="EtcItem" name="Ability">
+		<set name="default_action" val="skill_reduce" />
+		<set name="etcitem_type" val="scroll" />
+		<set name="material" val="PAPER" />
+		<set name="weight" val="120" />
+		<set name="is_stackable" val="true" />
+		<set name="is_oly_restricted" val="true" />
+		<set name="handler" val="InfiniteBuffItems" />
+		<set name="item_skill" val="2056-1" />
+	</item>
+		<item id="3933" type="EtcItem" name="Ability">
+		<set name="default_action" val="skill_reduce" />
+		<set name="etcitem_type" val="scroll" />
+		<set name="material" val="PAPER" />
+		<set name="weight" val="120" />
+		<set name="is_stackable" val="true" />
+		<set name="is_oly_restricted" val="true" />
+		<set name="handler" val="InfiniteBuffItems" />
+		<set name="item_skill" val="2057-1" />
+	</item>
+</list>

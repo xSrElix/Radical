@@ -1,0 +1,108 @@
+<?xml version='1.0' encoding='utf-8'?>
+
+<list maintainEnchantment="true">
+
+  <item id="1">
+    <production id="9430" count="1" />
+    <ingredient id="9300" count="1" />
+    <ingredient id="6679" count="1" />
+    <ingredient id="9508" count="20" />
+  </item>
+  <item id="2">
+    <production id="9431" count="1" />
+    <ingredient id="9301" count="1" />
+    <ingredient id="6674" count="1" />
+    <ingredient id="9508" count="20" />
+  </item>
+  <item id="3">
+    <production id="9432" count="1" />
+    <ingredient id="9302" count="1" />
+    <ingredient id="6675" count="1" />
+    <ingredient id="9508" count="20" />
+  </item>
+  <item id="4">
+    <production id="9433" count="1" />
+    <ingredient id="9303" count="1" />
+    <ingredient id="6676" count="1" />
+    <ingredient id="9508" count="20" />
+  </item>
+  <item id="5">
+    <production id="9434" count="1" />
+    <ingredient id="9304" count="1" />
+    <ingredient id="6677" count="1" />
+    <ingredient id="9508" count="20" />
+  </item>
+
+<item id="6">
+    <production id="19999" count="1" enchant="0"/>
+    <ingredient id="19999" count="1" enchant="0"/>
+  </item>
+  
+  <item id="7">
+    <production id="9435" count="1" />
+    <ingredient id="9305" count="1" />
+    <ingredient id="6679" count="1" />
+    <ingredient id="9508" count="20" />
+  </item>
+  <item id="8">
+    <production id="9436" count="1" />
+    <ingredient id="9306" count="1" />
+    <ingredient id="6674" count="1" />
+    <ingredient id="9508" count="20" />
+  </item>
+  <item id="9">
+    <production id="9437" count="1" />
+    <ingredient id="9307" count="1" />
+    <ingredient id="6675" count="1" />
+    <ingredient id="9508" count="20" />
+  </item>
+  <item id="10">
+    <production id="9438" count="1" />
+    <ingredient id="9308" count="1" />
+    <ingredient id="6676" count="1" />
+    <ingredient id="9508" count="20" />
+  </item>
+  <item id="11">
+    <production id="9439" count="1" />
+    <ingredient id="9309" count="1" />
+    <ingredient id="6677" count="1" />
+    <ingredient id="9508" count="20" />
+  </item>
+  
+  <item id="12">
+    <production id="19999" count="1" enchant="0"/>
+    <ingredient id="19999" count="1" enchant="0"/>
+  </item>
+
+<item id="13">
+    <production id="9440" count="1" />
+    <ingredient id="9310" count="1" />
+    <ingredient id="6679" count="1" />
+    <ingredient id="9508" count="20" />
+  </item>
+  <item id="14">
+    <production id="9441" count="1" />
+    <ingredient id="9311" count="1" />
+    <ingredient id="6674" count="1" />
+    <ingredient id="9508" count="20" />
+  </item>
+  <item id="15">
+    <production id="9442" count="1" />
+    <ingredient id="9312" count="1" />
+    <ingredient id="6675" count="1" />
+    <ingredient id="9508" count="20" />
+  </item>
+  <item id="16">
+    <production id="9443" count="1" />
+    <ingredient id="9313" count="1" />
+    <ingredient id="6676" count="1" />
+    <ingredient id="9508" count="20" />
+  </item>
+  <item id="17">
+    <production id="9444" count="1" />
+    <ingredient id="9314" count="1" />
+    <ingredient id="6677" count="1" />
+    <ingredient id="9508" count="20" />
+  </item>
+
+</list>

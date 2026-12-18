@@ -1,0 +1,196 @@
+<?xml version='1.0' encoding='utf-8'?>
+<list>
+<!-- Heavy -->
+<item id="11601" type="Armor" name="Dynasty Helmet">
+	<set name="default_action" val="equip" />
+	<set name="bodypart" val="head" />
+	<set name="crystal_type" val="S" />
+	<set name="crystal_count" val="715" />
+	<set name="material" val="SCALE_OF_DRAGON" />
+	<set name="weight" val="7620" />
+	<set name="price" val="14300000" />
+	<set name="is_oly_restricted" val="true" />
+	<for>
+		<add order="0x10" stat="pDef" val="103" />
+		<enchant order="0x0C" stat="pDef" val="0" />
+	</for>
+</item>
+
+<item id="11602" type="Armor" name="Dynasty Breastplate">
+	<set name="default_action" val="equip" />
+	<set name="armor_type" val="HEAVY" />
+	<set name="bodypart" val="chest" />
+	<set name="crystal_type" val="S" />
+	<set name="crystal_count" val="715" />
+	<set name="material" val="SCALE_OF_DRAGON" />
+	<set name="weight" val="7620" />
+	<set name="price" val="14300000" />
+	<set name="is_oly_restricted" val="true" />
+	<for>
+		<add order="0x10" stat="pDef" val="204" />
+		<enchant order="0x0C" stat="pDef" val="0" />
+	</for>
+</item>
+<item id="11603" type="Armor" name="Dynasty Gaiters">
+	<set name="default_action" val="equip" />
+	<set name="armor_type" val="HEAVY" />
+	<set name="bodypart" val="legs" />
+	<set name="crystal_type" val="S" />
+	<set name="crystal_count" val="715" />
+	<set name="material" val="SCALE_OF_DRAGON" />
+	<set name="weight" val="7620" />
+	<set name="price" val="14300000" />
+	<set name="is_oly_restricted" val="true" />
+	<for>
+		<add order="0x10" stat="pDef" val="160" />
+		<enchant order="0x0C" stat="pDef" val="0" />
+	</for>
+</item>
+<item id="11604" type="Armor" name="Dynasty Gauntlets">
+	<set name="default_action" val="equip" />
+	<set name="bodypart" val="gloves" />
+	<set name="crystal_type" val="S" />
+	<set name="crystal_count" val="715" />
+	<set name="material" val="SCALE_OF_DRAGON" />
+	<set name="weight" val="7620" />
+	<set name="price" val="14300000" />
+	<set name="is_oly_restricted" val="true" />
+	<for>
+		<add order="0x10" stat="pDef" val="75" />
+		<enchant order="0x0C" stat="pDef" val="0" />
+	</for>
+</item>
+<item id="11605" type="Armor" name="Dynasty Boots">
+	<set name="default_action" val="equip" />
+	<set name="bodypart" val="feet" />
+	<set name="crystal_type" val="S" />
+	<set name="crystal_count" val="715" />
+	<set name="material" val="SCALE_OF_DRAGON" />
+	<set name="weight" val="7620" />
+	<set name="price" val="14300000" />
+	<set name="is_oly_restricted" val="true" />
+	<for>
+		<add order="0x10" stat="pDef" val="75" />
+		<enchant order="0x0C" stat="pDef" val="0" />
+	</for>
+</item>
+
+<item id="11606" type="Armor" name="Dynasty Leather Helmet">
+	<set name="default_action" val="equip" />
+	<set name="bodypart" val="head" />
+	<set name="crystal_type" val="S" />
+	<set name="crystal_count" val="715" />
+	<set name="material" val="SCALE_OF_DRAGON" />
+	<set name="weight" val="7620" />
+	<set name="price" val="14300000" />
+	<set name="is_oly_restricted" val="true" />
+	<for>
+		<add order="0x10" stat="pDef" val="103" />
+		<enchant order="0x0C" stat="pDef" val="0" />
+	</for>
+</item>
+
+<item id="11607" type="Armor" name="Dynasty Leather Armor">
+	<set name="default_action" val="equip" />
+	<set name="armor_type" val="LIGHT" />
+	<set name="bodypart" val="fullarmor" />
+	<set name="crystal_type" val="S" />
+	<set name="crystal_count" val="715" />
+	<set name="material" val="SCALE_OF_DRAGON" />
+	<set name="weight" val="7620" />
+	<set name="price" val="14300000" />
+	<set name="is_oly_restricted" val="true" />
+	<for>
+		<add order="0x10" stat="pDef" val="186" />
+		<enchant order="0x0C" stat="pDef" val="0" />
+	</for>
+</item>
+<item id="11608" type="Armor" name="Dynasty Leather Gloves">
+	<set name="default_action" val="equip" />
+	<set name="bodypart" val="gloves" />
+	<set name="crystal_type" val="S" />
+	<set name="crystal_count" val="715" />
+	<set name="material" val="SCALE_OF_DRAGON" />
+	<set name="weight" val="7620" />
+	<set name="price" val="14300000" />
+	<set name="is_oly_restricted" val="true" />
+	<for>
+		<add order="0x10" stat="pDef" val="75" />
+		<enchant order="0x0C" stat="pDef" val="0" />
+	</for>
+</item>
+<item id="11609" type="Armor" name="Dynasty Leather Boots">
+	<set name="default_action" val="equip" />
+	<set name="bodypart" val="feet" />
+	<set name="crystal_type" val="S" />
+	<set name="crystal_count" val="715" />
+	<set name="material" val="SCALE_OF_DRAGON" />
+	<set name="weight" val="7620" />
+	<set name="price" val="14300000" />
+	<set name="is_oly_restricted" val="true" />
+	<for>
+		<add order="0x10" stat="pDef" val="75" />
+		<enchant order="0x0C" stat="pDef" val="0" />
+	</for>	
+</item>
+<!-- Robe -->
+
+<item id="11610" type="Armor" name="Dynasty Circlet">
+	<set name="default_action" val="equip" />
+	<set name="bodypart" val="head" />
+	<set name="crystal_type" val="S" />
+	<set name="crystal_count" val="715" />
+	<set name="material" val="SCALE_OF_DRAGON" />
+	<set name="weight" val="7620" />
+	<set name="price" val="14300000" />
+	<set name="is_oly_restricted" val="true" />
+	<for>
+		<add order="0x10" stat="pDef" val="103" />
+		<enchant order="0x0C" stat="pDef" val="0" />
+	</for>
+</item>
+
+<item id="11611" type="Armor" name="Dynasty Robe">
+	<set name="default_action" val="equip" />
+	<set name="armor_type" val="MAGIC" />
+	<set name="bodypart" val="fullarmor" />
+	<set name="crystal_type" val="S" />
+	<set name="crystal_count" val="715" />
+	<set name="material" val="SCALE_OF_DRAGON" />
+	<set name="weight" val="7620" />
+	<set name="price" val="14300000" />
+	<set name="is_oly_restricted" val="true" />
+	<for>
+		<add order="0x10" stat="pDef" val="107" />
+		<enchant order="0x0C" stat="pDef" val="0" />
+	</for>	
+</item>
+<item id="11612" type="Armor" name="Dynasty Gloves">
+	<set name="default_action" val="equip" />
+	<set name="bodypart" val="gloves" />
+	<set name="crystal_type" val="S" />
+	<set name="crystal_count" val="715" />
+	<set name="material" val="SCALE_OF_DRAGON" />
+	<set name="weight" val="7620" />
+	<set name="price" val="14300000" />
+	<set name="is_oly_restricted" val="true" />
+	<for>
+		<add order="0x10" stat="pDef" val="75" />
+		<enchant order="0x0C" stat="pDef" val="0" />
+	</for>	
+</item>
+<item id="11613" type="Armor" name="Dynasty Boots">
+	<set name="default_action" val="equip" />
+	<set name="bodypart" val="feet" />
+	<set name="crystal_type" val="S" />
+	<set name="crystal_count" val="715" />
+	<set name="material" val="SCALE_OF_DRAGON" />
+	<set name="weight" val="7620" />
+	<set name="price" val="14300000" />
+	<set name="is_oly_restricted" val="true" />
+	<for>
+		<add order="0x10" stat="pDef" val="75" />
+		<enchant order="0x0C" stat="pDef" val="0" />
+	</for>	
+</item>
+</list>

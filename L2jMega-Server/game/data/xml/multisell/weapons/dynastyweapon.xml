@@ -1,0 +1,90 @@
+<?xml version='1.0' encoding='utf-8'?>
+  <!-- WEAPON GRADE-S -->
+
+<list maintainEnchantment="true">
+
+  <item id="1">
+    <ingredient id="9569" count="1" />
+    <ingredient id="9990" count="1" />
+    <production id="9633" count="1" />
+    <ingredient id="9508" count="50" />
+  </item> 
+  
+  <item id="1">
+    <ingredient id="9569" count="1" />
+    <ingredient id="9991" count="1" />
+    <production id="9634" count="1" />
+    <ingredient id="9508" count="50" />
+  </item> 
+  
+  <item id="1">
+    <ingredient id="9569" count="1" />
+    <ingredient id="9992" count="1" />
+    <production id="9635" count="1" />
+    <ingredient id="9508" count="50" />
+  </item> 
+  
+  <item id="1">
+    <ingredient id="9569" count="1" />
+    <ingredient id="9993" count="1" />
+    <production id="9636" count="1" />
+    <ingredient id="9508" count="50" />
+  </item> 
+  
+  <item id="1">
+    <ingredient id="9569" count="1" />
+    <ingredient id="9994" count="1" />
+    <production id="9637" count="1" />
+    <ingredient id="9508" count="50" />
+  </item> 
+  
+ <item id="1">
+    <ingredient id="9569" count="1" />
+    <ingredient id="9995" count="1" />
+    <production id="9632" count="1" />
+    <ingredient id="9508" count="50" />
+  </item>  
+  
+ <item id="1">
+    <ingredient id="9569" count="1" />
+    <ingredient id="9996" count="1" />
+    <production id="9631" count="1" />
+    <ingredient id="9508" count="50" />
+  </item>  
+  
+ <item id="1">
+    <ingredient id="9569" count="1" />
+    <ingredient id="9996" count="1" />
+    <production id="9639" count="1" />
+    <ingredient id="9508" count="50" />
+  </item>
+  
+ <item id="1">
+    <ingredient id="9569" count="1" />
+    <ingredient id="9997" count="1" />
+    <production id="9638" count="1" />
+    <ingredient id="9508" count="50" />
+  </item>  
+  
+ <item id="1">
+    <ingredient id="9569" count="1" />
+    <ingredient id="9998" count="1" />
+    <production id="9639" count="1" />
+    <ingredient id="9508" count="50" />
+  </item>  
+  
+ <item id="1">
+    <ingredient id="9569" count="1" />
+    <ingredient id="9998" count="1" />
+    <production id="9631" count="1" />
+    <ingredient id="9508" count="50" />
+  </item>  
+  
+ <item id="1">
+    <ingredient id="9569" count="1" />
+    <ingredient id="9999" count="1" />
+    <production id="9640" count="1" />
+    <ingredient id="9508" count="50" />
+  </item> 
+  
+</list>

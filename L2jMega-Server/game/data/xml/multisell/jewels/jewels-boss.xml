@@ -1,0 +1,90 @@
+<?xml version='1.0' encoding='utf-8'?>
+
+<!-- Created with Lineage II - Multisell Manager -->
+<!-- © 2007 by tReXpert -->
+
+<list maintainEnchantment="true">
+
+  	<!-- Frintezza Necklace -->
+  <item id="4">
+    <production id="8191" count="1" enchant="20"/>
+	<ingredient id="9508" count="300"/>
+	<ingredient id="9520" count="300"/>
+	<ingredient id="9501" count="30"/>
+	<ingredient id="65436" count="300"/>
+
+  </item>
+	
+  <!-- Queen Ant -->
+  <item id="5">
+    <production id="6660" count="1" enchant="20"/>
+	<ingredient id="9508" count="300"/>
+	<ingredient id="9520" count="300"/>
+	<ingredient id="9501" count="30"/>
+	<ingredient id="65436" count="300"/>
+	
+  </item>
+  
+  <!-- Zaken Earring -->
+  <item id="6">
+    <production id="6659" count="1" enchant="20"/>
+	<ingredient id="9508" count="300"/>
+	<ingredient id="9520" count="300"/>
+	<ingredient id="9501" count="30"/>
+	<ingredient id="65436" count="300"/>
+	
+  </item>
+  
+  <!-- Ring of Baium -->
+  <item id="7">
+    <production id="6658" count="1" enchant="20"/>
+	<ingredient id="9508" count="300"/>
+	<ingredient id="9520" count="300"/>
+	<ingredient id="9501" count="30"/>
+	<ingredient id="65436" count="300"/>
+	
+  </item>
+
+  <!-- Antharas Earring -->
+  <item id="8">
+    <production id="6656" count="1" enchant="20"/>
+	<ingredient id="9508" count="300"/>
+	<ingredient id="9520" count="300"/>
+	<ingredient id="9501" count="30"/>
+	<ingredient id="65436" count="300"/>
+	
+  </item>
+
+  
+  <!-- Valakas Necklace -->
+  <item id="9">
+    <production id="6657" count="1" enchant="20"/>
+	<ingredient id="9508" count="300"/>
+	<ingredient id="9520" count="300"/>
+	<ingredient id="9501" count="30"/>
+	<ingredient id="65436" count="300"/>
+
+  </item>
+  
+    <!-- Earring of Orfen -->
+  <item id="10">
+    <production id="6661" count="1" enchant="20"/>
+	<ingredient id="9508" count="300"/>
+	<ingredient id="9520" count="300"/>
+	<ingredient id="9501" count="30"/>
+	<ingredient id="65436" count="300"/>
+
+  </item>
+
+  
+      <!-- Ring of Core -->
+  <item id="12">
+    <production id="6662" count="1" enchant="20"/>
+	<ingredient id="9508" count="300"/>
+	<ingredient id="9520" count="300"/>
+	<ingredient id="9501" count="30"/>
+	<ingredient id="65436" count="300"/>
+	
+  </item>
+  
+</list>

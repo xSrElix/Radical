@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list>
+<item id="9555" type="EtcItem" name="Random Box RaidBoss">
+    <set name="handler" val="RandomBox" />
+    <set name="is_stackable" val="true" />
+</item>
+<item id="9556" type="EtcItem" name="Random Box GrandBoss">
+    <set name="handler" val="RandomBox" />
+    <set name="is_stackable" val="true" />
+</item>
+<item id="9557" type="EtcItem" name="Random Box Free">
+    <set name="handler" val="RandomBox" />
+    <set name="is_stackable" val="true" />
+</item>
+<item id="9558" type="EtcItem" name="Random Box Donate">
+    <set name="handler" val="RandomBox" />
+    <set name="is_stackable" val="true" />
+</item>
+<item id="9559" type="EtcItem" name="Random Box Event">
+    <set name="handler" val="RandomBox" />
+    <set name="is_stackable" val="true" />
+</item>
+</list>

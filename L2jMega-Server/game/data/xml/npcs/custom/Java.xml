@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<list>
+
+	<npc id="10002" idTemplate="30610" name="Grand Master" title="Class/Skill">
+		<set name="usingServerSideName" val="true"/>
+		<set name="usingServerSideTitle" val="true"/>		
+		<set name="level" val="70"/>
+		<set name="radius" val="8"/>
+		<set name="height" val="24"/>
+		<set name="rHand" val="0"/>
+		<set name="lHand" val="0"/>
+		<set name="type" val="VillageMaster"/>
+		<set name="exp" val="0"/>
+		<set name="sp" val="0"/>
+		<set name="hp" val="2444.46819"/>
+		<set name="mp" val="1345.8"/>
+		<set name="hpRegen" val="7.5"/>
+		<set name="mpRegen" val="2.7"/>
+		<set name="pAtk" val="688.86373"/>
+		<set name="pDef" val="295.91597"/>
+		<set name="mAtk" val="470.40463"/>
+		<set name="mDef" val="216.53847"/>
+		<set name="crit" val="4"/>
+		<set name="atkSpd" val="253"/>
+		<set name="str" val="40"/>
+		<set name="int" val="21"/>
+		<set name="dex" val="30"/>
+		<set name="wit" val="20"/>
+		<set name="con" val="43"/>
+		<set name="men" val="20"/>
+		<set name="corpseTime" val="7"/>
+		<set name="walkSpd" val="50"/>
+		<set name="runSpd" val="120"/>
+		<set name="dropHerbGroup" val="0"/>
+		<ai type="DEFAULT" ssCount="0" ssRate="0" spsCount="0" spsRate="0" aggro="0" canMove="true" seedable="false"/>
+		<skills>
+			<skill id="4045" level="1"/>
+			<skill id="4416" level="14"/>
+		</skills>
+		<teachTo classes="1;2;3;4;5;6;7;8;9;10;11;12;13;14;15;16;17;18;19;20;21;22;23;24;25;26;27;28;29;30;31;32;33;34;35;36;37;38;39;40;41;42;43;44;45;46;47;48;49;50;51;52;53;54;55;56;57"/>
+	</npc>
+
+	
+	<npc id="20700" idTemplate="22134" name="Ananias" title="Buffer Manager">
+		<set name="usingServerSideName" val="true"/>
+		<set name="usingServerSideTitle" val="true"/>	
+		<set name="level" val="78"/>
+		<set name="radius" val="7"/>
+		<set name="height" val="35"/>
+		<set name="rHand" val="0"/>
+		<set name="lHand" val="0"/>
+		<set name="type" val="SchemeBuffer"/>
+		<set name="exp" val="42325"/>
+		<set name="sp" val="5604"/>
+		<set name="hp" val="3163.0432152"/>
+		<set name="mp" val="1955.34"/>
+		<set name="hpRegen" val="9.027"/>
+		<set name="mpRegen" val="3.1824"/>
+		<set name="pAtk" val="1076.9313816"/>
+		<set name="pDef" val="410.87895"/>
+		<set name="mAtk" val="781.2613576908"/>
+		<set name="mDef" val="300.66338448"/>
+		<set name="crit" val="1"/>
+		<set name="atkSpd" val="253"/>
+		<set name="str" val="40"/>
+		<set name="int" val="21"/>
+		<set name="dex" val="30"/>
+		<set name="wit" val="20"/>
+		<set name="con" val="43"/>
+		<set name="men" val="20"/>
+		<set name="corpseTime" val="7"/>
+		<set name="walkSpd" val="30"/>
+		<set name="runSpd" val="120"/>
+		<set name="dropHerbGroup" val="0"/>
+		<ai type="MAGE" ssCount="0" ssRate="0" spsCount="0" spsRate="0" aggro="0" clan="solina_clan" clanRange="300" canMove="true" seedable="true"/>
+	</npc>	
+	
+	    <npc id="20701" name="Buff Special" title="">
+        <set name="level" val="80"/>
+        <set name="radius" val="8"/>
+        <set name="height" val="30"/>
+        <set name="rHand" val="0"/>
+        <set name="lHand" val="0"/>
+        <set name="type" val="CustomBuffer"/>
+        <set name="exp" val="0"/>
+        <set name="sp" val="0"/>
+        <set name="hp" val="2444.46819"/>
+        <set name="mp" val="1345.8"/>
+        <set name="hpRegen" val="7.5"/>
+        <set name="mpRegen" val="2.7"/>
+        <set name="pAtk" val="688.86373"/>
+        <set name="pDef" val="295.91597"/>
+        <set name="mAtk" val="470.40463"/>
+        <set name="mDef" val="216.53847"/>
+        <set name="crit" val="4"/>
+        <set name="atkSpd" val="253"/>
+        <set name="str" val="40"/>
+        <set name="int" val="21"/>
+        <set name="dex" val="30"/>
+        <set name="wit" val="20"/>
+        <set name="con" val="43"/>
+        <set name="men" val="20"/>
+        <set name="corpseTime" val="7"/>
+        <set name="walkSpd" val="50"/>
+        <set name="runSpd" val="120"/>
+        <set name="dropHerbGroup" val="0"/>
+        <set name="attackRange" val="40"/>
+        <ai type="DEFAULT" ssCount="0" ssRate="0" spsCount="0" spsRate="0" aggro="0" canMove="true" seedable="false"/>
+    </npc>
+	
+		
+	<npc id="20702" idTemplate="25517" name="Master" title="Suporte Manager">
+		<set name="usingServerSideName" val="true"/>
+		<set name="usingServerSideTitle" val="true"/>	
+		<set name="level" val="78"/>
+		<set name="radius" val="15"/>
+		<set name="height" val="50"/>
+		<set name="rHand" val="0"/>
+		<set name="lHand" val="0"/>
+		<set name="type" val="Buffer"/>
+		<set name="exp" val="42325"/>
+		<set name="sp" val="5604"/>
+		<set name="hp" val="3163.0432152"/>
+		<set name="mp" val="1955.34"/>
+		<set name="hpRegen" val="9.027"/>
+		<set name="mpRegen" val="3.1824"/>
+		<set name="pAtk" val="1076.9313816"/>
+		<set name="pDef" val="410.87895"/>
+		<set name="mAtk" val="781.2613576908"/>
+		<set name="mDef" val="300.66338448"/>
+		<set name="crit" val="1"/>
+		<set name="atkSpd" val="253"/>
+		<set name="str" val="40"/>
+		<set name="int" val="21"/>
+		<set name="dex" val="30"/>
+		<set name="wit" val="20"/>
+		<set name="con" val="43"/>
+		<set name="men" val="20"/>
+		<set name="corpseTime" val="7"/>
+		<set name="walkSpd" val="30"/>
+		<set name="runSpd" val="120"/>
+		<set name="dropHerbGroup" val="0"/>
+		<ai type="MAGE" ssCount="0" ssRate="0" spsCount="0" spsRate="0" aggro="0" clan="solina_clan" clanRange="300" canMove="true" seedable="true"/>
+	</npc>	
+	
+		<npc id="500" idTemplate="22129" name="Arthur" title=": BETA teste :">
+		<set name="usingServerSideName" val="true"/>
+		<set name="usingServerSideTitle" val="true"/>		
+		<set name="level" val="80"/>
+		<set name="radius" val="12"/>
+		<set name="height" val="28.4"/>
+		<set name="rHand" val="8211"/>
+		<set name="lHand" val="8210"/>
+		<set name="type" val="Merchant"/>
+		<set name="exp" val="3708"/>
+		<set name="sp" val="279"/>
+		<set name="hp" val="1421.00103"/>
+		<set name="mp" val="747.8"/>
+		<set name="hpRegen" val="5.5"/>
+		<set name="mpRegen" val="2.1"/>
+		<set name="pAtk" val="305.54906"/>
+		<set name="pDef" val="200.23844"/>
+		<set name="mAtk" val="208.6504"/>
+		<set name="mDef" val="133.321011603844"/>
+		<set name="crit" val="4"/>
+		<set name="atkSpd" val="253"/>
+		<set name="str" val="40"/>
+		<set name="int" val="21"/>
+		<set name="dex" val="30"/>
+		<set name="wit" val="20"/>
+		<set name="con" val="43"/>
+		<set name="men" val="20"/>
+		<set name="corpseTime" val="7"/>
+		<set name="walkSpd" val="70"/>
+		<set name="runSpd" val="174"/>
+		<set name="dropHerbGroup" val="0"/>
+		<ai type="DEFAULT" ssCount="100" ssRate="10" spsCount="100" spsRate="5" aggro="500" canMove="true" seedable="true"/>
+	</npc>	
+	
+	
+	<npc id="501" idTemplate="30513" name="HeimDall" title="Observer Zones">
+		<set name="usingServerSideName" val="true"/>
+		<set name="usingServerSideTitle" val="true"/>	
+		<set name="level" val="80"/>
+	    <set name="radius" val="8"/>
+		<set name="height" val="26"/>
+		<set name="rHand" val="0"/>
+		<set name="lHand" val="0"/>
+		<set name="type" val="ObserverZones"/>
+		<set name="exp" val="2444"/>
+		<set name="sp" val="160"/>
+		<set name="hp" val="1008.23781"/>
+		<set name="mp" val="504.8"/>
+		<set name="hpRegen" val="5.5"/>
+		<set name="mpRegen" val="2.1"/>
+		<set name="pAtk" val="187.11878"/>
+		<set name="pDef" val="160.69002"/>
+		<set name="mAtk" val="127.77787"/>
+		<set name="mDef" val="106.989225133249"/>
+		<set name="crit" val="4"/>
+		<set name="atkSpd" val="253"/>
+		<set name="str" val="40"/>
+		<set name="int" val="21"/>
+		<set name="dex" val="30"/>
+		<set name="wit" val="20"/>
+		<set name="con" val="43"/>
+		<set name="men" val="20"/>
+		<set name="corpseTime" val="7"/>
+		<set name="walkSpd" val="90"/>
+		<set name="runSpd" val="174"/>
+		<set name="dropHerbGroup" val="1"/>
+		<ai type="DEFAULT" ssCount="200" ssRate="5" spsCount="100" spsRate="10" aggro="0" canMove="true" seedable="true"/>
+	</npc>
+</list>

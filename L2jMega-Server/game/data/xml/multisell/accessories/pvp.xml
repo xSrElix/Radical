@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='utf-8'?>
+
+<!-- Consumables -->
+
+<list>
+  <item id="1">
+    <production id="20022" count="1"/>
+	<ingredient id="20016" count="1"/>
+	<ingredient id="20021" count="1"/>
+	<ingredient id="9508" count="1000"/>
+	<ingredient id="9520" count="1000"/>
+	<ingredient id="9501" count="100"/>
+	<ingredient id="65436" count="1000"/>
+  </item>
+  
+  <item id="2">
+    <production id="20011" count="1"/>
+    <ingredient id="20001" count="1"/>
+    <ingredient id="20002" count="1"/>
+    <ingredient id="20003" count="1"/>
+    <ingredient id="20004" count="1"/>
+    <ingredient id="20005" count="1"/>
+    <ingredient id="20006" count="1"/>
+    <ingredient id="20007" count="1"/>
+    <ingredient id="20008" count="1"/>
+    <ingredient id="20009" count="1"/>
+    <ingredient id="20010" count="1"/>
+	<ingredient id="9508" count="500"/>
+	<ingredient id="9520" count="500"/>
+	<ingredient id="9501" count="50"/>
+	<ingredient id="65436" count="500"/>
+  </item>
+</list>

@@ -1,0 +1,93 @@
+<?xml version='1.0' encoding='utf-8'?>
+<list>
+	<skill id="24000" levels="5" name="Queen Ant Skill">
+	    <table name="#rCrit">10 20 30 40 50</table> 
+        <table name="#runSpd">2 5 10 15 20</table> 
+        <table name="#accCombat">2 3 5 8 12</table>
+		<set name="target" val="TARGET_SELF"/>
+		<set name="skillType" val="BUFF"/>
+		<set name="operateType" val="OP_PASSIVE"/>
+		<for>
+             <add order="0x40" stat="rCrit" val="#rCrit"/>
+             <add order="0x40" stat="runSpd" val="#runSpd"/>
+             <add order="0x40" stat="accCombat" val="#accCombat"/>
+        </for>
+	</skill>
+	<skill id="24001" levels="5" name="Orfen Skill">
+	    <table name="#mCritRate">10 20 30 40 50</table>
+	    <table name="#str">1 2 3 4 5</table>
+		<table name="#int">2 4 6 7 8</table>
+		<set name="target" val="TARGET_SELF"/>
+		<set name="skillType" val="BUFF"/>
+		<set name="operateType" val="OP_PASSIVE"/>
+		<for>
+		    <add order="0x40" stat="mCritRate" val="#mCritRate"/>
+		    <add order="0x40" stat="STR" val="#str"/>
+			<add order="0x40" stat="INT" val="#int"/>
+		</for>
+	</skill>
+	<skill id="24002" levels="5" name="Baium Skill">
+	    <table name="#dex">1 2 3 4 5</table>
+		<table name="#wit">1 2 3 4 5</table>
+		<set name="target" val="TARGET_SELF"/>
+		<set name="skillType" val="BUFF"/>
+		<set name="operateType" val="OP_PASSIVE"/>
+		<for>
+		    <add order="0x40" stat="DEX" val="#dex" />
+			<add order="0x40" stat="WIT" val="#wit" />
+		</for>
+	</skill>
+	<skill id="24003" levels="5" name="Core Skill">
+	    <table name="#maxHp">1.05 1.10 1.15 1.18 1.20</table>
+		<set name="target" val="TARGET_SELF"/>
+		<set name="skillType" val="BUFF"/>
+		<set name="operateType" val="OP_PASSIVE"/>
+		<for>
+		    <mul order="0x30" stat="maxHp" val="#maxHp"/> 
+		</for>
+	</skill>
+	<skill id="24004" levels="5" name="Zaken Skill">
+	    <table name="#cAtk">10 20 30 40 50</table>
+		<table name="#accCombat">2 3 5 8 10</table>
+		<set name="target" val="TARGET_SELF"/>
+		<set name="skillType" val="BUFF"/>
+		<set name="operateType" val="OP_PASSIVE"/>
+		<for>
+		    <add order="0x40" stat="mCritRate" val="#cAtk"/>
+            <add order="0x40" stat="accCombat" val="#accCombat"/>			
+		</for>
+	</skill>
+	<skill id="24005" levels="5" name="Frintezza Skill">
+	    <table name="#con">1 2 3 4 5</table> 
+        <table name="#men">1 2 3 4 5</table>
+		<set name="target" val="TARGET_SELF"/>
+		<set name="skillType" val="BUFF"/>
+		<set name="operateType" val="OP_PASSIVE"/>
+		<for>
+		    <add order="0x40" stat="CON" val="#con"/>
+            <add order="0x40" stat="MEN" val="#men"/>
+		</for>
+	</skill>
+	<skill id="24006" levels="5" name="Antharas Skill">
+        <table name="#pAtk">1.02 1.03 1.05 1.07 1.09</table> 
+        <table name="#pDef">1.02 1.03 1.05 1.07 1.09</table> 
+		<set name="target" val="TARGET_SELF"/>
+		<set name="skillType" val="BUFF"/>
+		<set name="operateType" val="OP_PASSIVE"/>
+		<for>
+		    <mul order="0x30" stat="pAtk" val="#pAtk"/>
+            <mul order="0x30" stat="pDef" val="#pDef"/>
+		</for>
+	</skill>
+	<skill id="24007" levels="5" name="Valakas Skill">
+        <table name="#mAtk">1.02 1.03 1.05 1.07 1.09</table> 
+        <table name="#mDef">1.02 1.03 1.05 1.07 1.09</table> 
+		<set name="target" val="TARGET_SELF"/>
+		<set name="skillType" val="BUFF"/>
+		<set name="operateType" val="OP_PASSIVE"/>
+		<for>
+		    <mul order="0x30" stat="mAtk" val="#mAtk"/>
+            <mul order="0x30" stat="mDef" val="#mDef"/>
+		</for>
+	</skill>
+</list>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list>
+	
+	<item id="20022" type="Armor" name="Tattoo AIO">
+		<set name="default_action" val="equip" />
+		<set name="armor_type" val="NONE" />
+		<set name="bodypart" val="underwear" />
+		<set name="is_oly_restricted" val="true" />
+		<set name="is_destroyable" val="false" />
+		<set name="material" val="DYESTUFF" />
+		<for>
+		<mul val='1.3' order='0x30' stat='mAtkSpd'/>
+		<mul val='1.8' order='0x30' stat='pAtkSpd'/>
+		<mul val='5' order='0x30' stat='pAtk'/>
+		<mul val='5' order='0x30' stat='mAtk'/>
+		<mul val='5' order='0x30' stat='pDef'/>
+		<mul val='5' order='0x30' stat='mDef'/>
+		<mul val='1.6' order='0x30' stat='runSpd'/>
+		<mul val='5' order='0x30' stat='giveHp'/>
+		<mul val='9.5' order='0x30' stat='maxHp'/>
+		<mul val='9.5' order='0x30' stat='maxCp'/>
+		</for>
+	</item>
+</list>

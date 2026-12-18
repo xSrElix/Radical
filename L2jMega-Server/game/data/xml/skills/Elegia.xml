@@ -1,0 +1,46 @@
+<?xml version='1.0' encoding='utf-8'?>
+<list>
+	<skill id="5400" levels="1" name="Dynasty Heavy Armor Set">
+		<set name="target" val="TARGET_SELF"/>
+		<set name="skillType" val="BUFF"/>
+		<set name="operateType" val="OP_PASSIVE"/>
+		<for>
+			<mul order="0x30" stat="pAtk" val="1.23"/> <!-- P. Atk +3% -->
+			<mul order="0x30" stat="pDef" val="1.28"/> <!-- P Def. +8% -->
+			<add order="0x40" stat="maxHp" val="545"/> <!-- Maximum HP +545 -->
+			<addMul order="0x40" stat="sleepVuln" val="70" /> <!-- Sleep Probability -70% -->
+			<addMul order="0x40" stat="rootVuln" val="70" /> <!-- Hold Probability -70% -->
+			<sub order="0x40" stat="DEX" val="1"/> <!-- DEX -2 -->
+			<add order="0x40" stat="STR" val="4"/> <!-- STR +2 -->
+		</for>
+	</skill>
+	<skill id="5401" levels="1" name="Dynasty Light Armor Set">
+		<set name="target" val="TARGET_SELF"/>
+		<set name="skillType" val="BUFF"/>
+		<set name="operateType" val="OP_PASSIVE"/>
+		<for>
+			<mul order="0x30" stat="pAtkSpd" val="1.04"/> <!-- Attack Speed +4% -->
+			<mul order="0x30" stat="pAtk" val="1.37"/> <!-- P. Atk +17% -->
+			<add order="0x40" stat="maxMp" val="289"/> <!-- Maximum MP +289 -->
+			<add order="0x40" stat="maxLoad" val="5759"/> <!-- Weight Limit +5759 -->
+			<add order="0x40" stat="DEX" val="3"/> <!-- DEX +1 -->
+			<add order="0x40" stat="STR" val="3"/> <!-- STR +1 -->
+			<sub order="0x40" stat="CON" val="1"/> <!-- CON -2 -->
+		</for>
+	</skill>
+	<skill id="5402" levels="1" name="Dynasty Robe Set">
+		<set name="target" val="TARGET_SELF"/>
+		<set name="skillType" val="BUFF"/>
+		<set name="operateType" val="OP_PASSIVE"/>
+		<for>
+			<mul order="0x30" stat="mAtk" val="1.40"/> <!-- M. Atk +20% -->
+            <mul order="0x30" stat="mAtkSpd" val="1.15"/> <!-- Casting Spd. +15% -->
+			<sub order="0x40" stat="cancel" val="50"/> <!-- Casting Cancel Probability -50% -->
+			<add order="0x40" stat="maxLoad" val="5759"/> <!-- Weight Limit +5759 -->
+			<add order="0x40" stat="WIT" val="3"/> <!-- WIT +1 -->
+			<add order="0x40" stat="INT" val="3"/> <!-- INT +1 -->
+			<sub order="0x40" stat="MEN" val="1"/> <!-- MEN -2 -->
+			<addMul order="0x40" stat="stunVuln" val="50" /> <!-- Stun resistance +50% -->
+		</for>
+	</skill>
+</list>

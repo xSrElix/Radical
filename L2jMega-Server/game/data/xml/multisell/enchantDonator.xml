@@ -1,0 +1,34 @@
+﻿<?xml version='1.0' encoding='utf-8'?>
+
+<!-- Jewels Boss & Tattoos -->
+
+<list maintainEnchantment="true">
+  
+  <item id="1">
+    <production id="20022" count="1" enchant="0"/>
+	<ingredient id="57" count="10" enchant="0"/>
+  </item>
+
+  <item id="2">
+    <production id="20011" count="1" enchant="0"/>
+	<ingredient id="57" count="10" enchant="0"/>
+  </item>
+  
+  <item id="3">
+    <production id="9505" count="1" enchant="0"/>
+	<ingredient id="57" count="10" enchant="0"/>
+  </item>
+ 
+  <item id="4">
+    <production id="9516" count="1" enchant="0"/>
+	<ingredient id="57" count="10" enchant="0"/>
+  </item>
+   
+   <item id="5">
+    <production id="9527" count="1" enchant="0"/>
+	<ingredient id="57" count="10" enchant="0"/>
+  </item>
+  
+ 
+  
+</list>

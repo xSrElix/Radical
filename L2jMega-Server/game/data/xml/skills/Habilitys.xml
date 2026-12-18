@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list>
+	<skill id="2050" levels="1" name="Hability Power 15%">
+		<set name="target" val="TARGET_SELF" />
+		<set name="hitTime" val="4000" />
+		<set name="staticHitTime" val="true" />
+		<set name="skillType" val="BUFF" />
+		<set name="operateType" val="OP_ACTIVE" />
+		<cond msgId="113" addName="1">
+			<player flying="False" />
+		</cond>
+		<for>
+			<effect name="Buff" time="86400" val="0" stackOrder="1" stackType="abnormal_item">
+				<mul order="0x30" stat="pAtk" val="1.15" />
+			</effect>
+		</for>
+	</skill>
+	<skill id="2051" levels="1" name="Hability Empower 15%">
+		<set name="target" val="TARGET_SELF" />
+		<set name="hitTime" val="4000" />
+		<set name="staticHitTime" val="true" />
+		<set name="skillType" val="BUFF" />
+		<set name="operateType" val="OP_ACTIVE" />
+		<cond msgId="113" addName="1">
+			<player flying="False" />
+		</cond>
+		<for>
+			<effect name="Buff" time="86400" val="0" stackOrder="1" stackType="abnormal_item">
+				<mul order="0x30" stat="mAtk" val="1.15" />
+			</effect>
+		</for>
+	</skill>
+	<skill id="2052" levels="1" name="Hability Shield 15%">
+		<set name="target" val="TARGET_SELF" />
+		<set name="hitTime" val="4000" />
+		<set name="staticHitTime" val="true" />
+		<set name="skillType" val="BUFF" />
+		<set name="operateType" val="OP_ACTIVE" />
+		<cond msgId="113" addName="1">
+			<player flying="False" />
+		</cond>
+		<for>
+			<effect name="Buff" time="86400" val="0" stackOrder="1" stackType="abnormal_item">
+				<mul order="0x30" stat="pDef" val="1.15" />
+			</effect>
+		</for>
+	</skill>
+	<skill id="2053" levels="1" name="Hability Barrier 15%">
+		<set name="target" val="TARGET_SELF" />
+		<set name="hitTime" val="4000" />
+		<set name="staticHitTime" val="true" />
+		<set name="skillType" val="BUFF" />
+		<set name="operateType" val="OP_ACTIVE" />
+		<cond msgId="113" addName="1">
+			<player flying="False" />
+		</cond>
+		<for>
+			<effect name="Buff" time="86400" val="0" stackOrder="1" stackType="abnormal_item">
+				<mul order="0x30" stat="mDef" val="1.15" />
+			</effect>
+		</for>
+	</skill>
+	<skill id="2054" levels="1" name="Hability Power 30%">
+		<set name="target" val="TARGET_SELF" />
+		<set name="hitTime" val="4000" />
+		<set name="staticHitTime" val="true" />
+		<set name="skillType" val="BUFF" />
+		<set name="operateType" val="OP_ACTIVE" />
+		<for>
+			<effect name="Buff" time="86400" val="0" stackOrder="1" stackType="abnormal_item">
+				<mul order="0x30" stat="pAtk" val="1.30" />
+			</effect>
+		</for>
+	</skill>
+	<skill id="2055" levels="1" name="Hability Empower 30%">
+		<set name="target" val="TARGET_SELF" />
+		<set name="hitTime" val="4000" />
+		<set name="staticHitTime" val="true" />
+		<set name="skillType" val="BUFF" />
+		<set name="operateType" val="OP_ACTIVE" />
+		<cond msgId="113" addName="1">
+			<player flying="False" />
+		</cond>
+		<for>
+			<effect name="Buff" time="86400" val="0" stackOrder="1" stackType="abnormal_item">
+				<mul order="0x30" stat="mAtk" val="1.30" />
+			</effect>
+		</for>
+	</skill>
+	<skill id="2056" levels="1" name="Hability Shield 30%">
+		<set name="target" val="TARGET_SELF" />
+		<set name="hitTime" val="4000" />
+		<set name="staticHitTime" val="true" />
+		<set name="skillType" val="BUFF" />
+		<set name="operateType" val="OP_ACTIVE" />
+		<cond msgId="113" addName="1">
+			<player flying="False" />
+		</cond>
+		<for>
+			<effect name="Buff" time="86400" val="0" stackOrder="1" stackType="abnormal_item">
+				<mul order="0x30" stat="pDef" val="1.30" />
+			</effect>
+		</for>
+	</skill>
+	<skill id="2057" levels="1" name="Hability Barrier 30%">
+		<set name="target" val="TARGET_SELF" />
+		<set name="hitTime" val="4000" />
+		<set name="staticHitTime" val="true" />
+		<set name="skillType" val="BUFF" />
+		<set name="operateType" val="OP_ACTIVE" />
+		<cond msgId="113" addName="1">
+			<player flying="False" />
+		</cond>
+		<for>
+			<effect name="Buff" time="86400" val="0" stackOrder="1" stackType="abnormal_item">
+				<mul order="0x30" stat="mDef" val="1.30" />
+			</effect>
+		</for>
+	</skill>
+</list>

@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='utf-8'?>
+<list>
+<item id="1">
+<production id="9138" count="1"/>
+<ingredient id="9508" count="50"/>
+</item>
+
+<item id="2">
+<production id="16020" count="1"/>
+<ingredient id="9138" count="1"/>
+<ingredient id="9508" count="100"/>
+</item>
+
+</list>

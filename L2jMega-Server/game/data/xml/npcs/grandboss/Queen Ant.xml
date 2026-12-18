@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<list>
+	
+		<npc id="29001" name="Queen Ant" title="">
+		<set name="level" val="80"/>
+		<set name="radius" val="45"/>
+		<set name="height" val="53"/>
+		<set name="rHand" val="0"/>
+		<set name="lHand" val="0"/>
+		<set name="type" val="GrandBoss"/>
+		<set name="exp" val="2041407"/>
+		<set name="sp" val="153786"/>
+		<set name="hp" val="709400"/>
+		<set name="mp" val="300.8"/>
+		<set name="hpRegen" val="750"/>
+		<set name="mpRegen" val="2.1"/>
+		<set name="pAtk" val="105"/>
+		<set name="pDef" val="2300"/>
+		<set name="mAtk" val="8"/>
+		<set name="mDef" val="1200"/>
+		<set name="crit" val="4"/>
+		<set name="atkSpd" val="253"/>
+		<set name="str" val="60"/>
+		<set name="int" val="76"/>
+		<set name="dex" val="73"/>
+		<set name="wit" val="70"/>
+		<set name="con" val="57"/>
+		<set name="men" val="80"/>
+		<set name="corpseTime" val="300"/>
+		<set name="walkSpd" val="80"/>
+		<set name="runSpd" val="230"/>
+		<set name="dropHerbGroup" val="0"/>
+		<ai type="DEFAULT" ssCount="0" ssRate="0" spsCount="0" spsRate="0" aggro="0" clan="queen_ant_clan" clanRange="2000" canMove="true" seedable="false"/>
+		<skills>
+		</skills>
+		<drops>
+			<category id="1">
+				<drop itemid="6660" min="1" max="1" chance="1000000"/>
+			</category>
+			
+			<category id="2">
+				<drop itemid="6577" min="5" max="10" chance="1000000"/>
+			</category>
+			<category id="3">
+				<drop itemid="6577" min="5" max="10" chance="1000000"/>
+			</category>
+			<category id="4">
+				<drop itemid="9506" min="5" max="10" chance="1000000"/>
+			</category>
+	
+			<category id="5">
+				<drop itemid="9507" min="5" max="10" chance="1000000"/>
+			</category>
+			
+			<category id="6">
+				<drop itemid="9507" min="5" max="10" chance="1000000"/>
+			</category>
+			
+			<category id="7">
+				<drop itemid="6578" min="5" max="10" chance="1000000"/>
+			</category>
+			
+			<category id="8">
+				<drop itemid="6578" min="5" max="10" chance="1000000"/>
+			</category>
+			
+			<category id="9">
+				<drop itemid="6578" min="5" max="10" chance="1000000"/>
+			</category>
+			
+			<category id="10">
+				<drop itemid="6578" min="5" max="10" chance="1000000"/>
+			</category>
+			
+
+			<category id="11">
+				<drop itemid="6577" min="5" max="10" chance="1000000"/>
+			</category>
+			
+            <category id="12">
+				<drop itemid="6577" min="5" max="10" chance="1000000"/>
+			</category>
+			
+			<category id="13">
+				<drop itemid="6577" min="5" max="10" chance="1000000"/>
+			</category>
+			
+			<category id="14">
+				<drop itemid="6578" min="5" max="10" chance="1000000"/>
+			</category>
+			
+			<category id="15">
+				<drop itemid="6578" min="5" max="10" chance="1000000"/>
+			</category>
+			<category id="16">
+				<drop itemid="6578" min="5" max="10" chance="1000000"/>
+			</category>
+			
+			<category id="17">
+				<drop itemid="6578" min="5" max="10" chance="1000000"/>
+			</category>
+			
+			<category id="18">
+				<drop itemid="6572" min="5" max="10" chance="1000000"/>
+			</category>
+			<category id="19">
+					<drop itemid="57" min="500000" max="1000000" chance="1000000"/>
+			</category>
+			<category id="20">
+					<drop itemid="9508" min="10" max="50" chance="1000000"/>
+			</category>
+			<category id="21">
+					<drop itemid="9508" min="10" max="50" chance="1000000"/>
+			</category>
+			<category id="22">
+					<drop itemid="9508" min="10" max="50" chance="1000000"/>
+			</category>
+			<category id="23">
+					<drop itemid="9508" min="10" max="50" chance="1000000"/>
+			</category>
+			<category id="24">
+					<drop itemid="9500" min="1" max="1" chance="1000000"/>
+			</category>
+			<category id="25">
+					<drop itemid="9500" min="1" max="1" chance="1000000"/>
+			</category>
+			<category id="26">
+					<drop itemid="9500" min="1" max="1" chance="1000000"/>
+			</category>
+			<category id="27">
+				<drop itemid="9501" min="5" max="10" chance="1000000"/>
+			</category>
+			<category id="28">
+				<drop itemid="9501" min="5" max="10" chance="1000000"/>
+			</category>
+			<category id="29">
+				<drop itemid="9501" min="5" max="10" chance="1000000"/>
+			</category>
+			<category id="30">
+				<drop itemid="9501" min="5" max="10" chance="1000000"/>
+			</category>
+			<category id="31">
+					<drop itemid="9509" min="5" max="10" chance="1000000"/>
+			</category>
+			<category id="32">
+					<drop itemid="9509" min="5" max="10" chance="1000000"/>
+			</category>
+			<category id="33">
+					<drop itemid="9509" min="5" max="10" chance="1000000"/>
+			</category>
+			<category id="34">
+					<drop itemid="9509" min="5" max="10" chance="1000000"/>
+			</category>
+			<category id="35">
+					<drop itemid="9509" min="5" max="10" chance="1000000"/>
+			</category>
+			<category id="36">
+					<drop itemid="9556" min="5" max="10" chance="1000000"/>
+			</category>
+			<category id="37">
+					<drop itemid="9556" min="5" max="10" chance="1000000"/>
+			</category>
+			<category id="38">
+					<drop itemid="9556" min="5" max="10" chance="1000000"/>
+			</category>
+			<category id="39">
+					<drop itemid="961" min="1" max="2" chance="400000"/>
+			</category>
+			<category id="40">
+					<drop itemid="962" min="1" max="2" chance="400000"/>
+			</category>
+			<category id="41">
+					<drop itemid="962" min="1" max="2" chance="400000"/>
+			</category>
+		</drops>
+		<minions>
+			<minion id="29003" min="5" max="5"/>
+			<minion id="29005" min="7" max="7"/>
+		</minions>
+	</npc>
+
+</list>
