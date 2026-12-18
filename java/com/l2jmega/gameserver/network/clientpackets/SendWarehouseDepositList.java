@@ -2,6 +2,9 @@ package com.l2jmega.gameserver.network.clientpackets;
 
 import static com.l2jmega.gameserver.model.itemcontainer.PcInventory.ADENA_ID;
 
+import java.util.HashSet;
+import java.util.Set;
+
 import com.l2jmega.Config;
 import com.l2jmega.gameserver.model.actor.Npc;
 import com.l2jmega.gameserver.model.actor.instance.Player;
@@ -34,7 +37,7 @@ public final class SendWarehouseDepositList extends L2GameClientPacket
 			int objId = readD();
 			int cnt = readD();
 			
-			if (objId < 1 || cnt < 0)
+			if (objId < 1 || cnt <= 0)
 			{
 				_items = null;
 				return;
@@ -53,7 +56,10 @@ public final class SendWarehouseDepositList extends L2GameClientPacket
 		if (player == null)
 			return;
 		
-		if (player.isProcessingTransaction())
+		if (player.isDead() || player.isAlikeDead() || player.isInStoreMode() || player.isCrafting() || player.isInOlympiadMode())
+			return;
+		
+		if (player.isProcessingTransaction() || player.getActiveTradeList() != null)
 		{
 			player.sendPacket(SystemMessageId.ALREADY_TRADING);
 			return;
@@ -76,10 +82,16 @@ public final class SendWarehouseDepositList extends L2GameClientPacket
 		if (manager == null || !manager.isWarehouse() || !manager.canInteract(player))
 			return;
 		
-		if (!isPrivate && !player.getAccessLevel().allowTransaction())
+		if (!isPrivate)
 		{
-			player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
-			return;
+			if (player.getClan() == null || warehouse.getOwnerId() != player.getClanId())
+				return;
+			
+			if (!player.getAccessLevel().allowTransaction())
+			{
+				player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+				return;
+			}
 		}
 		
 		// Alt game - Karma punishment
@@ -87,80 +99,98 @@ public final class SendWarehouseDepositList extends L2GameClientPacket
 			return;
 		
 		// Freight price from config or normal price per item slot (30)
-		final int fee = _items.length * 30;
-		int currentAdena = player.getAdena();
-		int slots = 0;
+		final long fee = (long) _items.length * 30;
+		if (fee < 0 || fee > Integer.MAX_VALUE)
+			return;
 		
-		for (IntIntHolder i : _items)
+		synchronized (warehouse)
 		{
-			ItemInstance item = player.checkItemManipulation(i.getId(), i.getValue());
-			if (item == null)
+			long currentAdena = player.getAdena();
+			long slots = 0;
+			final Set<Integer> seenIds = new HashSet<>(_items.length);
+			
+			for (IntIntHolder i : _items)
 			{
-				_log.warning("Error depositing a warehouse object for char " + player.getName() + " (validity check)");
+				if (!seenIds.add(i.getId()))
+					return;
+				
+				ItemInstance item = player.checkItemManipulation(i.getId(), i.getValue());
+				if (item == null)
+				{
+					_log.warning("Error depositing a warehouse object for char " + player.getName() + " (validity check)");
+					return;
+				}
+				
+				if (!item.isDepositable(isPrivate) || !item.isAvailable(player, true, isPrivate))
+				{
+					_log.warning("Error depositing a warehouse object for char " + player.getName() + " (not depositable/available)");
+					return;
+				}
+				
+				// Calculate needed adena and slots
+				if (item.getItemId() == ADENA_ID)
+					currentAdena -= i.getValue();
+				
+				if (!item.isStackable())
+					slots += i.getValue();
+				else
+				{
+					final ItemInstance existing = warehouse.getItemByItemId(item.getItemId());
+					if (existing == null)
+						slots++;
+					else if ((long) existing.getCount() + i.getValue() > Integer.MAX_VALUE)
+					{
+						sendPacket(SystemMessage.getSystemMessage(SystemMessageId.YOU_HAVE_EXCEEDED_QUANTITY_THAT_CAN_BE_INPUTTED));
+						return;
+					}
+				}
+			}
+			
+			// Item Max Limit Check
+			if (slots > Integer.MAX_VALUE || slots < 0 || !warehouse.validateCapacity((int) slots))
+			{
+				sendPacket(SystemMessage.getSystemMessage(SystemMessageId.YOU_HAVE_EXCEEDED_QUANTITY_THAT_CAN_BE_INPUTTED));
 				return;
 			}
 			
-			// Calculate needed adena and slots
-			if (item.getItemId() == ADENA_ID)
-				currentAdena -= i.getValue();
-			
-			if (!item.isStackable())
-				slots += i.getValue();
-			else if (warehouse.getItemByItemId(item.getItemId()) == null)
-				slots++;
-		}
-		
-		// Item Max Limit Check
-		if (!warehouse.validateCapacity(slots))
-		{
-			sendPacket(SystemMessage.getSystemMessage(SystemMessageId.YOU_HAVE_EXCEEDED_QUANTITY_THAT_CAN_BE_INPUTTED));
-			return;
-		}
-		
-		// Check if enough adena and charge the fee
-		if (currentAdena < fee || !player.reduceAdena(warehouse.getName(), fee, manager, false))
-		{
-			sendPacket(SystemMessage.getSystemMessage(SystemMessageId.YOU_NOT_ENOUGH_ADENA));
-			return;
-		}
-		
-		// get current tradelist if any
-		if (player.getActiveTradeList() != null)
-			return;
-		
-		// Proceed to the transfer
-		InventoryUpdate playerIU = new InventoryUpdate();
-		for (IntIntHolder i : _items)
-		{
-			// Check validity of requested item
-			ItemInstance oldItem = player.checkItemManipulation(i.getId(), i.getValue());
-			if (oldItem == null)
+			// Check if enough adena and charge the fee
+			if (currentAdena < fee || !player.reduceAdena(warehouse.getName(), (int) fee, manager, false))
 			{
-				_log.warning("Error depositing a warehouse object for char " + player.getName() + " (olditem == null)");
+				sendPacket(SystemMessage.getSystemMessage(SystemMessageId.YOU_NOT_ENOUGH_ADENA));
 				return;
 			}
 			
-			if (!(oldItem.getEnchantLevel() >= Config.ENCHANT_PROTECT || Config.LIST_NO_SELL_ITEM.contains(oldItem.getItemId())))
+			// Proceed to the transfer
+			InventoryUpdate playerIU = new InventoryUpdate();
+			for (IntIntHolder i : _items)
 			{
+				// Check validity of requested item
+				ItemInstance oldItem = player.checkItemManipulation(i.getId(), i.getValue());
+				if (oldItem == null)
+				{
+					_log.warning("Error depositing a warehouse object for char " + player.getName() + " (olditem == null)");
+					return;
+				}
+				
 				if (!oldItem.isDepositable(isPrivate) || !oldItem.isAvailable(player, true, isPrivate))
 					continue;
+				
+				final ItemInstance newItem = player.getInventory().transferItem(warehouse.getName(), i.getId(), i.getValue(), warehouse, player, manager);
+				if (newItem == null)
+				{
+					_log.warning("Error depositing a warehouse object for char " + player.getName() + " (newitem == null)");
+					continue;
+				}
+				
+				if (oldItem.getCount() > 0 && oldItem != newItem)
+					playerIU.addModifiedItem(oldItem);
+				else
+					playerIU.addRemovedItem(oldItem);
 			}
 			
-			final ItemInstance newItem = player.getInventory().transferItem(warehouse.getName(), i.getId(), i.getValue(), warehouse, player, manager);
-			if (newItem == null)
-			{
-				_log.warning("Error depositing a warehouse object for char " + player.getName() + " (newitem == null)");
-				continue;
-			}
-			
-			if (oldItem.getCount() > 0 && oldItem != newItem)
-				playerIU.addModifiedItem(oldItem);
-			else
-				playerIU.addRemovedItem(oldItem);
+			// Send updated item list to the player
+			player.sendPacket(playerIU);
 		}
-		
-		// Send updated item list to the player
-		player.sendPacket(playerIU);
 		
 		// Update current load status on player
 		StatusUpdate su = new StatusUpdate(player);

@@ -1,5 +1,8 @@
 package com.l2jmega.gameserver.network.clientpackets;
 
+import java.util.HashSet;
+import java.util.Set;
+
 import com.l2jmega.Config;
 import com.l2jmega.gameserver.model.actor.Npc;
 import com.l2jmega.gameserver.model.actor.instance.Player;
@@ -34,7 +37,7 @@ public final class SendWarehouseWithdrawList extends L2GameClientPacket
 			int objId = readD();
 			int cnt = readD();
 			
-			if (objId < 1 || cnt < 0)
+			if (objId < 1 || cnt <= 0)
 			{
 				_items = null;
 				return;
@@ -53,7 +56,10 @@ public final class SendWarehouseWithdrawList extends L2GameClientPacket
 		if (player == null)
 			return;
 		
-		if (player.isProcessingTransaction())
+		if (player.isDead() || player.isAlikeDead() || player.isInStoreMode() || player.isCrafting() || player.isInOlympiadMode())
+			return;
+		
+		if (player.isProcessingTransaction() || player.getActiveTradeList() != null)
 		{
 			player.sendPacket(SystemMessageId.ALREADY_TRADING);
 			return;
@@ -84,79 +90,97 @@ public final class SendWarehouseWithdrawList extends L2GameClientPacket
 		if (!Config.KARMA_PLAYER_CAN_USE_WH && player.getKarma() > 0)
 			return;
 		
-		if (Config.ALT_MEMBERS_CAN_WITHDRAW_FROM_CLANWH)
+		if (warehouse instanceof ClanWarehouse)
 		{
-			if (warehouse instanceof ClanWarehouse && ((player.getClanPrivileges() & Clan.CP_CL_VIEW_WAREHOUSE) != Clan.CP_CL_VIEW_WAREHOUSE))
+			if (player.getClan() == null || warehouse.getOwnerId() != player.getClanId())
 				return;
-		}
-		else
-		{
-			if (warehouse instanceof ClanWarehouse && !player.isClanLeader())
+			
+			if (Config.ALT_MEMBERS_CAN_WITHDRAW_FROM_CLANWH)
 			{
-				// this msg is for depositing but maybe good to send some msg?
+				if ((player.getClanPrivileges() & Clan.CP_CL_VIEW_WAREHOUSE) != Clan.CP_CL_VIEW_WAREHOUSE)
+					return;
+			}
+			else if (!player.isClanLeader())
+			{
 				player.sendPacket(SystemMessageId.ONLY_CLAN_LEADER_CAN_RETRIEVE_ITEMS_FROM_CLAN_WAREHOUSE);
 				return;
 			}
 		}
 		
-		long weight = 0;
-		int slots = 0;
-		
-		for (IntIntHolder i : _items)
+		synchronized (warehouse)
 		{
-			// Calculate needed slots
-			ItemInstance item = warehouse.getItemByObjectId(i.getId());
-			if (item == null || item.getCount() < i.getValue())
-				return;
+			long weight = 0;
+			long slots = 0;
+			final Set<Integer> seenIds = new HashSet<>(_items.length);
 			
-			weight += (long)i.getValue() * item.getItem().getWeight();
-	
-			if (!item.isStackable())
-				slots += i.getValue();
-			else if (player.getInventory().getItemByItemId(item.getItemId()) == null)
-				slots++;
-		}
-		
-		// Item Max Limit Check
-		if (!player.getInventory().validateCapacity(slots))
-		{
-			sendPacket(SystemMessage.getSystemMessage(SystemMessageId.SLOTS_FULL));
-			return;
-		}
-		
-		// Weight limit Check
-		if (weight > Integer.MAX_VALUE || weight < 0 || !player.getInventory().validateWeight((int)weight))
-		{
-			sendPacket(SystemMessage.getSystemMessage(SystemMessageId.WEIGHT_LIMIT_EXCEEDED));
-			return;
-		}
-		
-		// Proceed to the transfer
-		InventoryUpdate playerIU = new InventoryUpdate();
-		for (IntIntHolder i : _items)
-		{
-			ItemInstance oldItem = warehouse.getItemByObjectId(i.getId());
-			if (oldItem == null || oldItem.getCount() < i.getValue())
+			for (IntIntHolder i : _items)
 			{
-				_log.warning("Error withdrawing a warehouse object for " + player.getName() + " (olditem == null)");
+				if (!seenIds.add(i.getId()))
+					return;
+				
+				// Calculate needed slots
+				ItemInstance item = warehouse.getItemByObjectId(i.getId());
+				if (item == null || item.getCount() < i.getValue())
+					return;
+				
+				weight += (long) i.getValue() * item.getItem().getWeight();
+				
+				if (!item.isStackable())
+					slots += i.getValue();
+				else
+				{
+					final ItemInstance invItem = player.getInventory().getItemByItemId(item.getItemId());
+					if (invItem == null)
+						slots++;
+					else if ((long) invItem.getCount() + i.getValue() > Integer.MAX_VALUE)
+					{
+						sendPacket(SystemMessage.getSystemMessage(SystemMessageId.YOU_HAVE_EXCEEDED_QUANTITY_THAT_CAN_BE_INPUTTED));
+						return;
+					}
+				}
+			}
+			
+			// Item Max Limit Check
+			if (slots > Integer.MAX_VALUE || slots < 0 || !player.getInventory().validateCapacity((int) slots))
+			{
+				sendPacket(SystemMessage.getSystemMessage(SystemMessageId.SLOTS_FULL));
 				return;
 			}
 			
-			final ItemInstance newItem = warehouse.transferItem(warehouse.getName(), i.getId(), i.getValue(), player.getInventory(), player, manager);
-			if (newItem == null)
+			// Weight limit Check
+			if (weight > Integer.MAX_VALUE || weight < 0 || !player.getInventory().validateWeight((int) weight))
 			{
-				_log.warning("Error withdrawing a warehouse object for " + player.getName() + " (newitem == null)");
+				sendPacket(SystemMessage.getSystemMessage(SystemMessageId.WEIGHT_LIMIT_EXCEEDED));
 				return;
 			}
 			
-			if (newItem.getCount() > i.getValue())
-				playerIU.addModifiedItem(newItem);
-			else
-				playerIU.addNewItem(newItem);
+			// Proceed to the transfer
+			InventoryUpdate playerIU = new InventoryUpdate();
+			for (IntIntHolder i : _items)
+			{
+				ItemInstance oldItem = warehouse.getItemByObjectId(i.getId());
+				if (oldItem == null || oldItem.getCount() < i.getValue())
+				{
+					_log.warning("Error withdrawing a warehouse object for " + player.getName() + " (olditem == null)");
+					return;
+				}
+				
+				final ItemInstance newItem = warehouse.transferItem(warehouse.getName(), i.getId(), i.getValue(), player.getInventory(), player, manager);
+				if (newItem == null)
+				{
+					_log.warning("Error withdrawing a warehouse object for " + player.getName() + " (newitem == null)");
+					return;
+				}
+				
+				if (newItem.getCount() > i.getValue())
+					playerIU.addModifiedItem(newItem);
+				else
+					playerIU.addNewItem(newItem);
+			}
+			
+			// Send updated item list to the player
+			player.sendPacket(playerIU);
 		}
-		
-		// Send updated item list to the player
-		player.sendPacket(playerIU);
 		
 		// Update current load status on player
 		StatusUpdate su = new StatusUpdate(player);

@@ -14,6 +14,8 @@
  */
 package com.l2jmega.gameserver.network.clientpackets;
 
+import java.util.Map;
+
 import com.l2jmega.Config;
 import com.l2jmega.gameserver.model.Announcement;
 import com.l2jmega.gameserver.model.World;
@@ -131,31 +133,32 @@ public final class RequestEnchantItem extends L2GameClientPacket
 		{
 			activeChar.cancelActiveTrade();
 			activeChar.sendMessage("Your trade canceled");
+			activeChar.setActiveEnchantItem(null);
+			activeChar.sendPacket(EnchantResult.CANCELLED);
 			return;
 		}
 		
 		// Fix enchant transactions
-		if (activeChar.isProcessingTransaction())
+		if (activeChar.isProcessingTransaction() || activeChar.isInStoreMode() || activeChar.isCrafting() || activeChar.getActiveWarehouse() != null)
 		{
 			activeChar.sendPacket(SystemMessageId.INAPPROPRIATE_ENCHANT_CONDITION);
 			activeChar.setActiveEnchantItem(null);
+			activeChar.sendPacket(EnchantResult.CANCELLED);
 			return;
 		}
-		if (!activeChar.isOnline())
+		
+		if (!activeChar.isOnline() || activeChar.isDead() || activeChar.isAlikeDead() || activeChar.isTeleporting() || activeChar.isCastingNow() || activeChar.isInJail())
 		{
 			activeChar.setActiveEnchantItem(null);
+			activeChar.sendPacket(EnchantResult.CANCELLED);
 			return;
 		}
 		
 		if (activeChar.isInOlympiadMode() || OlympiadManager.getInstance().isRegistered(activeChar))
 		{
 			activeChar.sendMessage("[Olympiad]: Voce nao pode fazer isso!!");
-			return;
-		}
-		
-		if (!activeChar.isOnline())
-		{
 			activeChar.setActiveEnchantItem(null);
+			activeChar.sendPacket(EnchantResult.CANCELLED);
 			return;
 		}
 		
@@ -165,14 +168,35 @@ public final class RequestEnchantItem extends L2GameClientPacket
 		
 		if (item == null || scroll == null)
 		{
-			activeChar.setActiveEnchantItem(null);
+			activeChar.sendPacket(EnchantResult.CANCELLED);
 			return;
 		}
 		
-		if (!Config.ENCHANT_HERO_WEAPON && item.getItemId() >= 6611 && item.getItemId() <= 6621)
+		if (scroll.getOwnerId() != activeChar.getObjectId() || scroll.getLocation() != ItemInstance.ItemLocation.INVENTORY || scroll.getCount() < 1 || activeChar.getInventory().getItemByObjectId(scroll.getObjectId()) != scroll)
 		{
 			activeChar.sendPacket(SystemMessageId.INAPPROPRIATE_ENCHANT_CONDITION);
-			activeChar.setActiveEnchantItem(null);
+			activeChar.sendPacket(EnchantResult.CANCELLED);
+			return;
+		}
+		
+		if (item.getOwnerId() != activeChar.getObjectId() || (item.getLocation() != ItemInstance.ItemLocation.INVENTORY && item.getLocation() != ItemInstance.ItemLocation.PAPERDOLL))
+		{
+			activeChar.sendPacket(SystemMessageId.INAPPROPRIATE_ENCHANT_CONDITION);
+			activeChar.sendPacket(EnchantResult.CANCELLED);
+			return;
+		}
+		
+		if (item.isShadowItem() || item.isStackable() || item.getCount() != 1 || item.isEtcItem() || item.isQuestItem())
+		{
+			activeChar.sendPacket(SystemMessageId.INAPPROPRIATE_ENCHANT_CONDITION);
+			activeChar.sendPacket(EnchantResult.CANCELLED);
+			return;
+		}
+		
+		if (!Config.ENCHANT_HERO_WEAPON && (item.isHeroItem() || (item.getItemId() >= 6611 && item.getItemId() <= 6621)))
+		{
+			activeChar.sendPacket(SystemMessageId.INAPPROPRIATE_ENCHANT_CONDITION);
+			activeChar.sendPacket(EnchantResult.CANCELLED);
 			return;
 		}
 		
@@ -335,6 +359,7 @@ public final class RequestEnchantItem extends L2GameClientPacket
 		if (!enchantItem)
 		{
 			activeChar.sendPacket(SystemMessageId.INAPPROPRIATE_ENCHANT_CONDITION);
+			activeChar.sendPacket(EnchantResult.CANCELLED);
 			return;
 		}
 		
@@ -377,14 +402,7 @@ public final class RequestEnchantItem extends L2GameClientPacket
 				{
 					if (scroll.getItemId() == blessedweaponscroll)
 					{
-						if (item.getEnchantLevel() >= Config.BLESS_WEAPON_ENCHANT_LEVEL.size())
-						{
-							chance = Config.BLESS_WEAPON_ENCHANT_LEVEL.get(Config.BLESS_WEAPON_ENCHANT_LEVEL.size());
-						}
-						else
-						{
-							chance = Config.BLESS_WEAPON_ENCHANT_LEVEL.get(item.getEnchantLevel() + 1);
-						}
+						chance = getEnchantChance(Config.BLESS_WEAPON_ENCHANT_LEVEL, item.getEnchantLevel());
 						maxEnchantLevel = Config.BLESSED_ENCHANT_WEAPON_MAX;
 						break;
 					}
@@ -398,14 +416,7 @@ public final class RequestEnchantItem extends L2GameClientPacket
 				{
 					if (scroll.getItemId() == crystalweaponscroll)
 					{
-						if (item.getEnchantLevel() >= Config.CRYSTAL_WEAPON_ENCHANT_LEVEL.size())
-						{
-							chance = Config.CRYSTAL_WEAPON_ENCHANT_LEVEL.get(Config.CRYSTAL_WEAPON_ENCHANT_LEVEL.size());
-						}
-						else
-						{
-							chance = Config.CRYSTAL_WEAPON_ENCHANT_LEVEL.get(item.getEnchantLevel() + 1);
-						}
+						chance = getEnchantChance(Config.CRYSTAL_WEAPON_ENCHANT_LEVEL, item.getEnchantLevel());
 						minEnchantLevel = Config.CRYSTAL_ENCHANT_MIN;
 						maxEnchantLevel = Config.CRYSTAL_ENCHANT_WEAPON_MAX;
 						break;
@@ -421,14 +432,7 @@ public final class RequestEnchantItem extends L2GameClientPacket
 				{
 					if (scroll.getItemId() == donateweaponscroll)
 					{
-						if (item.getEnchantLevel() >= Config.DONATOR_WEAPON_ENCHANT_LEVEL.size())
-						{
-							chance = Config.DONATOR_WEAPON_ENCHANT_LEVEL.get(Config.DONATOR_WEAPON_ENCHANT_LEVEL.size());
-						}
-						else
-						{
-							chance = Config.DONATOR_WEAPON_ENCHANT_LEVEL.get(item.getEnchantLevel() + 1);
-						}
+						chance = getEnchantChance(Config.DONATOR_WEAPON_ENCHANT_LEVEL, item.getEnchantLevel());
 						minEnchantLevel = Config.DONATOR_ENCHANT_MIN;
 						maxEnchantLevel = Config.DONATOR_ENCHANT_WEAPON_MAX;
 						break;
@@ -444,14 +448,7 @@ public final class RequestEnchantItem extends L2GameClientPacket
 				{
 					if (scroll.getItemId() == normalweaponscroll)
 					{
-						if (item.getEnchantLevel() >= Config.NORMAL_WEAPON_ENCHANT_LEVEL.size())
-						{
-							chance = Config.NORMAL_WEAPON_ENCHANT_LEVEL.get(Config.NORMAL_WEAPON_ENCHANT_LEVEL.size());
-						}
-						else
-						{
-							chance = Config.NORMAL_WEAPON_ENCHANT_LEVEL.get(item.getEnchantLevel() + 1);
-						}
+						chance = getEnchantChance(Config.NORMAL_WEAPON_ENCHANT_LEVEL, item.getEnchantLevel());
 						maxEnchantLevel = Config.ENCHANT_WEAPON_MAX;
 						break;
 					}
@@ -469,14 +466,7 @@ public final class RequestEnchantItem extends L2GameClientPacket
 				{
 					if (scroll.getItemId() == blessedarmorscroll)
 					{
-						if (item.getEnchantLevel() >= Config.BLESS_ARMOR_ENCHANT_LEVEL.size())
-						{
-							chance = Config.BLESS_ARMOR_ENCHANT_LEVEL.get(Config.BLESS_ARMOR_ENCHANT_LEVEL.size());
-						}
-						else
-						{
-							chance = Config.BLESS_ARMOR_ENCHANT_LEVEL.get(item.getEnchantLevel() + 1);
-						}
+						chance = getEnchantChance(Config.BLESS_ARMOR_ENCHANT_LEVEL, item.getEnchantLevel());
 						maxEnchantLevel = Config.BLESSED_ENCHANT_ARMOR_MAX;
 						break;
 					}
@@ -490,14 +480,7 @@ public final class RequestEnchantItem extends L2GameClientPacket
 				{
 					if (scroll.getItemId() == crystalarmorscroll)
 					{
-						if (item.getEnchantLevel() >= Config.CRYSTAL_ARMOR_ENCHANT_LEVEL.size())
-						{
-							chance = Config.CRYSTAL_ARMOR_ENCHANT_LEVEL.get(Config.CRYSTAL_ARMOR_ENCHANT_LEVEL.size());
-						}
-						else
-						{
-							chance = Config.CRYSTAL_ARMOR_ENCHANT_LEVEL.get(item.getEnchantLevel() + 1);
-						}
+						chance = getEnchantChance(Config.CRYSTAL_ARMOR_ENCHANT_LEVEL, item.getEnchantLevel());
 						minEnchantLevel = Config.CRYSTAL_ENCHANT_MIN;
 						maxEnchantLevel = Config.CRYSTAL_ENCHANT_ARMOR_MAX;
 						break;
@@ -512,14 +495,7 @@ public final class RequestEnchantItem extends L2GameClientPacket
 				{
 					if (scroll.getItemId() == donatorarmorscroll)
 					{
-						if (item.getEnchantLevel() >= Config.DONATOR_ARMOR_ENCHANT_LEVEL.size())
-						{
-							chance = Config.DONATOR_ARMOR_ENCHANT_LEVEL.get(Config.DONATOR_ARMOR_ENCHANT_LEVEL.size());
-						}
-						else
-						{
-							chance = Config.DONATOR_ARMOR_ENCHANT_LEVEL.get(item.getEnchantLevel() + 1);
-						}
+						chance = getEnchantChance(Config.DONATOR_ARMOR_ENCHANT_LEVEL, item.getEnchantLevel());
 						minEnchantLevel = Config.DONATOR_ENCHANT_MIN;
 						maxEnchantLevel = Config.DONATOR_ENCHANT_ARMOR_MAX;
 						break;
@@ -534,14 +510,7 @@ public final class RequestEnchantItem extends L2GameClientPacket
 				{
 					if (scroll.getItemId() == normalarmorscroll)
 					{
-						if (item.getEnchantLevel() >= Config.NORMAL_ARMOR_ENCHANT_LEVEL.size())
-						{
-							chance = Config.NORMAL_ARMOR_ENCHANT_LEVEL.get(Config.NORMAL_ARMOR_ENCHANT_LEVEL.size());
-						}
-						else
-						{
-							chance = Config.NORMAL_ARMOR_ENCHANT_LEVEL.get(item.getEnchantLevel() + 1);
-						}
+						chance = getEnchantChance(Config.NORMAL_ARMOR_ENCHANT_LEVEL, item.getEnchantLevel());
 						maxEnchantLevel = Config.ENCHANT_ARMOR_MAX;
 						break;
 					}
@@ -559,14 +528,7 @@ public final class RequestEnchantItem extends L2GameClientPacket
 				{
 					if (scroll.getItemId() == blessedjewelscroll)
 					{
-						if (item.getEnchantLevel() >= Config.BLESS_JEWELRY_ENCHANT_LEVEL.size())
-						{
-							chance = Config.BLESS_JEWELRY_ENCHANT_LEVEL.get(Config.BLESS_JEWELRY_ENCHANT_LEVEL.size());
-						}
-						else
-						{
-							chance = Config.BLESS_JEWELRY_ENCHANT_LEVEL.get(item.getEnchantLevel() + 1);
-						}
+						chance = getEnchantChance(Config.BLESS_JEWELRY_ENCHANT_LEVEL, item.getEnchantLevel());
 						maxEnchantLevel = Config.BLESSED_ENCHANT_JEWELRY_MAX;
 						break;
 					}
@@ -580,14 +542,7 @@ public final class RequestEnchantItem extends L2GameClientPacket
 				{
 					if (scroll.getItemId() == crystaljewelscroll)
 					{
-						if (item.getEnchantLevel() >= Config.CRYSTAL_JEWELRY_ENCHANT_LEVEL.size())
-						{
-							chance = Config.CRYSTAL_JEWELRY_ENCHANT_LEVEL.get(Config.CRYSTAL_JEWELRY_ENCHANT_LEVEL.size());
-						}
-						else
-						{
-							chance = Config.CRYSTAL_JEWELRY_ENCHANT_LEVEL.get(item.getEnchantLevel() + 1);
-						}
+						chance = getEnchantChance(Config.CRYSTAL_JEWELRY_ENCHANT_LEVEL, item.getEnchantLevel());
 						minEnchantLevel = Config.CRYSTAL_ENCHANT_MIN;
 						maxEnchantLevel = Config.CRYSTAL_ENCHANT_JEWELRY_MAX;
 						
@@ -603,14 +558,7 @@ public final class RequestEnchantItem extends L2GameClientPacket
 				{
 					if (scroll.getItemId() == donatorjewelscroll)
 					{
-						if (item.getEnchantLevel() >= Config.DONATOR_JEWELRY_ENCHANT_LEVEL.size())
-						{
-							chance = Config.DONATOR_JEWELRY_ENCHANT_LEVEL.get(Config.DONATOR_JEWELRY_ENCHANT_LEVEL.size());
-						}
-						else
-						{
-							chance = Config.DONATOR_JEWELRY_ENCHANT_LEVEL.get(item.getEnchantLevel() + 1);
-						}
+						chance = getEnchantChance(Config.DONATOR_JEWELRY_ENCHANT_LEVEL, item.getEnchantLevel());
 						minEnchantLevel = Config.DONATOR_ENCHANT_MIN;
 						maxEnchantLevel = Config.DONATOR_ENCHANT_JEWELRY_MAX;
 						break;
@@ -625,14 +573,7 @@ public final class RequestEnchantItem extends L2GameClientPacket
 				{
 					if (scroll.getItemId() == normaljewelscroll)
 					{
-						if (item.getEnchantLevel() >= Config.NORMAL_JEWELRY_ENCHANT_LEVEL.size())
-						{
-							chance = Config.NORMAL_JEWELRY_ENCHANT_LEVEL.get(Config.NORMAL_JEWELRY_ENCHANT_LEVEL.size());
-						}
-						else
-						{
-							chance = Config.NORMAL_JEWELRY_ENCHANT_LEVEL.get(item.getEnchantLevel() + 1);
-						}
+						chance = getEnchantChance(Config.NORMAL_JEWELRY_ENCHANT_LEVEL, item.getEnchantLevel());
 						maxEnchantLevel = Config.ENCHANT_JEWELRY_MAX;
 						break;
 					}
@@ -645,6 +586,7 @@ public final class RequestEnchantItem extends L2GameClientPacket
 		if ((maxEnchantLevel != 0 && item.getEnchantLevel() >= maxEnchantLevel) || (item.getEnchantLevel()) < minEnchantLevel)
 		{
 			activeChar.sendPacket(SystemMessageId.INAPPROPRIATE_ENCHANT_CONDITION);
+			activeChar.sendPacket(EnchantResult.CANCELLED);
 			return;
 		}
 		
@@ -660,6 +602,7 @@ public final class RequestEnchantItem extends L2GameClientPacket
 		if (scroll == null)
 		{
 			activeChar.sendPacket(SystemMessageId.NOT_ENOUGH_ITEMS);
+			activeChar.sendPacket(EnchantResult.CANCELLED);
 			return;
 		}
 		
@@ -670,31 +613,32 @@ public final class RequestEnchantItem extends L2GameClientPacket
 		
 		int rndValue = Rnd.get(100);
 		
-		final Object aChance = item.fireEvent("calcEnchantChance", new Object[chance]);
+		final Object aChance = item.fireEvent("calcEnchantChance", new Object[]
+		{
+			chance
+		});
 		
 		if (aChance != null)
 		{
 			chance = (Integer) aChance;
 		}
+		
+		EnchantResult enchantResult;
 		synchronized (item)
 		{
-		    if (Config.ENABLE_DWARF_ENCHANT_BONUS && activeChar.getRace() == ClassRace.DWARF)
-		        if (activeChar.getLevel() >= Config.DWARF_ENCHANT_MIN_LEVEL)
-		          rndValue -= Config.DWARF_ENCHANT_BONUS;
-		    
+			if (item.getOwnerId() != activeChar.getObjectId() || (item.getLocation() != ItemInstance.ItemLocation.INVENTORY && item.getLocation() != ItemInstance.ItemLocation.PAPERDOLL))
+			{
+				activeChar.sendPacket(SystemMessageId.INAPPROPRIATE_ENCHANT_CONDITION);
+				activeChar.sendPacket(EnchantResult.CANCELLED);
+				return;
+			}
+			
+			if (Config.ENABLE_DWARF_ENCHANT_BONUS && activeChar.getRace() == ClassRace.DWARF)
+				if (activeChar.getLevel() >= Config.DWARF_ENCHANT_MIN_LEVEL)
+					rndValue -= Config.DWARF_ENCHANT_BONUS;
+			
 			if (rndValue < chance)
 			{
-				if (item.getOwnerId() != activeChar.getObjectId())
-				{
-					activeChar.sendPacket(SystemMessageId.INAPPROPRIATE_ENCHANT_CONDITION);
-					return;
-				}
-				
-				if (item.getLocation() != ItemInstance.ItemLocation.INVENTORY && item.getLocation() != ItemInstance.ItemLocation.PAPERDOLL)
-				{
-					activeChar.sendPacket(SystemMessageId.INAPPROPRIATE_ENCHANT_CONDITION);
-					return;
-				}
 				
 				if (item.getEnchantLevel() == 0)
 				{
@@ -730,6 +674,7 @@ public final class RequestEnchantItem extends L2GameClientPacket
 				
 				item.setEnchantLevel(item.getEnchantLevel() + 1);
 				item.updateDatabase();
+				enchantResult = EnchantResult.SUCCESS;
 			}
 			else
 			{
@@ -863,6 +808,8 @@ public final class RequestEnchantItem extends L2GameClientPacket
 					
 					final World world = World.getInstance();
 					world.removeObject(destroyItem);
+					activeChar.sendPacket(EnchantResult.UNK_RESULT_1);
+					return;
 				}
 				else
 				{
@@ -891,7 +838,8 @@ public final class RequestEnchantItem extends L2GameClientPacket
 							item.setEnchantLevel(Config.DONATOR_BREAK_ENCHANT);
 						
 						item.updateDatabase();
-					}					
+					}
+					enchantResult = EnchantResult.UNSUCCESS;
 				}
 			}
 		}
@@ -902,10 +850,19 @@ public final class RequestEnchantItem extends L2GameClientPacket
 		activeChar.sendPacket(su);
 		su = null;
 		
-		activeChar.sendPacket(new EnchantResult(item.getEnchantLevel())); // FIXME i'm really not sure about this...
+		activeChar.sendPacket(enchantResult);
 		activeChar.sendPacket(new ItemList(activeChar, false)); // TODO update only the enchanted item
 		activeChar.broadcastUserInfo();
 		activeChar.setActiveEnchantItem(null);
+	}
+	
+	private static int getEnchantChance(Map<Integer, Integer> table, int enchantLevel)
+	{
+		if (table == null || table.isEmpty())
+			return 0;
+		
+		final Integer chance = table.get(enchantLevel >= table.size() ? table.size() : enchantLevel + 1);
+		return chance != null ? chance.intValue() : 0;
 	}
 	
 	@Override
