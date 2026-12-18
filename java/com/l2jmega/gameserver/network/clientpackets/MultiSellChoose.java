@@ -21,9 +21,8 @@ import com.l2jmega.gameserver.network.serverpackets.SystemMessage;
 
 public class MultiSellChoose extends L2GameClientPacket
 {
-	// Special IDs.
 	private static final int CLAN_REPUTATION = 65336;
-	// private static final int PC_BANG_POINTS = 65436;
+	private static final int PC_BANG_POINTS = 65436;
 	
 	private int _listId;
 	private int _entryId;
@@ -50,6 +49,12 @@ public class MultiSellChoose extends L2GameClientPacket
 			return;
 		}
 		
+		if (player.isInStoreMode() || player.isCrafting() || player.getActiveTradeList() != null)
+		{
+			player.setMultiSell(null);
+			return;
+		}
+		
 		if (_amount < 1 || _amount > 9999)
 		{
 			player.setMultiSell(null);
@@ -64,7 +69,6 @@ public class MultiSellChoose extends L2GameClientPacket
 		}
 		
 		final Npc npc = player.getCurrentFolkNPC();
-		
 		if ((npc != null && !list.isNpcAllowed(npc.getNpcId())) || (npc == null && list.isNpcOnly()))
 		{
 			player.setMultiSell(null);
@@ -89,22 +93,35 @@ public class MultiSellChoose extends L2GameClientPacket
 					return;
 				}
 				
-				int slots = 0;
+				long slots = 0;
 				long weight = 0;
 				for (Ingredient e : entry.getProducts())
 				{
 					if (e.getItemId() < 0)
 						continue;
 					
+					if (e.getItemCount() <= 0)
+					{
+						player.setMultiSell(null);
+						return;
+					}
+					
+					final long totalProductCount = (long) e.getItemCount() * _amount;
+					if (totalProductCount > Integer.MAX_VALUE || totalProductCount <= 0)
+					{
+						player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_QUANTITY_THAT_CAN_BE_INPUTTED);
+						return;
+					}
+					
 					if (!e.isStackable())
-						slots += e.getItemCount() * _amount;
+						slots += totalProductCount;
 					else if (player.getInventory().getItemByItemId(e.getItemId()) == null)
 						slots++;
 					
-					weight += (long) e.getItemCount() * _amount * e.getWeight();
+					weight += totalProductCount * e.getWeight();
 				}
 				
-				if (!inv.validateCapacity(slots))
+				if (slots > Integer.MAX_VALUE || slots < 0 || !inv.validateCapacity((int) slots))
 				{
 					player.sendPacket(SystemMessageId.WEIGHT_LIMIT_EXCEEDED);
 					return;
@@ -116,32 +133,30 @@ public class MultiSellChoose extends L2GameClientPacket
 					return;
 				}
 				
-				// Generate a list of distinct ingredients and counts in order to check if the correct item-counts are possessed by the player
 				List<Ingredient> ingredientsList = new ArrayList<>(entry.getIngredients().size());
 				boolean newIng;
 				
 				for (Ingredient e : entry.getIngredients())
 				{
-					newIng = true;
+					if (e.getItemCount() <= 0)
+					{
+						player.setMultiSell(null);
+						return;
+					}
 					
-					// at this point, the template has already been modified so that enchantments are properly included
-					// whenever they need to be applied. Uniqueness of items is thus judged by item id AND enchantment level
+					newIng = true;
 					for (int i = ingredientsList.size(); --i >= 0;)
 					{
 						Ingredient ex = ingredientsList.get(i);
-						
-						// if the item was already added in the list, merely increment the count
-						// this happens if 1 list entry has the same ingredient twice (example 2 swords = 1 dual)
 						if (ex.getItemId() == e.getItemId() && ex.getEnchantLevel() == e.getEnchantLevel())
 						{
 							long totalCount = (long) ex.getItemCount() + e.getItemCount();
-							if (totalCount > Integer.MAX_VALUE || totalCount < 0)
+							if (totalCount > Integer.MAX_VALUE || totalCount <= 0)
 							{
 								player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_QUANTITY_THAT_CAN_BE_INPUTTED);
 								return;
 							}
 							
-							// two same ingredients, merge into one and replace old
 							final Ingredient ing = ex.getCopy();
 							ing.setItemCount((int) totalCount);
 							ingredientsList.set(i, ing);
@@ -151,15 +166,14 @@ public class MultiSellChoose extends L2GameClientPacket
 						}
 					}
 					
-					// if it's a new ingredient, just store its info directly (item id, count, enchantment)
 					if (newIng)
 						ingredientsList.add(e);
 				}
 				
-				// now check if the player has sufficient items in the inventory to cover the ingredients' expences
 				for (Ingredient e : ingredientsList)
 				{
-					if (Integer.MAX_VALUE / e.getItemCount() < _amount)
+					final long requiredTotal = (long) e.getItemCount() * _amount;
+					if (requiredTotal > Integer.MAX_VALUE || requiredTotal <= 0)
 					{
 						player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_QUANTITY_THAT_CAN_BE_INPUTTED);
 						return;
@@ -179,22 +193,21 @@ public class MultiSellChoose extends L2GameClientPacket
 							return;
 						}
 						
-						if (player.getClan().getReputationScore() < e.getItemCount() * _amount)
+						if (player.getClan().getReputationScore() < (int) requiredTotal)
 						{
 							player.sendPacket(SystemMessageId.THE_CLAN_REPUTATION_SCORE_IS_TOO_LOW);
 							return;
 						}
 					}
-					else if (e.getItemId() == 65436 && e.getItemCount() * _amount > player.getPcBangScore())
+					else if (e.getItemId() == PC_BANG_POINTS && (int) requiredTotal > player.getPcBangScore())
 					{
 						player.sendPacket(new SystemMessage(SystemMessageId.NOT_ENOUGH_ITEMS));
 						return;
 					}
-					else if (e.getItemId() != 65336 && e.getItemId() != 65436)
+					else if (e.getItemId() != CLAN_REPUTATION && e.getItemId() != PC_BANG_POINTS)
 					{
-						// if this is not a list that maintains enchantment, check the count of all items that have the given id.
-						// otherwise, check only the count of items with exactly the needed enchantment level
-						if (inv.getInventoryItemCount(e.getItemId(), list.getMaintainEnchantment() ? e.getEnchantLevel() : -1, false) < ((Config.ALT_BLACKSMITH_USE_RECIPES || !e.getMaintainIngredient()) ? e.getItemCount() * _amount : e.getItemCount()))
+						final int needed = (Config.ALT_BLACKSMITH_USE_RECIPES || !e.getMaintainIngredient()) ? (int) requiredTotal : e.getItemCount();
+						if (inv.getInventoryItemCount(e.getItemId(), list.getMaintainEnchantment() ? e.getEnchantLevel() : -1, false) < needed)
 						{
 							player.sendPacket(SystemMessageId.NOT_ENOUGH_ITEMS);
 							return;
@@ -206,18 +219,17 @@ public class MultiSellChoose extends L2GameClientPacket
 				
 				for (Ingredient e : entry.getIngredients())
 				{
+					final int totalAmount = e.getItemCount() * _amount;
 					
 					if (e.getItemId() == CLAN_REPUTATION)
 					{
-						final int amount = e.getItemCount() * _amount;
-						
-						player.getClan().takeReputationScore(amount);
-						player.sendPacket(SystemMessage.getSystemMessage(SystemMessageId.S1_DEDUCTED_FROM_CLAN_REP).addNumber(amount));
+						player.getClan().takeReputationScore(totalAmount);
+						player.sendPacket(SystemMessage.getSystemMessage(SystemMessageId.S1_DEDUCTED_FROM_CLAN_REP).addNumber(totalAmount));
 					}
-					else if (e.getItemId() == 65436)
+					else if (e.getItemId() == PC_BANG_POINTS)
 					{
-						player.reducePcBangScore(e.getItemCount() * _amount);
-						player.sendPacket(new SystemMessage(SystemMessageId.USING_S1_PCPOINT).addNumber(e.getItemCount()));
+						player.reducePcBangScore(totalAmount);
+						player.sendPacket(new SystemMessage(SystemMessageId.USING_S1_PCPOINT).addNumber(totalAmount));
 					}
 					else
 					{
@@ -230,10 +242,9 @@ public class MultiSellChoose extends L2GameClientPacket
 						
 						if (Config.ALT_BLACKSMITH_USE_RECIPES || !e.getMaintainIngredient())
 						{
-							// if it's a stackable item, just reduce the amount from the first (only) instance that is found in the inventory
 							if (itemToTake.isStackable())
 							{
-								if (!player.destroyItem("Multisell", itemToTake.getObjectId(), (e.getItemCount() * _amount), player.getTarget(), true))
+								if (!player.destroyItem("Multisell", itemToTake.getObjectId(), totalAmount, player.getTarget(), true))
 								{
 									player.setMultiSell(null);
 									return;
@@ -241,16 +252,16 @@ public class MultiSellChoose extends L2GameClientPacket
 							}
 							else
 							{
-								// for non-stackable items, one of two scenaria are possible:
-								// a) list maintains enchantment: get the instances that exactly match the requested enchantment level
-								// b) list does not maintain enchantment: get the instances with the LOWEST enchantment level
-								
-								// a) if enchantment is maintained, then get a list of items that exactly match this enchantment
 								if (list.getMaintainEnchantment())
 								{
-									// loop through this list and remove (one by one) each item until the required amount is taken.
 									ItemInstance[] inventoryContents = inv.getAllItemsByItemId(e.getItemId(), e.getEnchantLevel(), false);
-									for (int i = 0; i < (e.getItemCount() * _amount); i++)
+									if (inventoryContents.length < totalAmount)
+									{
+										player.setMultiSell(null);
+										return;
+									}
+									
+									for (int i = 0; i < totalAmount; i++)
 									{
 										if (inventoryContents[i].isAugmented())
 											augmentation.add(inventoryContents[i].getAugmentation());
@@ -263,14 +274,17 @@ public class MultiSellChoose extends L2GameClientPacket
 									}
 								}
 								else
-								// b) enchantment is not maintained. Get the instances with the LOWEST enchantment level
 								{
-									for (int i = 1; i <= (e.getItemCount() * _amount); i++)
+									for (int i = 1; i <= totalAmount; i++)
 									{
 										ItemInstance[] inventoryContents = inv.getAllItemsByItemId(e.getItemId(), false);
+										if (inventoryContents.length == 0)
+										{
+											player.setMultiSell(null);
+											return;
+										}
 										
 										itemToTake = inventoryContents[0];
-										// get item with the LOWEST enchantment level from the inventory (0 is the lowest)
 										if (itemToTake.getEnchantLevel() > 0)
 										{
 											for (ItemInstance item : inventoryContents)
@@ -278,8 +292,6 @@ public class MultiSellChoose extends L2GameClientPacket
 												if (item.getEnchantLevel() < itemToTake.getEnchantLevel())
 												{
 													itemToTake = item;
-													
-													// nothing will have enchantment less than 0. If a zero-enchanted item is found, just take it
 													if (itemToTake.getEnchantLevel() == 0)
 														break;
 												}
@@ -296,21 +308,21 @@ public class MultiSellChoose extends L2GameClientPacket
 							}
 						}
 					}
-					
 				}
 				
-				// Generate the appropriate items
 				for (Ingredient e : entry.getProducts())
 				{
+					final int totalProduct = e.getItemCount() * _amount;
+					
 					if (e.getItemId() == CLAN_REPUTATION)
-						player.getClan().addReputationScore(e.getItemCount() * _amount);
+						player.getClan().addReputationScore(totalProduct);
 					else
 					{
 						if (e.isStackable())
-							inv.addItem("Multisell", e.getItemId(), e.getItemCount() * _amount, player, player.getTarget());
+							inv.addItem("Multisell", e.getItemId(), totalProduct, player, player.getTarget());
 						else
 						{
-							for (int i = 0; i < (e.getItemCount() * _amount); i++)
+							for (int i = 0; i < totalProduct; i++)
 							{
 								ItemInstance product = inv.addItem("Multisell", e.getItemId(), 1, player, player.getTarget());
 								if (product != null && list.getMaintainEnchantment())
@@ -324,36 +336,32 @@ public class MultiSellChoose extends L2GameClientPacket
 							}
 						}
 						
-						// msg part
 						SystemMessage sm;
-						
-						if (e.getItemCount() * _amount > 1)
-							sm = SystemMessage.getSystemMessage(SystemMessageId.EARNED_S2_S1_S).addItemName(e.getItemId()).addNumber(e.getItemCount() * _amount);
+						if (totalProduct > 1)
+							sm = SystemMessage.getSystemMessage(SystemMessageId.EARNED_S2_S1_S).addItemName(e.getItemId()).addNumber(totalProduct);
 						else
 						{
-							if (list.getMaintainEnchantment() && e.getEnchantLevel() > 0)
-								sm = SystemMessage.getSystemMessage(SystemMessageId.ACQUIRED_S1_S2).addNumber(e.getEnchantLevel()).addItemName(e.getItemId());
-							else
-								sm = SystemMessage.getSystemMessage(SystemMessageId.EARNED_ITEM_S1).addItemName(e.getItemId());
-						}
-						player.sendPacket(sm);
-					}
-				}
-				player.sendPacket(new ItemList(player, false));
-				
-				// All ok, send success message, remove items and add final product
-				player.sendPacket(SystemMessageId.SUCCESSFULLY_TRADED_WITH_NPC);
-				
-				StatusUpdate su = new StatusUpdate(player);
-				su.addAttribute(StatusUpdate.CUR_LOAD, player.getCurrentLoad());
-				player.sendPacket(su);
-				
-				// finally, give the tax to the castle...
-				if (npc != null && entry.getTaxAmount() > 0)
-					npc.getCastle().addToTreasury(entry.getTaxAmount() * _amount);
-				
-				break;
-			}
-		}
-	}
+if (list.getMaintainEnchantment() && e.getEnchantLevel() > 0)
+sm = SystemMessage.getSystemMessage(SystemMessageId.ACQUIRED_S1_S2).addNumber(e.getEnchantLevel()).addItemName(e.getItemId());
+else
+sm = SystemMessage.getSystemMessage(SystemMessageId.EARNED_ITEM_S1).addItemName(e.getItemId());
+}
+player.sendPacket(sm);
+}
+}
+player.sendPacket(new ItemList(player, false));
+player.sendPacket(SystemMessageId.SUCCESSFULLY_TRADED_WITH_NPC);
+StatusUpdate su = new StatusUpdate(player);
+su.addAttribute(StatusUpdate.CUR_LOAD, player.getCurrentLoad());
+player.sendPacket(su);
+if (npc != null && npc.getCastle() != null && entry.getTaxAmount() > 0)
+{
+final long tax = (long) entry.getTaxAmount() * _amount;
+if (tax > 0 && tax <= Integer.MAX_VALUE)
+npc.getCastle().addToTreasury((int) tax);
+}
+break;
+}
+}
+}
 }

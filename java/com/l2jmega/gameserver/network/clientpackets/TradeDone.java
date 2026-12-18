@@ -36,28 +36,38 @@ public final class TradeDone extends L2GameClientPacket
 			return;
 		}
 		
-		// Trade owner not found, or owner is different of packet sender.
 		final Player owner = trade.getOwner();
 		if (owner == null || !owner.equals(player))
 			return;
 		
-		// Trade partner not found, cancel trade
 		final Player partner = trade.getPartner();
-		if (partner == null || World.getInstance().getPlayer(partner.getObjectId()) == null)
+		if (partner == null || World.getInstance().getPlayer(partner.getObjectId()) == null || !partner.isOnline() || partner.isInOfflineMode() || partner.isOffline())
 		{
 			player.sendPacket(SystemMessageId.TARGET_IS_NOT_FOUND_IN_THE_GAME);
 			player.cancelActiveTrade();
 			return;
 		}
 		
-		if (!player.getAccessLevel().allowTransaction())
+		if (!owner.isInsideRadius(partner, 250, true, false))
+		{
+			player.sendPacket(SystemMessageId.TARGET_TOO_FAR);
+			player.cancelActiveTrade();
+			return;
+		}
+		
+		if (owner.isInStoreMode() || owner.isCrafting() || owner.getActiveWarehouse() != null || partner.isInStoreMode() || partner.isCrafting() || partner.getActiveWarehouse() != null)
+		{
+			player.cancelActiveTrade();
+			return;
+		}
+		
+		if (!player.getAccessLevel().allowTransaction() || !partner.getAccessLevel().allowTransaction())
 		{
 			player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
 			player.cancelActiveTrade();
 			return;
 		}
 		
-		// Sender under enchant process, close it.
 		if (owner.getActiveEnchantItem() != null)
 		{
 			owner.setActiveEnchantItem(null);
@@ -65,7 +75,6 @@ public final class TradeDone extends L2GameClientPacket
 			owner.sendPacket(SystemMessageId.ENCHANT_SCROLL_CANCELLED);
 		}
 		
-		// Partner under enchant process, close it.
 		if (partner.getActiveEnchantItem() != null)
 		{
 			partner.setActiveEnchantItem(null);
