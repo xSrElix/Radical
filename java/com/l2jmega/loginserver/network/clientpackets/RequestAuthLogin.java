@@ -156,14 +156,7 @@ public class RequestAuthLogin extends L2LoginClientPacket
 	    	            }
 	    	        }
 
-	    	        // Pequena pausa opcional para garantir que o kick seja processado (não obrigatório, mas ajuda em casos raros)
-	    	        try {
-	    	            Thread.sleep(500); // 0.5 segundo — seguro e não trava nada
-	    	        } catch (InterruptedException e) {
-	    	            Thread.currentThread().interrupt();
-	    	        }
-
-	    	        // 2. DEPOIS: Limpa o banco (agora com segurança que o player já foi removido)
+	    	        // 2. DEPOIS: Limpa o banco (sem sleep bloqueante no pool de login)
 	    	        try (Connection con = L2DatabaseFactory.getInstance().getConnection();
 	    	             PreparedStatement ps = con.prepareStatement("UPDATE accounts SET offline_mode = 0, offline_char_name = NULL WHERE login = ?"))
 	    	        {
@@ -175,15 +168,10 @@ public class RequestAuthLogin extends L2LoginClientPacket
 	    	        {
 	    	            _log.warning("Erro ao limpar offline_mode para " + _user + ": " + e);
 	    	        }
-
-	    	        // Desconecta o cliente na tela de login
-	    	        client.close(LoginFail.LoginFailReason.REASON_ACCOUNT_IN_USE);
-	    	        _log.info("Cliente desconectado na tela de login (Account in use) → " + _user);
-	    	        return;
 	    	    }
 
-	    	    // Sem Offline Farm → login normal
-	    	    _log.info("Nenhum Offline Farm → Prosseguindo com login normal para: " + _user);
+	    	    // Prossegue com login normal (inclusive após kickar Offline Farm na 1ª tentativa)
+	    	    _log.info("Prosseguindo com envio de LoginOk/ServerList para: " + _user);
 	    	    if (Config.SHOW_LICENCE)
 	    	        client.sendPacket(new LoginOk(client.getSessionKey()));
 	    	    else

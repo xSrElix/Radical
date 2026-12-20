@@ -13,7 +13,10 @@ import com.l2jmega.gameserver.network.serverpackets.SystemMessage;
 
 import java.util.StringTokenizer;
 
+import com.l2jmega.commons.concurrent.ThreadPool;
 import com.l2jmega.commons.lang.StringUtil;
+import com.l2jmega.gameserver.instancemanager.bossInstancedEvent.BossEvent;
+import com.l2jmega.gameserver.model.zone.ZoneId;
 
 import Base.AutoFarm.AutofarmPlayerRoutine;
 
@@ -68,7 +71,7 @@ public class VoicedAutoFarm implements IVoicedCommandHandler
                    activeChar.setRadius(activeChar.getRadius() - 200);
                    showAutoFarm(activeChar);
                }
-               activeChar.saveAutoFarmSettings();
+               ThreadPool.execute(activeChar::saveAutoFarmSettings);
            }
            return true;
        }
@@ -90,7 +93,7 @@ public class VoicedAutoFarm implements IVoicedCommandHandler
                    activeChar.setPage(activeChar.getPage() - 1);
                    showAutoFarm(activeChar);
                }
-               activeChar.saveAutoFarmSettings();
+               ThreadPool.execute(activeChar::saveAutoFarmSettings);
            }
            return true;
        }
@@ -112,7 +115,7 @@ public class VoicedAutoFarm implements IVoicedCommandHandler
                    activeChar.setHealPercent(activeChar.getHealPercent() - 10);
                    showAutoFarm(activeChar);
                }
-               activeChar.saveAutoFarmSettings();
+               ThreadPool.execute(activeChar::saveAutoFarmSettings);
            }
            return true;
        }
@@ -134,7 +137,7 @@ public class VoicedAutoFarm implements IVoicedCommandHandler
                    activeChar.setHpPotionPercentage(activeChar.getHpPotionPercentage() - 5);
                    showAutoFarm(activeChar);
                }
-               activeChar.saveAutoFarmSettings();
+               ThreadPool.execute(activeChar::saveAutoFarmSettings);
            }
            return true;
        }
@@ -156,7 +159,7 @@ public class VoicedAutoFarm implements IVoicedCommandHandler
                    activeChar.setMpPotionPercentage(activeChar.getMpPotionPercentage() - 5);
                    showAutoFarm(activeChar);
                }
-               activeChar.saveAutoFarmSettings();
+               ThreadPool.execute(activeChar::saveAutoFarmSettings);
            }
            return true;
        }
@@ -176,7 +179,16 @@ public class VoicedAutoFarm implements IVoicedCommandHandler
                    || activeChar.isProcessingTransaction()
                    || activeChar.isInOlympiadMode()
                    || OlympiadManager.getInstance().isRegistered(activeChar)
-                   || activeChar.isInJail())
+                   || activeChar.isInJail()
+                   || activeChar._inEventTvT
+                   || activeChar._inEventCTF
+                   || activeChar.isInLastHero()
+                   || activeChar.isArenaProtection()
+                   || activeChar.isInArenaEvent()
+                   || BossEvent.getInstance().eventPlayers.contains(activeChar)
+                   || activeChar.isInsideZone(ZoneId.PEACE)
+                   || activeChar.isInsideZone(ZoneId.SIEGE)
+                   || activeChar.isInsideZone(ZoneId.OLYMPIAD))
                {
                    activeChar.sendMessage("You cannot activate AutoFarm in your current state.");
                    return true;
@@ -192,7 +204,7 @@ public class VoicedAutoFarm implements IVoicedCommandHandler
        {
            activeChar.setNoBuffProtection(!activeChar.isNoBuffProtected());
            showAutoFarm(activeChar);
-           activeChar.saveAutoFarmSettings();
+           ThreadPool.execute(activeChar::saveAutoFarmSettings);
            return true;
        }
        else if (command.startsWith("enableAntiKs"))
@@ -210,7 +222,7 @@ public class VoicedAutoFarm implements IVoicedCommandHandler
                activeChar.sendPacket(new ExShowScreenMessage("Respct Hunt Off", 3 * 1000, SMPOS.TOP_CENTER, false));
            }
            
-           activeChar.saveAutoFarmSettings();
+           ThreadPool.execute(activeChar::saveAutoFarmSettings);
            showAutoFarm(activeChar);
            return true;
        }
@@ -227,7 +239,7 @@ public class VoicedAutoFarm implements IVoicedCommandHandler
                activeChar.sendPacket(new SystemMessage(SystemMessageId.DESACTIVATE_SUMMON_ACTACK));
                activeChar.sendPacket(new ExShowScreenMessage("Auto Farm Summon Attack Off", 3 * 1000, SMPOS.TOP_CENTER, false));
            }
-           activeChar.saveAutoFarmSettings();
+           ThreadPool.execute(activeChar::saveAutoFarmSettings);
            showAutoFarm(activeChar);
            return true;
        }
@@ -249,7 +261,7 @@ public class VoicedAutoFarm implements IVoicedCommandHandler
                    activeChar.setSummonSkillPercent(activeChar.getSummonSkillPercent() - 10);
                    showAutoFarm(activeChar);
                }
-               activeChar.saveAutoFarmSettings();
+               ThreadPool.execute(activeChar::saveAutoFarmSettings);
            }
            return true;
        }
@@ -264,7 +276,7 @@ public class VoicedAutoFarm implements IVoicedCommandHandler
            
            int monsterId = ((Monster) target).getNpcId();
            activeChar.ignoredMonster(monsterId);
-           activeChar.saveAutoFarmSettings();
+           ThreadPool.execute(activeChar::saveAutoFarmSettings);
            activeChar.sendMessage(target.getName() + " has been added to the ignore list.");
            return true;
        }
@@ -279,7 +291,7 @@ public class VoicedAutoFarm implements IVoicedCommandHandler
            
            int monsterId = ((Monster) target).getNpcId();
            activeChar.activeMonster(monsterId);
-           activeChar.saveAutoFarmSettings();
+           ThreadPool.execute(activeChar::saveAutoFarmSettings);
            activeChar.sendMessage(target.getName() + " has been removed from the ignore list.");
            return true;
        }

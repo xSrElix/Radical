@@ -64,68 +64,32 @@ public final class AuthLogin extends L2GameClientPacket
 	    if (Hwid.isProtectionOn())
 	    {
 	        if (!Hwid.doAuthLogin(client, _data, _loginName))
+	        {
+	            _log.warning("AuthLogin bloqueado pelo Hwid.doAuthLogin para conta: " + _loginName);
 	            return;
+	        }
 	    }
 
 	    final SessionKey key = new SessionKey(_loginKey1, _loginKey2, _playKey1, _playKey2);
 
-	 // ===================================================================
-	 // VERIFICAÇÃO CORRETA DO OFFLINE FARM (NUNCA MAIS VAI DERRUBAR OUTROS)
-	 // ===================================================================
-	 try (Connection con = L2DatabaseFactory.getInstance().getConnection();
-	      PreparedStatement ps = con.prepareStatement("SELECT offline_mode FROM accounts WHERE login = ?"))
-	 {
-	     ps.setString(1, _loginName);
-	     try (ResultSet rs = ps.executeQuery())
-	     {
-	    	// ===================================================================
-	    	 // REMOVIDO: Verificação de offline_mode aqui (agora é feita no LoginServer)
-	    	 // ===================================================================
-
-	    	 if (client.getAccountName() == null)
-	    	 {
-	    	     _log.info("AuthLogin: Verificando se conta já está registrada no GameServer: " + _loginName);
-	    	     
-	    	     if (LoginServerThread.getInstance().addGameServerLogin(_loginName.toLowerCase(), client))
-	    	     {
-	    	         client.setAccountName(_loginName.toLowerCase());
-	    	         LoginServerThread.getInstance().addWaitingClientAndSendRequest(_loginName.toLowerCase(), client, key);
-	    	         _log.info("Login aceito e enviado ao LoginServer → Conta: " + _loginName);
-	    	     }
-	    	     else
-	    	     {
-	    	         _log.warning("Login REJEITADO → Conta já em uso ou Offline Farm ativo: " + _loginName);
-	    	         client.close(new AuthLoginFail(1));  // Erro genérico ou use 6 se preferir
-	    	     }
-	    	 }
-	    	 else
-	    	 {
-	    	     _log.warning("AccountName já definido no client — possível problema: " + _loginName);
-	    	     client.closeNow();
-	    	 }
-	     }
-	 }
-	 catch (Exception e)
-	 {
-	     _log.warning("Erro ao verificar offline_mode para a conta " + _loginName + ": " + e);
-	 }
-
-	 // ===================================================================
-	 // CONTINUA O LOGIN NORMAL (só chega aqui se NÃO estiver em offline farm)
-	 // ===================================================================
-	 if (client.getAccountName() == null)
-	 {
-	     if (LoginServerThread.getInstance().addGameServerLogin(_loginName, client))
-	     {
-	         client.setAccountName(_loginName);
-	         LoginServerThread.getInstance().addWaitingClientAndSendRequest(_loginName, client, key);
-	         _log.info("Login aceito → Conta: " + _loginName);
-	     }
-	     else
-	     {
-	         _log.warning("Login REJEITADO → Conta já em uso: " + _loginName);
-	         client.closeNow();
-	     }
-	 }
+	    if (client.getAccountName() == null)
+	    {
+	        if (LoginServerThread.getInstance().addGameServerLogin(_loginName, client))
+	        {
+	            client.setAccountName(_loginName);
+	            LoginServerThread.getInstance().addWaitingClientAndSendRequest(_loginName, client, key);
+	            _log.info("Login aceito e PlayerAuthRequest enviado ao LoginServer → Conta: " + _loginName);
+	        }
+	        else
+	        {
+	            _log.warning("Login REJEITADO → Conta já em uso ou Offline Farm ativo: " + _loginName);
+	            client.close(new AuthLoginFail(1));
+	        }
+	    }
+	    else
+	    {
+	        _log.warning("AccountName já definido no client — possível problema: " + _loginName);
+	        client.closeNow();
+	    }
 	}
 }

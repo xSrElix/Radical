@@ -102,16 +102,8 @@ public class EnterWorld extends L2GameClientPacket
 	    if (activeChar == null)
 	        return;
 
-	 // Offline Farm agora é kickado no LoginServer (RequestAuthLogin)
-	 // Nenhuma verificação necessária aqui para evitar conflitos.
-	 getClient().setAccountInOfflineMode(false, null);
-
-	    if (activeChar == null)
-	    {
-	        _log.warning("EnterWorld failed! activeChar is null...");
-	        getClient().closeNow();
-	        return;
-	    }
+	    if (getClient().isAccountInOfflineMode())
+	        getClient().setAccountInOfflineMode(false, null);
 
 	    getClient().setState(GameClientState.IN_GAME);
 	    activeChar.sendPacket(SystemMessageId.WELCOME_TO_LINEAGE);

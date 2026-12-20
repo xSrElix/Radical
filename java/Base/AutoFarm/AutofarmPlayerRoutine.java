@@ -8,6 +8,7 @@ import com.l2jmega.gameserver.geoengine.GeoEngine;
 import com.l2jmega.gameserver.handler.IItemHandler;
 import com.l2jmega.gameserver.handler.ItemHandler;
 import com.l2jmega.gameserver.handler.voicedcommandhandlers.VoicedAutoFarm;
+import com.l2jmega.gameserver.instancemanager.bossInstancedEvent.BossEvent;
 import com.l2jmega.gameserver.model.L2ShortCut;
 import com.l2jmega.gameserver.model.L2Skill;
 import com.l2jmega.gameserver.model.WorldObject;
@@ -34,6 +35,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 
 public class AutofarmPlayerRoutine
@@ -46,6 +48,8 @@ public class AutofarmPlayerRoutine
 	private final Player player;
 	private final List<Monster> _candidates = new ArrayList<>();
 	private ScheduledFuture<?> _task;
+	private volatile boolean _running = false;
+	private final AtomicBoolean _executing = new AtomicBoolean(false);
 	private Creature committedTarget = null;
 
 	public AutofarmPlayerRoutine(Player player)
@@ -59,6 +63,7 @@ public class AutofarmPlayerRoutine
 	{
 		if (_task == null)
 		{
+			_running = true;
 			_task = ThreadPool.scheduleAtFixedRate(this::executeRoutine, 450, 450);
 
 			if (player.isOnline())
@@ -71,6 +76,7 @@ public class AutofarmPlayerRoutine
 
 	public synchronized void stop()
 	{
+		_running = false;
 		if (_task != null)
 		{
 			_task.cancel(false);
@@ -89,56 +95,70 @@ public class AutofarmPlayerRoutine
 
 	public void executeRoutine()
 	{
-		if (!player.isOnline() && !player.isInOfflineMode())
-		{
-			stop();
+		if (!_running || _task == null || !_executing.compareAndSet(false, true))
 			return;
-		}
 
-		if (player.isDead()
-			|| player.isAlikeDead()
-			|| player.isInStoreMode()
-			|| player.isCrafting()
-			|| player.isProcessingTransaction()
-			|| player.isInOlympiadMode()
-			|| player.isInJail()
-			|| player._inEventTvT
-			|| player._inEventCTF
-			|| player.isInLastHero()
-			|| player.isArenaProtection())
+		try
 		{
-			stop();
-			player.setAutoFarm(false);
-			return;
-		}
-
-		if (player.isNoBuffProtected() && player.getAllEffects().length <= 8)
-		{
-			stop();
-			player.setAutoFarm(false);
-			if (player.isOnline() && !player.isInOfflineMode())
+			if (!player.isOnline() && !player.isInOfflineMode())
 			{
-				player.sendMessage("You don't have buffs to use autofarm.");
-				player.broadcastUserInfo();
-				VoicedAutoFarm.showAutoFarm(player);
+				stop();
+				return;
 			}
-			return;
-		}
 
-		calculatePotions();
-		checkSpoil();
-		targetEligibleCreature();
-		if (player.isMageClass())
-		{
-			useAppropriateSpell();
+			if (player.isDead()
+				|| player.isAlikeDead()
+				|| player.isInStoreMode()
+				|| player.isCrafting()
+				|| player.isProcessingTransaction()
+				|| player.isInOlympiadMode()
+				|| player.isInJail()
+				|| player._inEventTvT
+				|| player._inEventCTF
+				|| player.isInLastHero()
+				|| player.isArenaProtection()
+				|| player.isInArenaEvent()
+				|| BossEvent.getInstance().eventPlayers.contains(player)
+				|| player.isInsideZone(ZoneId.PEACE)
+				|| player.isInsideZone(ZoneId.SIEGE)
+				|| player.isInsideZone(ZoneId.OLYMPIAD))
+			{
+				stop();
+				player.setAutoFarm(false);
+				return;
+			}
+
+			if (player.isNoBuffProtected() && player.getAllEffects().length <= 8)
+			{
+				stop();
+				player.setAutoFarm(false);
+				if (player.isOnline() && !player.isInOfflineMode())
+				{
+					player.sendMessage("You don't have buffs to use autofarm.");
+					player.broadcastUserInfo();
+					VoicedAutoFarm.showAutoFarm(player);
+				}
+				return;
+			}
+
+			calculatePotions();
+			checkSpoil();
+			targetEligibleCreature();
+			if (player.isMageClass())
+			{
+				useAppropriateSpell();
+			}
+			else
+			{
+				if (shotcutsContainAttack())
+					physicalAttack();
+				useAppropriateSpell();
+			}
 		}
-		else
+		finally
 		{
-			if (shotcutsContainAttack())
-				attack();
-			useAppropriateSpell();
+			_executing.set(false);
 		}
-		checkSpoil();
 	}
 
 	private void attack()
@@ -228,17 +248,19 @@ public class AutofarmPlayerRoutine
 
 	private double getHpPercentage()
 	{
-		return player.getCurrentHp() * 100.0d / player.getMaxHp();
+		final int maxHp = player.getMaxHp();
+		return maxHp > 0 ? (player.getCurrentHp() * 100.0d / maxHp) : 100.0d;
 	}
 
 	private double percentageMpIsLessThan()
 	{
-		return player.getCurrentMp() * 100.0d / player.getMaxMp();
+		final int maxMp = player.getMaxMp();
+		return maxMp > 0 ? (player.getCurrentMp() * 100.0d / maxMp) : 100.0d;
 	}
 
 	private double percentageHpIsLessThan()
 	{
-		return player.getCurrentHp() * 100.0d / player.getMaxHp();
+		return getHpPercentage();
 	}
 
 	private boolean shotcutsContainAttack()
@@ -342,10 +364,8 @@ public class AutofarmPlayerRoutine
 			if (!committedTarget.isDead())
 			{
 				if (GeoEngine.getInstance().canSeeTarget(player, committedTarget))
-				{
-					attack();
 					return;
-				}
+
 				committedTarget = null;
 				selectNewTarget();
 				return;
@@ -416,17 +436,42 @@ public class AutofarmPlayerRoutine
 		if (_candidates.isEmpty())
 			return;
 
+		Monster closest = _candidates.get(0);
 		if (_candidates.size() > 1)
-			_candidates.sort((o1, o2) -> Double.compare(player.getDistanceSq(o1), player.getDistanceSq(o2)));
-
-		for (Monster mob : _candidates)
 		{
-			if (GeoEngine.getInstance().canSeeTarget(player, mob))
+			double minDist = player.getDistanceSq(closest);
+			for (int i = 1; i < _candidates.size(); i++)
 			{
-				committedTarget = mob;
-				player.setTarget(mob);
-				_candidates.clear();
-				return;
+				final Monster cand = _candidates.get(i);
+				final double dist = player.getDistanceSq(cand);
+				if (dist < minDist)
+				{
+					minDist = dist;
+					closest = cand;
+				}
+			}
+		}
+
+		if (GeoEngine.getInstance().canSeeTarget(player, closest))
+		{
+			committedTarget = closest;
+			player.setTarget(closest);
+			_candidates.clear();
+			return;
+		}
+
+		if (_candidates.size() > 1)
+		{
+			_candidates.sort((o1, o2) -> Double.compare(player.getDistanceSq(o1), player.getDistanceSq(o2)));
+			for (Monster mob : _candidates)
+			{
+				if (mob != closest && GeoEngine.getInstance().canSeeTarget(player, mob))
+				{
+					committedTarget = mob;
+					player.setTarget(mob);
+					_candidates.clear();
+					return;
+				}
 			}
 		}
 		_candidates.clear();
@@ -510,10 +555,10 @@ forceUseItem(728);
 }
 private void forceUseItem(int itemId)
 {
-if (player.isDead() || player.isAlikeDead() || player.isInOlympiadMode() || player.isOutOfControl() || player.isAllSkillsDisabled())
+if (player.isDead() || player.isAlikeDead() || player.isInOlympiadMode() || player.isOutOfControl() || player.isAllSkillsDisabled() || player.getInventory() == null)
 return;
 final ItemInstance potion = player.getInventory().getItemByItemId(itemId);
-if (potion == null)
+if (potion == null || potion.getEtcItem() == null)
 return;
 final IItemHandler handler = ItemHandler.getInstance().getItemHandler(potion.getEtcItem());
 if (handler != null)

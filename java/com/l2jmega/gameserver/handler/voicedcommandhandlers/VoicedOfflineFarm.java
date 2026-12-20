@@ -94,7 +94,7 @@ public class VoicedOfflineFarm implements IVoicedCommandHandler
         int offlineCount = 0;
         for (Player player : World.getInstance().getPlayers())
         {
-            if (player.isInOfflineMode())
+            if (player.isInOfflineMode() || player.isOfflineFarmPending())
             {
                 String playerIp = player.getOfflineIp();
                 if (playerIp == null || playerIp.equals("0.0.0.0") || playerIp.isEmpty())
@@ -113,10 +113,10 @@ public class VoicedOfflineFarm implements IVoicedCommandHandler
             return true;
         }
 
-        // ==================== SÓ AGORA COBRA O ITEM (FREE) ====================
+        // ==================== PRÉ-VALIDAÇÃO DO ITEM (FREE) SEM CONSUMIR ANTES DOS 5s ====================
         if (!isVip)
         {
-            if (!activeChar.destroyItemByItemId("OfflineFarm", Config.OFFLINE_FARM_ITEM_ID, Config.OFFLINE_FARM_ITEM_COUNT, activeChar, true))
+            if (activeChar.getInventory().getInventoryItemCount(Config.OFFLINE_FARM_ITEM_ID, -1) < Config.OFFLINE_FARM_ITEM_COUNT)
             {
                 activeChar.sendMessage("Você precisa de " + Config.OFFLINE_FARM_ITEM_COUNT + "x Offline Farm Coin (ID: " + Config.OFFLINE_FARM_ITEM_ID + ")");
                 return true;
@@ -143,6 +143,14 @@ public class VoicedOfflineFarm implements IVoicedCommandHandler
                 {
                     activeChar.setIsInvul(false);
                     activeChar.restoreOriginalAppearance();
+                    return;
+                }
+
+                if (!isVip && !activeChar.destroyItemByItemId("OfflineFarm", Config.OFFLINE_FARM_ITEM_ID, Config.OFFLINE_FARM_ITEM_COUNT, activeChar, true))
+                {
+                    activeChar.setIsInvul(false);
+                    activeChar.restoreOriginalAppearance();
+                    activeChar.sendMessage("Você precisa de " + Config.OFFLINE_FARM_ITEM_COUNT + "x Offline Farm Coin (ID: " + Config.OFFLINE_FARM_ITEM_ID + ")");
                     return;
                 }
 

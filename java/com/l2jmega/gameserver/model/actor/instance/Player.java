@@ -71,6 +71,7 @@ import com.l2jmega.gameserver.model.L2Skill;
 import com.l2jmega.gameserver.model.L2Skill.SkillTargetType;
 import com.l2jmega.gameserver.model.L2SkillLearn;
 import com.l2jmega.gameserver.model.MacroList;
+import com.l2jmega.gameserver.model.OfflineFarmManager;
 import com.l2jmega.gameserver.model.PetDataEntry;
 import com.l2jmega.gameserver.model.ShortCuts;
 import com.l2jmega.gameserver.model.ShotType;
@@ -3253,6 +3254,14 @@ public class Player extends Playable
 	        return "OFFLINE_FARM";
 	    }
 	}
+
+	public String getRealAccountName()
+	{
+	    if (_accountName != null)
+	        return _accountName;
+
+	    return getClient() != null ? getClient().getAccountName() : null;
+	}
 	
 	public Map<Integer, String> getAccountChars()
 	{
@@ -6433,36 +6442,6 @@ public class Player extends Playable
 		{
 			_log.severe("Could not restore char data: " + e);
 		}
-		
-		// === OFFLINE FARM: REATIVAÇÃO PERFEITA APÓS RESTART ===
-		if (player != null && player.isOffline() && player.isInOfflineMode())
-		{
-		    player.setAutoFarm(true);
-
-		    // Força recriação da rotina de autofarm (a antiga some no restart)
-		    if (player.getAutofarmRoutine() == null)
-		    {
-		        new AutofarmPlayerRoutine(player).start();
-		        _log.info("Autofarm RECRIADO com sucesso após restart para: " + player.getName());
-		    }
-		    else
-		    {
-		        player.getAutofarmRoutine().start();
-		    }
-
-		    // Variável "final" para usar dentro do lambda (resolve o erro do Java)
-		    final Player offlinePlayer = player;
-
-		    // Garante que o AI não fique travado (roda depois de 3 segundos)
-		    ThreadPool.schedule(() -> {
-		        if (offlinePlayer != null && offlinePlayer.isInOfflineMode() && !offlinePlayer.isOnline())
-		        {
-		            offlinePlayer.getAI().setIntention(CtrlIntention.ACTIVE);
-		            _log.info("AI reativado para offline farm: " + offlinePlayer.getName());
-		        }
-		    }, 3000);
-		}
-		// ================================================
 
 		return player;
 	}
@@ -10723,6 +10702,7 @@ public class Player extends Playable
 		{
 			try
 			{
+				OfflineFarmManager.getInstance().unregisterOfflinePlayer(this);
 				World.getInstance().removePlayer(this); // force remove in case of crash during teleport
 			}
 			catch (Exception e)

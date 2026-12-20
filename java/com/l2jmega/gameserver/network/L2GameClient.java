@@ -35,6 +35,7 @@ import com.l2jmega.gameserver.LoginServerThread;
 import com.l2jmega.gameserver.data.PlayerNameTable;
 import com.l2jmega.gameserver.data.sql.ClanTable;
 import com.l2jmega.gameserver.model.CharSelectInfoPackage;
+import com.l2jmega.gameserver.model.OfflineFarmManager;
 import com.l2jmega.gameserver.model.World;
 import com.l2jmega.gameserver.model.actor.ai.CtrlIntention;
 import com.l2jmega.gameserver.model.actor.instance.Player;
@@ -991,6 +992,7 @@ public final class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> i
 			setActiveChar(null);
 			World.getInstance().removePlayer(player);
 			World.getInstance().addPlayer(player);
+			OfflineFarmManager.getInstance().registerOfflinePlayer(getAccountName(), player);
 			
 			ThreadPool.schedule(() ->
 			{

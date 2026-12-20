@@ -197,6 +197,8 @@ public class LoginServerThread extends Thread
 						_log.warning("[C]\n" + HexUtil.printData(decrypt));
 					
 					int packetType = decrypt[0] & 0xff;
+					try
+					{
 					switch (packetType)
 					{
 						case 0x00:
@@ -290,17 +292,23 @@ public class LoginServerThread extends Thread
 						case 0x03:
 							PlayerAuthResponse par = new PlayerAuthResponse(decrypt);
 							String account = par.getAccount();
+							_log.info("PlayerAuthResponse recebido para " + account + " | authed=" + par.isAuthed());
 							WaitingClient wcToRemove = null;
 							synchronized (_waitingClients)
 							{
 								for (WaitingClient wc : _waitingClients)
 								{
 									if (wc.account.equals(account))
+									{
 										wcToRemove = wc;
+										break;
+									}
 								}
+								if (wcToRemove != null)
+									_waitingClients.remove(wcToRemove);
 							}
 							
-							if (wcToRemove != null)
+							if (wcToRemove != null && wcToRemove.gameClient != null)
 							{
 								if (par.isAuthed())
 								{
@@ -310,17 +318,20 @@ public class LoginServerThread extends Thread
 									sendPacket(pig);
 									wcToRemove.gameClient.setState(GameClientState.AUTHED);
 									wcToRemove.gameClient.setSessionId(wcToRemove.session);
-									CharSelectInfo cl = new CharSelectInfo(wcToRemove.account, wcToRemove.gameClient.getSessionId().playOkID1);
-									wcToRemove.gameClient.getConnection().sendPacket(cl);
-									wcToRemove.gameClient.setCharSelection(cl.getCharInfo());
+									if (wcToRemove.gameClient.getConnection() != null)
+									{
+										CharSelectInfo cl = new CharSelectInfo(wcToRemove.account, wcToRemove.gameClient.getSessionId().playOkID1);
+										wcToRemove.gameClient.getConnection().sendPacket(cl);
+										wcToRemove.gameClient.setCharSelection(cl.getCharInfo());
+									}
 								}
 								else
 								{
 									_log.warning("Session key is not correct. closing connection");
-									wcToRemove.gameClient.getConnection().sendPacket(new AuthLoginFail(1));
+									if (wcToRemove.gameClient.getConnection() != null)
+										wcToRemove.gameClient.getConnection().sendPacket(new AuthLoginFail(1));
 									wcToRemove.gameClient.closeNow();
 								}
-								_waitingClients.remove(wcToRemove);
 							}
 							break;
 						case 0x04: // KickPlayer - vindo do LoginServer (Offline Farm ou duplicado)
@@ -330,14 +341,16 @@ public class LoginServerThread extends Thread
 
 						    _log.info("Recebido KICK do LoginServer para conta: " + kickedAccount + " → removendo jogador online + Offline Farm");
 
-						    // 1. Kick normal (mantém o comportamento original do pack)
+						    // 1. Kick normal + Offline Farm (doKickPlayer já aciona kickOfflineForAccount)
 						    doKickPlayer(kickedAccount);
-
-						    // 2. Kick forçado do Offline Farm (client = null)
-						    OfflineFarmManager.getInstance().kickOfflineForAccount(kickedAccount);
 
 						    break;
 						}
+					}
+					}
+					catch (Exception e)
+					{
+						_log.log(Level.SEVERE, "Erro ao processar pacote do LoginServer: " + packetType, e);
 					}
 				}
 			}
@@ -448,8 +461,9 @@ public class LoginServerThread extends Thread
 	        {
 	            _log.info("KICKANDO SESSÃO OFFLINE FARM para login normal: " + account);
 	            
-	            // PRIMEIRO avisa o LoginServer que a conta saiu
+	            // PRIMEIRO avisa o LoginServer que a conta saiu e desmarca o modo offline do cliente antigo
 	            sendLogout(account);
+	            oldClient.setAccountInOfflineMode(false, null);
 	            
 	            // Depois remove do mapa e fecha a conexão fantasma
 	            _accountsInGameServer.remove(account);
@@ -467,6 +481,7 @@ public class LoginServerThread extends Thread
 	        }
 	    }
 
+	    OfflineFarmManager.getInstance().kickOfflineForAccount(account);
 	    _accountsInGameServer.put(account, client);
 	    return true;
 	}
