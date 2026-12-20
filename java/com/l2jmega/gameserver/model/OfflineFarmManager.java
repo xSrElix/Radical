@@ -140,8 +140,6 @@ public class OfflineFarmManager
             player.setOffline(false);
             player.setAutoFarm(false);
 
-            if (player.getBot() != null)
-                player.getBot().stop();
             if (player.getAutofarmRoutine() != null)
                 player.getAutofarmRoutine().stop();
 

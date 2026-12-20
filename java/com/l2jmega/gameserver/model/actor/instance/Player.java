@@ -101,6 +101,7 @@ import com.l2jmega.gameserver.model.base.Experience;
 import com.l2jmega.gameserver.model.base.Sex;
 import com.l2jmega.gameserver.model.base.SubClass;
 import com.l2jmega.gameserver.model.entity.Castle;
+import com.l2jmega.gameserver.model.entity.CursedWeapon;
 import com.l2jmega.gameserver.model.entity.Duel.DuelState;
 import com.l2jmega.gameserver.model.entity.Hero;
 import com.l2jmega.gameserver.model.entity.Siege;
@@ -10614,6 +10615,9 @@ public class Player extends Playable
 			// Stop signets & toggles effects.
 			for (L2Effect effect : getAllEffects())
 			{
+				if (effect == null || effect.getSkill() == null)
+					continue;
+				
 				if (effect.getSkill().isToggle())
 				{
 					effect.exit();
@@ -10632,7 +10636,11 @@ public class Player extends Playable
 			// Remove the Player from the world
 			decayMe();
 			
-			_bot.stop();
+			if (_bot != null)
+			{
+				_bot.stop();
+				_bot = null;
+			}
 			
 			// If a party is in progress, leave it
 			if (isInParty())
@@ -10684,9 +10692,13 @@ public class Player extends Playable
 			clearDepositedFreight();
 			
 			if (isCursedWeaponEquipped())
-				CursedWeaponsManager.getInstance().getCursedWeapon(_cursedWeaponEquippedId).setPlayer(null);
+			{
+				final CursedWeapon cw = CursedWeaponsManager.getInstance().getCursedWeapon(_cursedWeaponEquippedId);
+				if (cw != null)
+					cw.setPlayer(null);
+			}
 			
-			if (getClanId() > 0)
+			if (getClanId() > 0 && getClan() != null)
 				getClan().broadcastToOtherOnlineMembers(new PledgeShowMemberListUpdate(this), this);
 			
 			if (isSeated())
@@ -10695,8 +10707,6 @@ public class Player extends Playable
 				if (object instanceof StaticObject)
 					((StaticObject) object).setBusy(false);
 			}
-			
-			World.getInstance().removePlayer(this); // force remove in case of crash during teleport
 			
 			DonationManager.getInstance().offlinePlayer(this);
 			
@@ -10708,6 +10718,17 @@ public class Player extends Playable
 		catch (Exception e)
 		{
 			_log.log(Level.WARNING, "Exception on deleteMe()" + e.getMessage(), e);
+		}
+		finally
+		{
+			try
+			{
+				World.getInstance().removePlayer(this); // force remove in case of crash during teleport
+			}
+			catch (Exception e)
+			{
+				_log.log(Level.WARNING, "Exception removing player from World on cleanup(): " + e.getMessage(), e);
+			}
 		}
 	}
 	
