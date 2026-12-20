@@ -9,6 +9,7 @@ import java.util.logging.Logger;
 
 import com.l2jmega.Config;
 import com.l2jmega.L2DatabaseFactory;
+import com.l2jmega.gameserver.handler.voicedcommandhandlers.VoicedAutoPotion;
 import com.l2jmega.gameserver.model.actor.instance.Player;
 import com.l2jmega.gameserver.model.zone.ZoneId;
 import com.l2jmega.gameserver.data.PlayerNameTable;
@@ -68,6 +69,9 @@ public class OfflineFarmManager
                         continue;
                     }
 
+                    if (!Config.STORE_SKILL_COOLTIME)
+                        player.restoreEffects();
+
                     if (player.isDead() || player.isAlikeDead() || player.isInJail() || player.isInsideZone(ZoneId.PEACE) || player.isInsideZone(ZoneId.SIEGE))
                     {
                         clearOfflineStatus(account);
@@ -101,7 +105,21 @@ public class OfflineFarmManager
                     player.restoreAutoSoulShots(); // Restaura e ativa SS/BSS salvos
                     registerOfflinePlayer(account, player);
                     count++;
-                    _log.info("Offline Farm carregado: " + player.getName() + " | IP: " + ip);
+
+                    int totalBuffs = 0;
+                    int toggleCount = 0;
+                    for (L2Effect effect : player.getAllEffects())
+                    {
+                        if (effect != null && effect.getSkill() != null)
+                        {
+                            if (effect.getSkill().isToggle())
+                                toggleCount++;
+                            else
+                                totalBuffs++;
+                        }
+                    }
+                    final boolean autoPotionOn = VoicedAutoPotion.userAcpMap.containsKey(player.getObjectId());
+                    _log.info("Offline Farm carregado: " + player.getName() + " | IP: " + ip + " | Buffs: " + totalBuffs + " | Toggles: " + toggleCount + " | AutoSS: " + player.getAutoSoulShot() + " | AutoPotion: " + (autoPotionOn ? "ON" : "OFF"));
                 }
             }
         }

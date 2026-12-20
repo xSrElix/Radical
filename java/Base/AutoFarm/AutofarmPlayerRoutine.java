@@ -207,6 +207,13 @@ public class AutofarmPlayerRoutine
 			if (skill.getSkillType() == L2SkillType.SIGNET || skill.getSkillType() == L2SkillType.SIGNET_CASTTIME)
 				continue;
 
+			if (skill.isToggle())
+			{
+				if (player.getFirstEffect(skillId) != null)
+					continue;
+				return skill;
+			}
+
 			if (!player.checkDoCastConditions(skill))
 				continue;
 

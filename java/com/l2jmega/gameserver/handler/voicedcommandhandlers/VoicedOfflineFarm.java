@@ -133,7 +133,6 @@ public class VoicedOfflineFarm implements IVoicedCommandHandler
         activeChar.setOfflineIp(myIp);
         activeChar.setOfflineFarmAppearance();
         activeChar.setIsInvul(true);
-        activeChar.storeAutoSoulShots(); // Salva SS/BSS antes de offline
         activeChar.sendPacket(new ExShowScreenMessage("Offline Farm ativado! Desconectando em 5 segundos...", 8000, SMPOS.TOP_CENTER, true));
 
         ThreadPool.schedule(() -> {
@@ -156,8 +155,9 @@ public class VoicedOfflineFarm implements IVoicedCommandHandler
 
                 try (Connection con = L2DatabaseFactory.getInstance().getConnection())
                 {
+                    activeChar.storeAutoSoulShots();
                     activeChar.store();
-                    activeChar.storeEffect(false);
+                    activeChar.storeEffect(true);
 
                     try (PreparedStatement ps = con.prepareStatement("UPDATE accounts SET lastIP = ? WHERE login = ?"))
                     {

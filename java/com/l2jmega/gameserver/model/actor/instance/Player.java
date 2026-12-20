@@ -119,6 +119,7 @@ import com.l2jmega.gameserver.model.item.kind.Item;
 import com.l2jmega.gameserver.model.item.kind.Weapon;
 import com.l2jmega.gameserver.model.item.type.ActionType;
 import com.l2jmega.gameserver.model.item.type.ArmorType;
+import com.l2jmega.gameserver.model.item.type.CrystalType;
 import com.l2jmega.gameserver.model.item.type.EtcItemType;
 import com.l2jmega.gameserver.model.item.type.WeaponType;
 import com.l2jmega.gameserver.model.itemcontainer.Inventory;
@@ -6791,7 +6792,7 @@ public class Player extends Playable
 		if (isPhantom())
 			return;
 		
-		if (!Config.STORE_SKILL_COOLTIME)
+		if (!Config.STORE_SKILL_COOLTIME && !isInOfflineMode() && !isOfflineFarmPending())
 			return;
 		
 		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
@@ -6829,7 +6830,8 @@ public class Player extends Playable
 							continue;
 						
 						storedSkills.add(skill.getReuseHashCode());
-						if (!effect.isHerbEffect() && effect.getInUse() && !skill.isToggle())
+						final boolean allowToggle = isInOfflineMode() || isOfflineFarmPending();
+						if (!effect.isHerbEffect() && effect.getInUse() && (!skill.isToggle() || allowToggle))
 						{
 							ps.setInt(1, getObjectId());
 							ps.setInt(2, skill.getId());
@@ -7162,7 +7164,11 @@ public class Player extends Playable
 						/**
 						 * Restore Type 0 These skills were still in effect on the character upon logout. Some of which were self casted and might still have a long reuse delay which also is restored.
 						 */
-						if (skill.hasEffects())
+						if (skill.isToggle())
+						{
+							skill.getEffects(this, this);
+						}
+						else if (skill.hasEffects())
 						{
 							final Env env = new Env();
 							env.setCharacter(this);
@@ -8848,21 +8854,41 @@ public class Player extends Playable
             return;
         }
 
-        if (shotsStr == null || shotsStr.isEmpty()) return;
-
         // Limpa atuais (por segurança)
         disableAutoShotsAll();
 
-        // Adiciona de volta
-        for (String idStr : shotsStr.split(",")) {
-            try {
-                int itemId = Integer.parseInt(idStr.trim());
-                if (itemId > 0) {
-                    addAutoSoulShot(itemId); // Adiciona ao set
-                    sendPacket(new ExAutoSoulShot(itemId, 1)); // Ativa visual (1 = on)
+        if (shotsStr != null && !shotsStr.isEmpty()) {
+            // Adiciona de volta
+            for (String idStr : shotsStr.split(",")) {
+                try {
+                    int itemId = Integer.parseInt(idStr.trim());
+                    if (itemId > 0 && getInventory() != null && getInventory().getItemByItemId(itemId) != null) {
+                        addAutoSoulShot(itemId); // Adiciona ao set
+                        if (_client != null)
+                            sendPacket(new ExAutoSoulShot(itemId, 1)); // Ativa visual (1 = on)
+                    }
+                } catch (NumberFormatException e) {
+                    // Ignora ID inválido
                 }
-            } catch (NumberFormatException e) {
-                // Ignora ID inválido
+            }
+        }
+
+        // Fallback por grade da arma equipada caso não haja SS salvo ou os salvos tenham acabado
+        if (_activeSoulShots.isEmpty() && getInventory() != null) {
+            final Weapon weapon = getActiveWeaponItem();
+            if (weapon != null) {
+                final CrystalType weaponGrade = weapon.getCrystalType();
+                for (ItemInstance item : getInventory().getItems()) {
+                    if (item == null || item.getCount() <= 0 || item.getItem().getCrystalType() != weaponGrade)
+                        continue;
+
+                    final ActionType action = item.getItem().getDefaultAction();
+                    if (action == ActionType.soulshot || action == ActionType.spiritshot) {
+                        addAutoSoulShot(item.getItemId());
+                        if (_client != null)
+                            sendPacket(new ExAutoSoulShot(item.getItemId(), 1));
+                    }
+                }
             }
         }
 
@@ -10553,8 +10579,16 @@ public class Player extends Playable
 			_bot = null;
 		}
 		
+		final boolean wasOffline = isInOfflineMode();
+		if (wasOffline)
+		{
+			storeAutoSoulShots();
+			store(true);
+		}
+		
 		cleanup();
-		store();
+		if (!wasOffline)
+			store();
 		if (getAutofarmRoutine() != null)
 		{
 			getAutofarmRoutine().stop();
@@ -10702,6 +10736,7 @@ public class Player extends Playable
 		{
 			try
 			{
+				VoicedAutoPotion.stopAutoPotionForPlayer(this);
 				OfflineFarmManager.getInstance().unregisterOfflinePlayer(this);
 				World.getInstance().removePlayer(this); // force remove in case of crash during teleport
 			}

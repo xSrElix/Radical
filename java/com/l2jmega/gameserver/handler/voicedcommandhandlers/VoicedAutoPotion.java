@@ -1,15 +1,16 @@
 package com.l2jmega.gameserver.handler.voicedcommandhandlers;
 
-
-
 import com.l2jmega.Config;
+import com.l2jmega.commons.concurrent.ThreadPool;
 import com.l2jmega.gameserver.handler.IItemHandler;
 import com.l2jmega.gameserver.handler.IVoicedCommandHandler;
 import com.l2jmega.gameserver.handler.ItemHandler;
 import com.l2jmega.gameserver.model.actor.instance.Player;
 import com.l2jmega.gameserver.model.item.instance.ItemInstance;
 
-import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ScheduledFuture;
 import java.util.logging.Logger;
 
 /**
@@ -17,243 +18,171 @@ import java.util.logging.Logger;
  * @date: 20/01/2021 at 23:15
  * Description : autocp / automp / autohp item use.
  */
-public class VoicedAutoPotion implements IVoicedCommandHandler {
-	
+public class VoicedAutoPotion implements IVoicedCommandHandler
+{
 	static final Logger _log = Logger.getLogger(Config.class.getName());
 
-    //*******Config Section*****************/
-    //    *********************** Potion ItemID
-    private static final int ID_HEAL_CP = 5592;
-    private static final int ID_HEAL_MP = 728;
-    private static final int ID_HEAL_HP = 1539;
-    //*********************** USE FULL
-    //Enable/Disable voicecoomand
-    private static final boolean ACP_ON = true;
-    //    Min lvl for use ACP
-    private static final int ACP_MIN_LVL = 0;
-    private static final int ACP_HP_LVL = 70;
-    private static final int ACP_CP_LVL = 70;
-    private static final int ACP_MP_LVL = 70;
-    private static final int ACP_MILI_SECONDS_FOR_LOOP = 1000;
-    // Automatic regen : Default ACP/MP/HP
-    private static final boolean ACP_CP = true;
-    private static final boolean ACP_MP = true;
-    private static final boolean ACP_HP = true;
-    public static final HashMap<String, Thread> userAcpMap = new HashMap<>();
+	private static final int ID_HEAL_CP = 5592;
+	private static final int ID_HEAL_MP = 728;
+	private static final int ID_HEAL_HP = 1539;
 
-    private static String[] _voicedCommands = {
-                    "acpon",
-                    "acpoff"
-    };
+	private static final boolean ACP_ON = true;
+	private static final int ACP_MIN_LVL = 0;
+	private static final int ACP_HP_LVL = 70;
+	private static final int ACP_CP_LVL = 70;
+	private static final int ACP_MP_LVL = 70;
+	private static final int ACP_MILI_SECONDS_FOR_LOOP = 1000;
 
-    @Override
-    public boolean useVoicedCommand(String command, Player activeChar, String params) {
-        if (activeChar == null) 
-        {
-            return false;
-        }
+	private static final boolean ACP_CP = true;
+	private static final boolean ACP_MP = true;
+	private static final boolean ACP_HP = true;
 
-        if (command.equals("acpon"))
-        {
-            if (!ACP_ON)
-            {
-                activeChar.sendMessage("The function is disabled on the server!");
-                return false;
-            }
-            if(activeChar._inEventCTF && activeChar._haveFlagCTF)
+	public static final Map<Integer, ScheduledFuture<?>> userAcpMap = new ConcurrentHashMap<>();
+
+	private static final String[] _voicedCommands =
+	{
+		"acpon",
+		"acpoff"
+	};
+
+	@Override
+	public boolean useVoicedCommand(String command, Player activeChar, String params)
+	{
+		if (activeChar == null)
+			return false;
+
+		if (command.equals("acpon"))
+		{
+			if (!ACP_ON)
+			{
+				activeChar.sendMessage("The function is disabled on the server!");
+				return false;
+			}
+			if (activeChar._inEventCTF && activeChar._haveFlagCTF)
 			{
 				activeChar.sendMessage("nao e permitido usar Auto Potion Com arma Do CTF.");
-				return false ;
+				return false;
 			}
-
-			if(activeChar.isDead())
+			if (activeChar.isDead())
 			{
 				activeChar.sendMessage("nao e permitido usar Auto Potion morto.");
-				return false ;
+				return false;
 			}
-			if(activeChar.isInOlympiadMode())
+			if (activeChar.isInOlympiadMode())
 			{
 				activeChar.sendMessage("nao e permitido usar Auto Potion nas Olympiadas.");
-				return false ;
+				return false;
 			}
-			if (userAcpMap.containsKey(activeChar.toString())) 
+			if (userAcpMap.containsKey(activeChar.getObjectId()))
 			{
-			    activeChar.sendMessage("Already included!");
-			} 
+				activeChar.sendMessage("Already included!");
+			}
 			else
 			{
-			    activeChar.sendMessage("Auto Potion Activated!");
-			    Thread t = new Thread(new AcpHealer(activeChar));
-			    userAcpMap.put(activeChar.toString(), t);
-			    t.start();
-			    
-			 // SALVA NO BANCO (sem setVar)
-		        activeChar.updateAutoPotionStatus(true);
-		        
-			    return true;
+				activeChar.sendMessage("Auto Potion Activated!");
+				startTask(activeChar);
+				activeChar.updateAutoPotionStatus(true);
+				return true;
 			}
-        }
-        else if (command.equals("acpoff"))
-        {
-            if (!userAcpMap.containsKey(activeChar.toString())) 
-            {
-                activeChar.sendMessage("Was not included");
-            }
-            else 
-            {
-                userAcpMap.remove(activeChar.toString()) //here we get thread and remove it from map
-                        .interrupt(); //and interrupt it
-                activeChar.sendMessage("Auto Potion Disabled!");
-             // REMOVE DO BANCO
-                activeChar.updateAutoPotionStatus(false);
-            }
-        }
-        return false;
-    }
+		}
+		else if (command.equals("acpoff"))
+		{
+			if (!userAcpMap.containsKey(activeChar.getObjectId()))
+			{
+				activeChar.sendMessage("Was not included");
+			}
+			else
+			{
+				stopAutoPotionForPlayer(activeChar);
+				activeChar.sendMessage("Auto Potion Disabled!");
+				activeChar.updateAutoPotionStatus(false);
+			}
+		}
+		return false;
+	}
 
-    @Override
-    public String[] getVoicedCommandList() {
-        return _voicedCommands;
-    }
+	@Override
+	public String[] getVoicedCommandList()
+	{
+		return _voicedCommands;
+	}
 
-    public static class AcpHealer implements Runnable {
+	private static void startTask(Player player)
+	{
+		stopAutoPotionForPlayer(player);
+		final ScheduledFuture<?> task = ThreadPool.scheduleAtFixedRate(new AcpHealer(player), ACP_MILI_SECONDS_FOR_LOOP, ACP_MILI_SECONDS_FOR_LOOP);
+		userAcpMap.put(player.getObjectId(), task);
+	}
 
-        Player activeChar;
+	public static void stopAutoPotionForPlayer(Player player)
+	{
+		if (player == null)
+			return;
 
-        public AcpHealer(Player activeChar) {
-            this.activeChar = activeChar;
-        }
+		final ScheduledFuture<?> task = userAcpMap.remove(player.getObjectId());
+		if (task != null)
+			task.cancel(false);
+	}
 
-        @Override
-        public void run() {
-            try {
-                while (true) {
-//                  Checking the level
-                    if (activeChar.getLevel() >= ACP_MIN_LVL) {
-//                            Checking if we have at least one can of something
-                            ItemInstance cpBottle = activeChar.getInventory().getItemByItemId(ID_HEAL_CP);
-                            ItemInstance hpBottle = activeChar.getInventory().getItemByItemId(ID_HEAL_HP);
-                            ItemInstance mpBottle = activeChar.getInventory().getItemByItemId(ID_HEAL_MP);
+	public static void startAutoPotionForPlayer(Player player)
+	{
+		if (player == null)
+			return;
 
-                            if (hpBottle != null && hpBottle.getCount() > 0)
-                            {
-//                               Checking our health
-                                if ((activeChar.getStatus().getCurrentHp() / activeChar.getMaxHp()) * 100 < ACP_HP_LVL && ACP_HP)
-                                {
-                                    IItemHandler handlerHP = ItemHandler.getInstance().getItemHandler(hpBottle.getEtcItem());
-                                   if(activeChar.isDead())
-                                   {
-                               	   activeChar.sendMessage("nao e permitido Auto Potion morto.");
-                                	   return ;
-                                   }
-                                   if(activeChar._inEventCTF && activeChar._haveFlagCTF)
-                   					{
-                   					activeChar.sendMessage("nao e permitido usar Auto Potion Com arma Do CTF.");
-                   					return ;
-                   					}
-                                   if(activeChar.isInOlympiadMode())
-                                   {
-                                	   activeChar.sendMessage("nao e permitido Auto Potion Olympiadas.");
-                                	   return ;
-                                   }
-                                    if (handlerHP != null)
-                                    {
-                                        handlerHP.useItem(activeChar, hpBottle, true);
-                                        //activeChar.sendMessage("ACP: Restored HP");
-                                    }
-                                }
-//                               Checking our CP level
-                                if (cpBottle != null && cpBottle.getCount() > 0)
-                                {
-                                    if ((activeChar.getStatus().getCurrentCp() / activeChar.getMaxCp()) * 100 < ACP_CP_LVL && ACP_CP)
-                                    {
-                                        IItemHandler handlerCP = ItemHandler.getInstance().getItemHandler(cpBottle.getEtcItem());
-                                        if(activeChar.isDead())
-                                        {
-                                        	activeChar.sendMessage("nao e permitido usar Auto Potion morto.");
-                                     	   return ;
-                                        }
-                                        if(activeChar._inEventCTF && activeChar._haveFlagCTF)
-                        				{
-                        					activeChar.sendMessage("nao e permitido usar Auto Potion Com arma Do CTF.");
-                        					return ;
-                        				}
-                                        if(activeChar.isInOlympiadMode())
-                                        {
-                                     	   activeChar.sendMessage("nao e permitido usar Auto Potion nas Olympiadas.");
-                                     	   return ;
-                                        }
-                                        if (handlerCP != null)
-                                        {
-                                            handlerCP.useItem(activeChar, cpBottle, true);
-                                          //  activeChar.sendMessage("ACP: Restored CP");
-                                        }
-                                    }
-                                }
-//                              Checking our MP level
-                                if (mpBottle != null && mpBottle.getCount() > 0)
-                                {
-                                    if ((activeChar.getStatus().getCurrentMp() / activeChar.getMaxMp()) * 100 < ACP_MP_LVL && ACP_MP)
-                                    {
-                                        IItemHandler handlerMP = ItemHandler.getInstance().getItemHandler(mpBottle.getEtcItem());
-                                        if(activeChar.isDead())
-                                        {
-                                    	   activeChar.sendMessage("nao e permitido Auto Potion morto.");
-                                     	   return ;
-                                        }
-                                        if(activeChar._inEventCTF && activeChar._haveFlagCTF)
-                        				{
-                        					activeChar.sendMessage("nao e permitido usar Auto Potion Com arma Do CTF.");
-                        					return ;
-                        				}
-                                        if(activeChar.isInOlympiadMode())
-                                        {
-                                     	   activeChar.sendMessage("nao e permitido Auto Potion Olympiadas.");
-                                     	   return ;
-                                        }
-                                        if (handlerMP != null) 
-                                        {
-                                            handlerMP.useItem(activeChar, mpBottle, true);
-                                           // activeChar.sendMessage("ACP: Restored MP");
-                                        }
-                                    }
-                                }
-                            } else {
-                                activeChar.sendMessage("[Auto Potion] Incorrect item count");
-                                return;
-                            }
-                    } else {
-                        activeChar.sendMessage("Available only " + ACP_MIN_LVL + " level!");
-                        return;
-                    }
-                    Thread.sleep(ACP_MILI_SECONDS_FOR_LOOP);
-                }
-            } catch (InterruptedException e) {
-                //nothing
-            } catch (Exception e)
-            {
-            	//_log.warning(e.getMessage());
-            	e.printStackTrace();
-                Thread.currentThread().interrupt();
-            } finally {
-                userAcpMap.remove(activeChar.toString());
-            }
-        }
-    }
-    
- // MÉTODO ESTÁTICO PARA ATIVAR ACP DE FORA DA CLASSE
-    public static void startAutoPotionForPlayer(Player player)
-    {
-        // Remove thread antiga se existir
-        Thread old = userAcpMap.remove(player.toString());
-        if (old != null && old.isAlive())
-            old.interrupt();
+		startTask(player);
+		player.sendMessage("§aAuto Potion ativado automaticamente (VIP Offline Farm)");
+	}
 
-        // Cria e inicia nova thread
-        Thread t = new Thread(new AcpHealer(player));
-        userAcpMap.put(player.toString(), t);
-        t.start();
+	public static class AcpHealer implements Runnable
+	{
+		private final Player activeChar;
 
-        player.sendMessage("§aAuto Potion ativado automaticamente (VIP Offline Farm)");
-    }
+		public AcpHealer(Player activeChar)
+		{
+			this.activeChar = activeChar;
+		}
+
+		@Override
+		public void run()
+		{
+			try
+			{
+				if (activeChar == null || (!activeChar.isOnline() && !activeChar.isInOfflineMode()) || activeChar.getInventory() == null)
+				{
+					stopAutoPotionForPlayer(activeChar);
+					return;
+				}
+
+				if (activeChar.getLevel() < ACP_MIN_LVL)
+					return;
+
+				if (activeChar.isDead() || activeChar.isAlikeDead() || activeChar.isInOlympiadMode() || (activeChar._inEventCTF && activeChar._haveFlagCTF))
+					return;
+
+				if (ACP_HP && activeChar.getMaxHp() > 0 && (activeChar.getStatus().getCurrentHp() / activeChar.getMaxHp()) * 100 < ACP_HP_LVL)
+					usePotion(activeChar, ID_HEAL_HP);
+
+				if (ACP_CP && activeChar.getMaxCp() > 0 && (activeChar.getStatus().getCurrentCp() / activeChar.getMaxCp()) * 100 < ACP_CP_LVL)
+					usePotion(activeChar, ID_HEAL_CP);
+
+				if (ACP_MP && activeChar.getMaxMp() > 0 && (activeChar.getStatus().getCurrentMp() / activeChar.getMaxMp()) * 100 < ACP_MP_LVL)
+					usePotion(activeChar, ID_HEAL_MP);
+			}
+			catch (Exception e)
+			{
+				e.printStackTrace();
+			}
+		}
+
+		private static void usePotion(Player player, int itemId)
+		{
+			final ItemInstance bottle = player.getInventory().getItemByItemId(itemId);
+			if (bottle == null || bottle.getCount() <= 0 || bottle.getEtcItem() == null)
+				return;
+
+			final IItemHandler handler = ItemHandler.getInstance().getItemHandler(bottle.getEtcItem());
+			if (handler != null)
+				handler.useItem(player, bottle, true);
+		}
+	}
 }
