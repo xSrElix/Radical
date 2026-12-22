@@ -157,9 +157,7 @@ public class Arena9x9 implements Runnable
 			List<Pair> opponents = selectOpponents();
 			if (opponents != null && opponents.size() == 2)
 			{
-				Thread T = new Thread(new EvtArenaTask(opponents));
-				T.setDaemon(true);
-				T.start();
+				ThreadPool.execute(new EvtArenaTask(opponents));
 			}
 			// wait 1 minute for not stress server
 			try

@@ -3,6 +3,7 @@ package com.l2jmega.gameserver.taskmanager;
 import com.l2jmega.Config;
 import com.l2jmega.gameserver.model.actor.Creature;
 import com.l2jmega.gameserver.model.actor.instance.Player;
+import com.l2jmega.gameserver.model.itemcontainer.PcInventory;
 import com.l2jmega.gameserver.network.serverpackets.ItemList;
 
 import java.util.Map;
@@ -29,10 +30,20 @@ public class AutoGoldBar implements Runnable
 			
 			if (player.getInventory().getInventoryItemCount(57, 0) >= Config.BANKING_SYSTEM_ADENA)
 			{
-				player.getInventory().reduceAdena("Goldbar", Config.BANKING_SYSTEM_ADENA, player, null);
-				player.getInventory().addItem("Goldbar", Config.BANKING_SYSTEM_GOLDBAR_ID, Config.BANKING_SYSTEM_GOLDBARS, player, null);
-				player.getInventory().updateDatabase();
-				player.sendPacket(new ItemList(player, false));
+				final PcInventory inv = player.getInventory();
+				if (inv != null)
+				{
+					inv.reduceAdena("Goldbar", Config.BANKING_SYSTEM_ADENA, player, null);
+					inv.addItem("Goldbar", Config.BANKING_SYSTEM_GOLDBAR_ID, Config.BANKING_SYSTEM_GOLDBARS, player, null);
+					ThreadPool.execute(() ->
+					{
+						synchronized (inv)
+						{
+							inv.updateDatabase();
+						}
+					});
+					player.sendPacket(new ItemList(player, false));
+				}
 			}
 		}
 	}
@@ -41,8 +52,8 @@ public class AutoGoldBar implements Runnable
 	
 	protected AutoGoldBar()
 	{
-		// Run task each 10 second.
-		ThreadPool.scheduleAtFixedRate(this, 1000, 1000);
+		// Run task each 3 seconds.
+		ThreadPool.scheduleAtFixedRate(this, 3000, 3000);
 	}
 	
 	public final void add(Player player)

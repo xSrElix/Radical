@@ -142,22 +142,24 @@ public class AioManager {
   
   public void removeAioPrivileges(int objectId, boolean apply) {
     Player player = World.getInstance().getPlayer(objectId);
-    player.broadcastUserInfo();
-    player.getWarehouse().destroyItemByItemId("", Config.AIO_ITEMID, 1, player, null);
-    ItemInstance item = player.getInventory().destroyItemByItemId("", Config.AIO_ITEMID, 1, player, null);
-    player.sendPacket(new ItemList(player, true));
-    player.getInventory().reloadEquippedItems();
-    InventoryUpdate iu = new InventoryUpdate();
-    
-    player.getAppearance().setNameColor(16777215);
-    player.getAppearance().setTitleColor(16777215);
-    if (Config.CHANGE_AIO_NAME)
-      AdminAiox.nameaio("[AIO]", player); 
+    if (player != null) {
+      player.broadcastUserInfo();
+      player.getWarehouse().destroyItemByItemId("", Config.AIO_ITEMID, 1, player, null);
+      ItemInstance item = player.getInventory().destroyItemByItemId("", Config.AIO_ITEMID, 1, player, null);
+      player.sendPacket(new ItemList(player, true));
+      player.getInventory().reloadEquippedItems();
+      InventoryUpdate iu = new InventoryUpdate();
+      
+      player.getAppearance().setNameColor(16777215);
+      player.getAppearance().setTitleColor(16777215);
+      if (Config.CHANGE_AIO_NAME)
+        AdminAiox.nameaio("[AIO]", player); 
 
-    iu.addItem(item);
-    player.lostAioSkills();
-    player.giveAvailableSkills();
-    player.sendSkillList();
+      iu.addItem(item);
+      player.lostAioSkills();
+      player.giveAvailableSkills();
+      player.sendSkillList();
+    }
   }
   
   public class AioTask implements Runnable {
@@ -171,7 +173,8 @@ public class AioManager {
           int objectId = entry.getKey().intValue();
           AioManager.this.removeAio(objectId);
           Player player = World.getInstance().getPlayer(objectId);
-          player.sendPacket(new ExShowScreenMessage("Your aio privileges were removed.", 10000));
+          if (player != null)
+            player.sendPacket(new ExShowScreenMessage("Your aio privileges were removed.", 10000));
         } 
       } 
     }

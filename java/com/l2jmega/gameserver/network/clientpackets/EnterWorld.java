@@ -604,31 +604,21 @@ public class EnterWorld extends L2GameClientPacket
 		if (Config.ANNOUNCE_HERO_ON_ENTER && activeChar.isHero())
 		{
 			boolean exists = false;
-			Connection con = null;
-			try
+			try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+				PreparedStatement stmt = con.prepareStatement("SELECT * FROM  heroes WHERE char_id=? ORDER BY char_id=?"))
 			{
-				con = L2DatabaseFactory.getInstance().getConnection();
-				PreparedStatement stmt = con.prepareStatement("SELECT * FROM  heroes WHERE char_id=? ORDER BY char_id=?");
-				
 				stmt.setInt(1, activeChar.getObjectId());
 				stmt.setInt(2, activeChar.getCharId());
-				ResultSet rset = stmt.executeQuery();
-				stmt.execute();
-				if (rset.last())
+				try (ResultSet rset = stmt.executeQuery())
 				{
-					exists = true;
+					if (rset.last())
+					{
+						exists = true;
+					}
 				}
-				rset.close();
-				stmt.close();
-				stmt = null;
-				rset = null;
 			}
 			catch (Exception e)
 			{
-			}
-			finally
-			{
-				L2DatabaseFactory.close(con);
 			}
 			
 			if (exists)

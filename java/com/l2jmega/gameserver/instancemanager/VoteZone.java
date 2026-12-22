@@ -172,45 +172,29 @@ public class VoteZone
 	        
 	        ThreadPool.schedule(new Runnable()
 	        {
-	          @SuppressWarnings("resource")
-			@Override
+	          @Override
 			public void run()
 	          {
-	            Connection con = null;
-	            try
+	            try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+	              PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET votes=? WHERE votes > 0"))
 	            {
-	              con = L2DatabaseFactory.getInstance().getConnection();
-	              PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET votes=? WHERE votes > 0");
 	              stmt.setInt(1, 0);
 	              stmt.execute();
-	              stmt.close();
-	              stmt = null;
 	            }
 	            catch (Exception e)
 	            {
 	              VoteZone._log.log(Level.SEVERE, "[Clean Votes]:  ", e);
 	            }
-	            finally
-	            {
-	              CloseUtil.close(con);
-	            }
 	            if (((VoteZone.selected_zone_1()) || (!Config.ENABLED_PVPZONE_KETRA)) && ((VoteZone.selected_zone_2()) || (!Config.ENABLED_PVPZONE_ILHA)) && ((VoteZone.selected_zone_3()) || (!Config.ENABLED_PVPZONE_HEINE)) && ((VoteZone.selected_zone_4()) || (!Config.ENABLED_PVPZONE_IRISLAKE)) && ((VoteZone.selected_zone_5()) || (!Config.ENABLED_PVPZONE_ALLIGATOR)) && ((VoteZone.selected_zone_6()) || (!Config.ENABLED_PVPZONE_IMPERIAL)) && ((VoteZone.selected_zone_7()) || (!Config.ENABLED_PVPZONE_WHISPERS))) {
-	              try
+	              try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+	                PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET active_zone=? WHERE active_zone > 0"))
 	              {
-	                con = L2DatabaseFactory.getInstance().getConnection();
-	                PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET active_zone=? WHERE active_zone > 0");
 	                stmt.setInt(1, 0);
 	                stmt.execute();
-	                stmt.close();
-	                stmt = null;
 	              }
 	              catch (Exception e)
 	              {
 	                VoteZone._log.log(Level.SEVERE, "[active_zone]:  ", e);
-	              }
-	              finally
-	              {
-	                CloseUtil.close(con);
 	              }
 	            }
 	          }
@@ -375,45 +359,29 @@ public class VoteZone
 			}
 	      ThreadPool.schedule(new Runnable()
 	      {
-	        @SuppressWarnings("resource")
-			@Override
+	        @Override
 			public void run()
 	        {
-	          Connection con = null;
-	          try
+	          try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+	            PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET votes=? WHERE votes > 0"))
 	          {
-	            con = L2DatabaseFactory.getInstance().getConnection();
-	            PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET votes=? WHERE votes > 0");
 	            stmt.setInt(1, 0);
 	            stmt.execute();
-	            stmt.close();
-	            stmt = null;
 	          }
 	          catch (Exception e)
 	          {
 	            VoteZone._log.log(Level.SEVERE, "[Clean Votes]:  ", e);
 	          }
-	          finally
-	          {
-	            CloseUtil.close(con);
-	          }
 	          if (((VoteZone.selected_zone_1()) || (!Config.ENABLED_PVPZONE_KETRA)) && ((VoteZone.selected_zone_2()) || (!Config.ENABLED_PVPZONE_ILHA)) && ((VoteZone.selected_zone_3()) || (!Config.ENABLED_PVPZONE_HEINE)) && ((VoteZone.selected_zone_4()) || (!Config.ENABLED_PVPZONE_IRISLAKE)) && ((VoteZone.selected_zone_5()) || (!Config.ENABLED_PVPZONE_ALLIGATOR)) && ((VoteZone.selected_zone_6()) || (!Config.ENABLED_PVPZONE_IMPERIAL)) && ((VoteZone.selected_zone_7()) || (!Config.ENABLED_PVPZONE_WHISPERS))) {
-	            try
+	            try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+	              PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET active_zone=? WHERE active_zone > 0"))
 	            {
-	              con = L2DatabaseFactory.getInstance().getConnection();
-	              PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET active_zone=? WHERE active_zone > 0");
 	              stmt.setInt(1, 0);
 	              stmt.execute();
-	              stmt.close();
-	              stmt = null;
 	            }
 	            catch (Exception e)
 	            {
 	              VoteZone._log.log(Level.SEVERE, "[active_zone]:  ", e);
-	            }
-	            finally
-	            {
-	              CloseUtil.close(con);
 	            }
 	          }
 	        }
@@ -449,45 +417,29 @@ public class VoteZone
 	      
 	      ThreadPool.schedule(new Runnable()
 	      {
-	        @SuppressWarnings("resource")
-			@Override
+	        @Override
 			public void run()
 	        {
-	          Connection con = null;
-	          try
+	          try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+	            PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET votes=? WHERE votes > 0"))
 	          {
-	            con = L2DatabaseFactory.getInstance().getConnection();
-	            PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET votes=? WHERE votes > 0");
 	            stmt.setInt(1, 0);
 	            stmt.execute();
-	            stmt.close();
-	            stmt = null;
 	          }
 	          catch (Exception e)
 	          {
 	            VoteZone._log.log(Level.SEVERE, "[Clean Votes]:  ", e);
 	          }
-	          finally
-	          {
-	            CloseUtil.close(con);
-	          }
 	          if (((VoteZone.selected_zone_1()) || (!Config.ENABLED_PVPZONE_KETRA)) && ((VoteZone.selected_zone_2()) || (!Config.ENABLED_PVPZONE_ILHA)) && ((VoteZone.selected_zone_3()) || (!Config.ENABLED_PVPZONE_HEINE)) && ((VoteZone.selected_zone_4()) || (!Config.ENABLED_PVPZONE_IRISLAKE)) && ((VoteZone.selected_zone_5()) || (!Config.ENABLED_PVPZONE_ALLIGATOR)) && ((VoteZone.selected_zone_6()) || (!Config.ENABLED_PVPZONE_IMPERIAL)) && ((VoteZone.selected_zone_7()) || (!Config.ENABLED_PVPZONE_WHISPERS))) {
-	            try
+	            try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+	              PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET active_zone=? WHERE active_zone > 0"))
 	            {
-	              con = L2DatabaseFactory.getInstance().getConnection();
-	              PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET active_zone=? WHERE active_zone > 0");
 	              stmt.setInt(1, 0);
 	              stmt.execute();
-	              stmt.close();
-	              stmt = null;
 	            }
 	            catch (Exception e)
 	            {
 	              VoteZone._log.log(Level.SEVERE, "[active_zone]:  ", e);
-	            }
-	            finally
-	            {
-	              CloseUtil.close(con);
 	            }
 	          }
 	        }
@@ -1010,19 +962,13 @@ public class VoteZone
 		        zone_7 = false;
 		        selected_zone_1 = true;
 		        System.out.println("ZoneRandom: Select Zone (Ketra Orc)");
-		        Connection con = null;
-		        try {
-		          con = L2DatabaseFactory.getInstance().getConnection();
-		          PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET active_zone=? WHERE zone_id=?");
+		        try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+		          PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET active_zone=? WHERE zone_id=?")) {
 		          stmt.setInt(1, 1);
 		          stmt.setInt(2, 1);
 		          stmt.execute();
-		          stmt.close();
-		          stmt = null;
 		        } catch (Exception e) {
 		          _log.log(Level.SEVERE, "ADD Active Zone:  ", e);
-		        } finally {
-		          CloseUtil.close(con);
 		        } 
 		      } 
 		    } else if (VoteZoneCommands.getVote_2() > VoteZoneCommands.getVote_1() && VoteZoneCommands.getVote_2() > VoteZoneCommands.getVote_3() && VoteZoneCommands.getVote_2() > VoteZoneCommands.getVote_4() && VoteZoneCommands.getVote_2() > VoteZoneCommands.getVote_5() && VoteZoneCommands.getVote_2() > VoteZoneCommands.getVote_6() && VoteZoneCommands.getVote_2() > VoteZoneCommands.getVote_7()) {
@@ -1036,19 +982,13 @@ public class VoteZone
 		        zone_7 = false;
 		        selected_zone_2 = true;
 		        System.out.println("ZoneRandom: Select Zone (ILHA)");
-		        Connection con = null;
-		        try {
-		          con = L2DatabaseFactory.getInstance().getConnection();
-		          PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET active_zone=? WHERE zone_id=?");
+		        try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+		          PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET active_zone=? WHERE zone_id=?")) {
 		          stmt.setInt(1, 1);
 		          stmt.setInt(2, 2);
 		          stmt.execute();
-		          stmt.close();
-		          stmt = null;
 		        } catch (Exception e) {
 		          _log.log(Level.SEVERE, "ADD Active Zone:  ", e);
-		        } finally {
-		          CloseUtil.close(con);
 		        } 
 		      } 
 		    } else if (VoteZoneCommands.getVote_3() > VoteZoneCommands.getVote_1() && VoteZoneCommands.getVote_3() > VoteZoneCommands.getVote_2() && VoteZoneCommands.getVote_3() > VoteZoneCommands.getVote_4() && VoteZoneCommands.getVote_3() > VoteZoneCommands.getVote_5() && VoteZoneCommands.getVote_3() > VoteZoneCommands.getVote_6() && VoteZoneCommands.getVote_3() > VoteZoneCommands.getVote_7()) {
@@ -1062,19 +1002,13 @@ public class VoteZone
 		        zone_7 = false;
 		        selected_zone_3 = true;
 		        System.out.println("ZoneRandom: Select Zone (HEINE)");
-		        Connection con = null;
-		        try {
-		          con = L2DatabaseFactory.getInstance().getConnection();
-		          PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET active_zone=? WHERE zone_id=?");
+		        try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+		          PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET active_zone=? WHERE zone_id=?")) {
 		          stmt.setInt(1, 1);
 		          stmt.setInt(2, 3);
 		          stmt.execute();
-		          stmt.close();
-		          stmt = null;
 		        } catch (Exception e) {
 		          _log.log(Level.SEVERE, "ADD Active Zone:  ", e);
-		        } finally {
-		          CloseUtil.close(con);
 		        } 
 		      } 
 		    } else if (VoteZoneCommands.getVote_4() > VoteZoneCommands.getVote_1() && VoteZoneCommands.getVote_4() > VoteZoneCommands.getVote_2() && VoteZoneCommands.getVote_4() > VoteZoneCommands.getVote_3() && VoteZoneCommands.getVote_4() > VoteZoneCommands.getVote_5() && VoteZoneCommands.getVote_4() > VoteZoneCommands.getVote_6() && VoteZoneCommands.getVote_4() > VoteZoneCommands.getVote_7()) {
@@ -1088,19 +1022,13 @@ public class VoteZone
 		        zone_7 = false;
 		        selected_zone_4 = true;
 		        System.out.println("ZoneRandom: Select Zone (Iris Lake)");
-		        Connection con = null;
-		        try {
-		          con = L2DatabaseFactory.getInstance().getConnection();
-		          PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET active_zone=? WHERE zone_id=?");
+		        try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+		          PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET active_zone=? WHERE zone_id=?")) {
 		          stmt.setInt(1, 1);
 		          stmt.setInt(2, 4);
 		          stmt.execute();
-		          stmt.close();
-		          stmt = null;
 		        } catch (Exception e) {
 		          _log.log(Level.SEVERE, "ADD Active Zone:  ", e);
-		        } finally {
-		          CloseUtil.close(con);
 		        } 
 		      } 
 		    } else if (VoteZoneCommands.getVote_5() > VoteZoneCommands.getVote_1() && VoteZoneCommands.getVote_5() > VoteZoneCommands.getVote_2() && VoteZoneCommands.getVote_5() > VoteZoneCommands.getVote_3() && VoteZoneCommands.getVote_5() > VoteZoneCommands.getVote_4() && VoteZoneCommands.getVote_5() > VoteZoneCommands.getVote_6() && VoteZoneCommands.getVote_5() > VoteZoneCommands.getVote_7()) {
@@ -1114,19 +1042,13 @@ public class VoteZone
 		        zone_7 = false;
 		        selected_zone_5 = true;
 		        System.out.println("ZoneRandom: Select Zone (Alligator Island)");
-		        Connection con = null;
-		        try {
-		          con = L2DatabaseFactory.getInstance().getConnection();
-		          PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET active_zone=? WHERE zone_id=?");
+		        try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+		          PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET active_zone=? WHERE zone_id=?")) {
 		          stmt.setInt(1, 1);
 		          stmt.setInt(2, 5);
 		          stmt.execute();
-		          stmt.close();
-		          stmt = null;
 		        } catch (Exception e) {
 		          _log.log(Level.SEVERE, "ADD Active Zone:  ", e);
-		        } finally {
-		          CloseUtil.close(con);
 		        } 
 		      } 
 		    } else if (VoteZoneCommands.getVote_6() > VoteZoneCommands.getVote_1() && VoteZoneCommands.getVote_6() > VoteZoneCommands.getVote_2() && VoteZoneCommands.getVote_6() > VoteZoneCommands.getVote_3() && VoteZoneCommands.getVote_6() > VoteZoneCommands.getVote_4() && VoteZoneCommands.getVote_6() > VoteZoneCommands.getVote_5() && VoteZoneCommands.getVote_6() > VoteZoneCommands.getVote_7()) {
@@ -1140,19 +1062,13 @@ public class VoteZone
 		        zone_7 = false;
 		        selected_zone_6 = true;
 		        System.out.println("ZoneRandom: Select Zone (Imperial Tomb)");
-		        Connection con = null;
-		        try {
-		          con = L2DatabaseFactory.getInstance().getConnection();
-		          PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET active_zone=? WHERE zone_id=?");
+		        try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+		          PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET active_zone=? WHERE zone_id=?")) {
 		          stmt.setInt(1, 1);
 		          stmt.setInt(2, 6);
 		          stmt.execute();
-		          stmt.close();
-		          stmt = null;
 		        } catch (Exception e) {
 		          _log.log(Level.SEVERE, "ADD Active Zone:  ", e);
-		        } finally {
-		          CloseUtil.close(con);
 		        } 
 		      } 
 		    }
@@ -1167,19 +1083,13 @@ public class VoteZone
 					zone_7 = true;
 			        selected_zone_7 = true;
 			        System.out.println("ZoneRandom: Select Zone (Field of Whispers)");
-			        Connection con = null;
-			        try {
-			          con = L2DatabaseFactory.getInstance().getConnection();
-			          PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET active_zone=? WHERE zone_id=?");
+			        try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+			          PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET active_zone=? WHERE zone_id=?")) {
 			          stmt.setInt(1, 1);
 			          stmt.setInt(2, 7);
 			          stmt.execute();
-			          stmt.close();
-			          stmt = null;
 			        } catch (Exception e) {
 			          _log.log(Level.SEVERE, "ADD Active Zone:  ", e);
-			        } finally {
-			          CloseUtil.close(con);
 			        } 
 			      } 
 			    }else if (VoteZoneCommands.getVote_1() >= Config.VOTE_PVPZONE_MIN_VOTE || VoteZoneCommands.getVote_2() >= Config.VOTE_PVPZONE_MIN_VOTE || VoteZoneCommands.getVote_3() >= Config.VOTE_PVPZONE_MIN_VOTE || VoteZoneCommands.getVote_4() >= Config.VOTE_PVPZONE_MIN_VOTE || VoteZoneCommands.getVote_5() >= Config.VOTE_PVPZONE_MIN_VOTE || VoteZoneCommands.getVote_6() >= Config.VOTE_PVPZONE_MIN_VOTE || VoteZoneCommands.getVote_7() >= Config.VOTE_PVPZONE_MIN_VOTE) {

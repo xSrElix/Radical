@@ -127,6 +127,7 @@ public final class ThreadPool
 		}
 		catch (Exception e)
 		{
+			LOGGER.error("Rejected or failed instant task execution.", e);
 		}
 	}
 	
@@ -224,9 +225,9 @@ public final class ThreadPool
 			{
 				_runnable.run();
 			}
-			catch (RuntimeException e)
+			catch (Throwable t)
 			{
-				LOGGER.error("Exception in a ThreadPool task execution.", e);
+				LOGGER.error("Exception in a ThreadPool task execution.", t);
 			}
 		}
 	}

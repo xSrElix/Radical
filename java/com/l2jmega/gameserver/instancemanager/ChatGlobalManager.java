@@ -120,22 +120,25 @@ public class ChatGlobalManager
 		}
 	}
 	
-	public void removeChatTime(int objectId)
+	public void removeChatTime(final int objectId)
 	{
 		_chats.remove(objectId);
 		_chatsTask.remove(objectId);
 		
-		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+		ThreadPool.execute(() ->
 		{
-			PreparedStatement statement = con.prepareStatement("DELETE FROM chat_global_manager WHERE objectId = ?");
-			statement.setInt(1, objectId);
-			statement.execute();
-			statement.close();
-		}
-		catch (Exception e)
-		{
-			_log.warning("removeChatTime: " + e.getMessage());
-		}
+			try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+			{
+				PreparedStatement statement = con.prepareStatement("DELETE FROM chat_global_manager WHERE objectId = ?");
+				statement.setInt(1, objectId);
+				statement.execute();
+				statement.close();
+			}
+			catch (Exception e)
+			{
+				_log.log(java.util.logging.Level.SEVERE, "removeChatTime: " + e.getMessage(), e);
+			}
+		});
 	}
 	
 	public boolean hasChatPrivileges(int objectId)
@@ -174,7 +177,8 @@ public class ChatGlobalManager
 					final int objectId = entry.getKey();
                     removeChatTime(objectId);
 					final Player player = World.getInstance().getPlayer(objectId);	
-					player.sendMessage("global chat available.");
+					if (player != null)
+						player.sendMessage("global chat available.");
 				}
 			}
 		}

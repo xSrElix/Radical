@@ -198,43 +198,26 @@ public class CharacterSelected extends L2GameClientPacket
 	@SuppressWarnings("null")
 	public static void Ban_Hwid_Time(Player activeChar)
 	{
-		Connection con = null;
-		try
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+			PreparedStatement statement = con.prepareStatement("SELECT duration FROM antibot_hwid WHERE hwid=?"))
 		{
-			con = L2DatabaseFactory.getInstance().getConnection();
-			
-			PreparedStatement statement = con.prepareStatement("SELECT duration FROM antibot_hwid WHERE hwid=?");
 			statement.setString(1, activeChar.getHWID());
-			ResultSet rset = statement.executeQuery();
-			
-			while (rset.next())
+			try (ResultSet rset = statement.executeQuery())
 			{
-				long duration = rset.getLong("duration");
-				
-				String msg = HtmCache.getInstance().getHtm("data/html/mods/protect/banned_time.htm");
-				msg = msg.replaceAll("%time%", new SimpleDateFormat("HH:mm").format(new Date(duration)).toString());
-				msg = msg.replaceAll("%date%", sdf.format(new Date(System.currentTimeMillis())).toString());
-				activeChar.sendPacket(new TutorialShowHtml(msg));
-				
+				while (rset.next())
+				{
+					long duration = rset.getLong("duration");
+					
+					String msg = HtmCache.getInstance().getHtm("data/html/mods/protect/banned_time.htm");
+					msg = msg.replaceAll("%time%", new SimpleDateFormat("HH:mm").format(new Date(duration)).toString());
+					msg = msg.replaceAll("%date%", sdf.format(new Date(System.currentTimeMillis())).toString());
+					activeChar.sendPacket(new TutorialShowHtml(msg));
+				}
 			}
-			rset.close();
-			statement.close();
 		}
 		catch (SQLException e)
 		{
 			_log.log(Level.WARNING, "Ban_Hwid_Time: " + e.getMessage(), e);
-		}
-		finally
-		{
-			try
-			{
-				con.close();
-			}
-			catch (SQLException e)
-			{
-				e.printStackTrace();
-			}
-			con = null;
 		}
 	}
 	

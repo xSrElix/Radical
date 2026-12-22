@@ -36,36 +36,24 @@ public class VoteZoneCommands {
   
   public static void addVote_1(int to) {
     if (!check_vote(1)) {
-      Connection con = null;
-      try {
-        con = L2DatabaseFactory.getInstance().getConnection();
-        PreparedStatement stmt = con.prepareStatement("REPLACE INTO ranking_votezone (zone_name, zone_id, votes, active_zone) VALUES (?,?,?,?)");
+      try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+        PreparedStatement stmt = con.prepareStatement("REPLACE INTO ranking_votezone (zone_name, zone_id, votes, active_zone) VALUES (?,?,?,?)")) {
         stmt.setString(1, "Ketra Orc");
         stmt.setInt(2, 1);
         stmt.setInt(3, to);
         stmt.setInt(4, 0);
         stmt.execute();
-        stmt.close();
-        stmt = null;
       } catch (Exception e) {
         e.printStackTrace();
-      } finally {
-        CloseUtil.close(con);
       } 
     } else if (check_vote(1)) {
-      Connection con = null;
-      try {
-        con = L2DatabaseFactory.getInstance().getConnection();
-        PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET votes=? WHERE zone_id=?");
+      try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+        PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET votes=? WHERE zone_id=?")) {
         stmt.setInt(1, vote_1 + to);
         stmt.setInt(2, 1);
         stmt.execute();
-        stmt.close();
-        stmt = null;
       } catch (Exception e) {
         e.printStackTrace();
-      } finally {
-        CloseUtil.close(con);
       } 
     } 
     vote_1 += to;
@@ -83,36 +71,24 @@ public class VoteZoneCommands {
   
   public static void addVote_2(int to) {
     if (!check_vote(2)) {
-      Connection con = null;
-      try {
-        con = L2DatabaseFactory.getInstance().getConnection();
-        PreparedStatement stmt = con.prepareStatement("REPLACE INTO ranking_votezone (zone_name, zone_id, votes, active_zone) VALUES (?,?,?,?)");
+      try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+        PreparedStatement stmt = con.prepareStatement("REPLACE INTO ranking_votezone (zone_name, zone_id, votes, active_zone) VALUES (?,?,?,?)")) {
         stmt.setString(1, "Primeval Isle");
         stmt.setInt(2, 2);
         stmt.setInt(3, to);
         stmt.setInt(4, 0);
         stmt.execute();
-        stmt.close();
-        stmt = null;
       } catch (Exception e) {
         e.printStackTrace();
-      } finally {
-        CloseUtil.close(con);
       } 
     } else if (check_vote(2)) {
-      Connection con = null;
-      try {
-        con = L2DatabaseFactory.getInstance().getConnection();
-        PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET votes=? WHERE zone_id=?");
+      try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+        PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET votes=? WHERE zone_id=?")) {
         stmt.setInt(1, vote_2 + to);
         stmt.setInt(2, 2);
         stmt.execute();
-        stmt.close();
-        stmt = null;
       } catch (Exception e) {
         e.printStackTrace();
-      } finally {
-        CloseUtil.close(con);
       } 
     } 
     vote_2 += to;
@@ -130,36 +106,24 @@ public class VoteZoneCommands {
   
   public static void addVote_3(int to) {
     if (!check_vote(3)) {
-      Connection con = null;
-      try {
-        con = L2DatabaseFactory.getInstance().getConnection();
-        PreparedStatement stmt = con.prepareStatement("REPLACE INTO ranking_votezone (zone_name, zone_id, votes, active_zone) VALUES (?,?,?,?)");
+      try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+        PreparedStatement stmt = con.prepareStatement("REPLACE INTO ranking_votezone (zone_name, zone_id, votes, active_zone) VALUES (?,?,?,?)")) {
         stmt.setString(1, "Heine");
         stmt.setInt(2, 3);
         stmt.setInt(3, to);
         stmt.setInt(4, 0);
         stmt.execute();
-        stmt.close();
-        stmt = null;
       } catch (Exception e) {
         e.printStackTrace();
-      } finally {
-        CloseUtil.close(con);
       } 
     } else if (check_vote(3)) {
-      Connection con = null;
-      try {
-        con = L2DatabaseFactory.getInstance().getConnection();
-        PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET votes=? WHERE zone_id=?");
+      try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+        PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET votes=? WHERE zone_id=?")) {
         stmt.setInt(1, vote_3 + to);
         stmt.setInt(2, 3);
         stmt.execute();
-        stmt.close();
-        stmt = null;
       } catch (Exception e) {
         e.printStackTrace();
-      } finally {
-        CloseUtil.close(con);
       } 
     } 
     vote_3 += to;
@@ -177,36 +141,24 @@ public class VoteZoneCommands {
   
   public static void addVote_4(int to) {
     if (!check_vote(4)) {
-      Connection con = null;
-      try {
-        con = L2DatabaseFactory.getInstance().getConnection();
-        PreparedStatement stmt = con.prepareStatement("REPLACE INTO ranking_votezone (zone_name, zone_id, votes, active_zone) VALUES (?,?,?,?)");
+      try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+        PreparedStatement stmt = con.prepareStatement("REPLACE INTO ranking_votezone (zone_name, zone_id, votes, active_zone) VALUES (?,?,?,?)")) {
         stmt.setString(1, "Iris Lake");
         stmt.setInt(2, 4);
         stmt.setInt(3, to);
         stmt.setInt(4, 0);
         stmt.execute();
-        stmt.close();
-        stmt = null;
       } catch (Exception e) {
         e.printStackTrace();
-      } finally {
-        CloseUtil.close(con);
       } 
     } else if (check_vote(4)) {
-      Connection con = null;
-      try {
-        con = L2DatabaseFactory.getInstance().getConnection();
-        PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET votes=? WHERE zone_id=?");
+      try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+        PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET votes=? WHERE zone_id=?")) {
         stmt.setInt(1, vote_4 + to);
         stmt.setInt(2, 4);
         stmt.execute();
-        stmt.close();
-        stmt = null;
       } catch (Exception e) {
         e.printStackTrace();
-      } finally {
-        CloseUtil.close(con);
       } 
     } 
     vote_4 += to;
@@ -224,36 +176,24 @@ public class VoteZoneCommands {
   
   public static void addVote_5(int to) {
     if (!check_vote(5)) {
-      Connection con = null;
-      try {
-        con = L2DatabaseFactory.getInstance().getConnection();
-        PreparedStatement stmt = con.prepareStatement("REPLACE INTO ranking_votezone (zone_name, zone_id, votes, active_zone) VALUES (?,?,?,?)");
+      try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+        PreparedStatement stmt = con.prepareStatement("REPLACE INTO ranking_votezone (zone_name, zone_id, votes, active_zone) VALUES (?,?,?,?)")) {
         stmt.setString(1, "Alligator Island");
         stmt.setInt(2, 5);
         stmt.setInt(3, to);
         stmt.setInt(4, 0);
         stmt.execute();
-        stmt.close();
-        stmt = null;
       } catch (Exception e) {
         e.printStackTrace();
-      } finally {
-        CloseUtil.close(con);
       } 
     } else if (check_vote(5)) {
-      Connection con = null;
-      try {
-        con = L2DatabaseFactory.getInstance().getConnection();
-        PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET votes=? WHERE zone_id=?");
+      try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+        PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET votes=? WHERE zone_id=?")) {
         stmt.setInt(1, vote_5 + to);
         stmt.setInt(2, 5);
         stmt.execute();
-        stmt.close();
-        stmt = null;
       } catch (Exception e) {
         e.printStackTrace();
-      } finally {
-        CloseUtil.close(con);
       } 
     } 
     vote_5 += to;
@@ -271,36 +211,24 @@ public class VoteZoneCommands {
   
   public static void addVote_6(int to) {
     if (!check_vote(6)) {
-      Connection con = null;
-      try {
-        con = L2DatabaseFactory.getInstance().getConnection();
-        PreparedStatement stmt = con.prepareStatement("REPLACE INTO ranking_votezone (zone_name, zone_id, votes, active_zone) VALUES (?,?,?,?)");
+      try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+        PreparedStatement stmt = con.prepareStatement("REPLACE INTO ranking_votezone (zone_name, zone_id, votes, active_zone) VALUES (?,?,?,?)")) {
         stmt.setString(1, "Imperial Tomb");
         stmt.setInt(2, 6);
         stmt.setInt(3, to);
         stmt.setInt(4, 0);
         stmt.execute();
-        stmt.close();
-        stmt = null;
       } catch (Exception e) {
         e.printStackTrace();
-      } finally {
-        CloseUtil.close(con);
       } 
     } else if (check_vote(6)) {
-      Connection con = null;
-      try {
-        con = L2DatabaseFactory.getInstance().getConnection();
-        PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET votes=? WHERE zone_id=?");
+      try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+        PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET votes=? WHERE zone_id=?")) {
         stmt.setInt(1, vote_6 + to);
         stmt.setInt(2, 6);
         stmt.execute();
-        stmt.close();
-        stmt = null;
       } catch (Exception e) {
         e.printStackTrace();
-      } finally {
-        CloseUtil.close(con);
       } 
     } 
     vote_6 += to;
@@ -318,36 +246,24 @@ public class VoteZoneCommands {
   
   public static void addVote_7(int to) {
     if (!check_vote(7)) {
-      Connection con = null;
-      try {
-        con = L2DatabaseFactory.getInstance().getConnection();
-        PreparedStatement stmt = con.prepareStatement("REPLACE INTO ranking_votezone (zone_name, zone_id, votes, active_zone) VALUES (?,?,?,?)");
+      try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+        PreparedStatement stmt = con.prepareStatement("REPLACE INTO ranking_votezone (zone_name, zone_id, votes, active_zone) VALUES (?,?,?,?)")) {
         stmt.setString(1, "Field of Whispers");
         stmt.setInt(2, 7);
         stmt.setInt(3, to);
         stmt.setInt(4, 0);
         stmt.execute();
-        stmt.close();
-        stmt = null;
       } catch (Exception e) {
         e.printStackTrace();
-      } finally {
-        CloseUtil.close(con);
       } 
     } else if (check_vote(7)) {
-      Connection con = null;
-      try {
-        con = L2DatabaseFactory.getInstance().getConnection();
-        PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET votes=? WHERE zone_id=?");
+      try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+        PreparedStatement stmt = con.prepareStatement("UPDATE ranking_votezone SET votes=? WHERE zone_id=?")) {
         stmt.setInt(1, vote_7 + to);
         stmt.setInt(2, 7);
         stmt.execute();
-        stmt.close();
-        stmt = null;
       } catch (Exception e) {
         e.printStackTrace();
-      } finally {
-        CloseUtil.close(con);
       } 
     } 
     vote_7 += to;

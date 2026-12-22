@@ -45,6 +45,8 @@ public class L2DatabaseFactory
 			
 			_source.setIdleConnectionTestPeriod(60); // test idle connection every 60 sec
 			_source.setMaxIdleTime(0); // idle connections never expire
+			_source.setUnreturnedConnectionTimeout(60);
+			_source.setDebugUnreturnedConnectionStackTraces(true);
 			
 			// enables statement caching, there is a "semi-bug" in c3p0 0.9.0 but in 0.9.0.2 and later it's fixed
 			_source.setMaxStatementsPerConnection(100);

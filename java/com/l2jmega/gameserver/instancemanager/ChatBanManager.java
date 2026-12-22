@@ -124,22 +124,25 @@ public class ChatBanManager
 		}
 	}
 	
-	public void removeBlock(int objectId)
+	public void removeBlock(final int objectId)
 	{
 		_blocklist.remove(objectId);
 		_blocksTask.remove(objectId);
 		
-		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+		ThreadPool.execute(() ->
 		{
-			PreparedStatement statement = con.prepareStatement("DELETE FROM ban_hwid_chat WHERE objectId = ?");
-			statement.setInt(1, objectId);
-			statement.execute();
-			statement.close();
-		}
-		catch (Exception e)
-		{
-			_log.warning("Exception: ChatBanManager removeBlock: " + e.getMessage());
-		}
+			try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+			{
+				PreparedStatement statement = con.prepareStatement("DELETE FROM ban_hwid_chat WHERE objectId = ?");
+				statement.setInt(1, objectId);
+				statement.execute();
+				statement.close();
+			}
+			catch (Exception e)
+			{
+				_log.log(java.util.logging.Level.SEVERE, "Exception: ChatBanManager removeBlock: " + e.getMessage(), e);
+			}
+		});
 	}
 	
 	public boolean hasBlockPrivileges(int objectId)
@@ -185,7 +188,8 @@ public class ChatBanManager
 					removeBlock(objectId);
 					
 					final Player player = World.getInstance().getPlayer(objectId);
-					player.setChatBlock(false);
+					if (player != null)
+						player.setChatBlock(false);
 				}
 			}
 		}

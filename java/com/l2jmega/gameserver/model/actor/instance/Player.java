@@ -5222,6 +5222,23 @@ public class Player extends Playable
 		storePetFood(_mountNpcId);
 		stopPunishTask(true);
 		stopChargeTask();
+		stopLookingForFishTask();
+		
+		if (_dismountTask != null)
+		{
+			_dismountTask.cancel(false);
+			_dismountTask = null;
+		}
+		if (_protectTask != null)
+		{
+			_protectTask.cancel(false);
+			_protectTask = null;
+		}
+		if (_shortBuffTask != null)
+		{
+			_shortBuffTask.cancel(false);
+			_shortBuffTask = null;
+		}
 		
 		AttackStanceTaskManager.getInstance().remove(this);
 		AutoGoldBar.getInstance().remove(this);
@@ -12524,67 +12541,33 @@ public class Player extends Playable
 	
 	public void updateFirstLog()
 	{
-		Connection con = null;
-		try
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+			PreparedStatement statement = con.prepareStatement("UPDATE characters SET first_log=? WHERE obj_id=?"))
 		{
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement statement = con.prepareStatement("UPDATE characters SET first_log=? WHERE obj_id=?");
-			
-			int _fl;
-			if (getFirstLog())
-			{
-				_fl = 1;
-			}
-			else
-			{
-				_fl = 0;
-			}
+			int _fl = getFirstLog() ? 1 : 0;
 			statement.setInt(1, _fl);
 			statement.setInt(2, getObjectId());
 			statement.execute();
-			statement.close();
 		}
 		catch (Exception e)
 		{
 			_log.warning("could not set char first login:" + e);
 		}
-		finally
-		{
-			CloseUtil.close(con);
-			con = null;
-		}
 	}
 	
 	public void updateSecondLog()
 	{
-		Connection con = null;
-		try
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+			PreparedStatement statement = con.prepareStatement("UPDATE characters SET second_log=? WHERE obj_id=?"))
 		{
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement statement = con.prepareStatement("UPDATE characters SET second_log=? WHERE obj_id=?");
-			
-			int _sl;
-			if (getSecondLog())
-			{
-				_sl = 1;
-			}
-			else
-			{
-				_sl = 0;
-			}
+			int _sl = getSecondLog() ? 1 : 0;
 			statement.setInt(1, _sl);
 			statement.setInt(2, getObjectId());
 			statement.execute();
-			statement.close();
 		}
 		catch (Exception e)
 		{
 			_log.warning("could not set char second login:" + e);
-		}
-		finally
-		{
-			CloseUtil.close(con);
-			con = null;
 		}
 	}
 	
@@ -12725,31 +12708,21 @@ public class Player extends Playable
 	public void restoreHeroStatus()
 	{
 		int hero = 0;
-		Connection con = null;
-		try
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+			PreparedStatement statement = con.prepareStatement("SELECT hero FROM characters_hero_eterno WHERE obj_Id = ?"))
 		{
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement statement = con.prepareStatement("SELECT hero FROM characters_hero_eterno WHERE obj_Id = ?");
 			statement.setInt(1, getObjectId());
-			
-			ResultSet rset = statement.executeQuery();
-			
-			while (rset.next())
+			try (ResultSet rset = statement.executeQuery())
 			{
-				hero = rset.getInt("hero");
+				while (rset.next())
+				{
+					hero = rset.getInt("hero");
+				}
 			}
-			rset.close();
-			statement.close();
-			statement = null;
-			rset = null;
 		}
 		catch (Exception e)
 		{
 			_log.warning("Error: HERO ETERNO: " + e);
-		}
-		finally
-		{
-			CloseUtil.close(con);
 		}
 		
 		if (hero > 0)
@@ -12759,31 +12732,21 @@ public class Player extends Playable
 	public void restoreVipStatus()
 	{
 		int Vip = 0;
-		Connection con = null;
-		try
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+			PreparedStatement statement = con.prepareStatement("SELECT vip FROM characters_vip_eterno WHERE obj_Id = ?"))
 		{
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement statement = con.prepareStatement("SELECT vip FROM characters_vip_eterno WHERE obj_Id = ?");
 			statement.setInt(1, getObjectId());
-			
-			ResultSet rset = statement.executeQuery();
-			
-			while (rset.next())
+			try (ResultSet rset = statement.executeQuery())
 			{
-				Vip = rset.getInt("vip");
+				while (rset.next())
+				{
+					Vip = rset.getInt("vip");
+				}
 			}
-			rset.close();
-			statement.close();
-			statement = null;
-			rset = null;
 		}
 		catch (Exception e)
 		{
 			_log.warning("Error: Vip ETERNO: " + e);
-		}
-		finally
-		{
-			CloseUtil.close(con);
 		}
 		
 		if (Vip > 0)
@@ -12793,31 +12756,21 @@ public class Player extends Playable
 	public void restoreAioStatus()
 	{
 		int Aio = 0;
-		Connection con = null;
-		try
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+			PreparedStatement statement = con.prepareStatement("SELECT aio FROM characters_aio_eterno WHERE obj_Id = ?"))
 		{
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement statement = con.prepareStatement("SELECT aio FROM characters_aio_eterno WHERE obj_Id = ?");
 			statement.setInt(1, getObjectId());
-			
-			ResultSet rset = statement.executeQuery();
-			
-			while (rset.next())
+			try (ResultSet rset = statement.executeQuery())
 			{
-				Aio = rset.getInt("aio");
+				while (rset.next())
+				{
+					Aio = rset.getInt("aio");
+				}
 			}
-			rset.close();
-			statement.close();
-			statement = null;
-			rset = null;
 		}
 		catch (Exception e)
 		{
 			_log.warning("Error: Aio ETERNO: " + e);
-		}
-		finally
-		{
-			CloseUtil.close(con);
 		}
 		
 		if (Aio > 0)
@@ -14580,21 +14533,19 @@ public class Player extends Playable
 		return result;
 	}
 	
-	public void setVoteZone(String value) {
-		Connection con = null;
-		try {
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement stmt = con.prepareStatement("REPLACE INTO votezone_hwid (obj_Id, hwid) VALUES (?,?)");
-			stmt.setInt(1, getObjectId());
-			stmt.setString(2, value);
-			stmt.execute();
-			stmt.close();
-			stmt = null;
-		} catch (Exception e) {
-			e.printStackTrace();
-		} finally {
-			CloseUtil.close(con);
-		} 
+	public void setVoteZone(final String value) {
+		final int objectId = getObjectId();
+		ThreadPool.execute(() ->
+		{
+			try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+				PreparedStatement stmt = con.prepareStatement("REPLACE INTO votezone_hwid (obj_Id, hwid) VALUES (?,?)")) {
+				stmt.setInt(1, objectId);
+				stmt.setString(2, value);
+				stmt.execute();
+			} catch (Exception e) {
+				_log.log(Level.WARNING, "setVoteZone: " + e.getMessage(), e);
+			}
+		});
 	}
 	
 	public int  _partyKills;
@@ -15203,19 +15154,24 @@ public class Player extends Playable
 	// ===================================================================
 	// AUTO POTION PARA VIP OFFLINE FARM (SEM setVar e SEM Config.AUTO_POTION_ENABLED)
 	// ===================================================================
-	public void updateAutoPotionStatus(boolean enabled)
+	public void updateAutoPotionStatus(final boolean enabled)
 	{
-	    try (Connection con = L2DatabaseFactory.getInstance().getConnection();
-	         PreparedStatement ps = con.prepareStatement("UPDATE characters SET auto_potion = ? WHERE obj_Id = ?"))
+	    final int objectId = getObjectId();
+	    final String playerName = getName();
+	    ThreadPool.execute(() ->
 	    {
-	        ps.setInt(1, enabled ? 1 : 0);
-	        ps.setInt(2, getObjectId());
-	        ps.executeUpdate();
-	    }
-	    catch (Exception e)
-	    {
-	        _log.warning("Erro ao salvar auto_potion para " + getName() + ": " + e);
-	    }
+	        try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+	             PreparedStatement ps = con.prepareStatement("UPDATE characters SET auto_potion = ? WHERE obj_Id = ?"))
+	        {
+	            ps.setInt(1, enabled ? 1 : 0);
+	            ps.setInt(2, objectId);
+	            ps.executeUpdate();
+	        }
+	        catch (Exception e)
+	        {
+	            _log.log(Level.WARNING, "Erro ao salvar auto_potion para " + playerName + ": " + e.getMessage(), e);
+	        }
+	    });
 	}
 
 	public void restoreAutoPotionIfEnabled()

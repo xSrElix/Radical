@@ -320,344 +320,271 @@ public class VoicedMission implements IVoicedCommandHandler {
 	
 	public static void info_tvt(Player activeChar) {
 		String name = "Nao recebida";
-		Connection con = null;
-		try {
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement statement = con.prepareStatement("SELECT char_name FROM characters_mission WHERE tvt_hwid=?");
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+			PreparedStatement statement = con.prepareStatement("SELECT char_name FROM characters_mission WHERE tvt_hwid=?")) {
 			statement.setString(1, activeChar.getHWID());
-			ResultSet rset = statement.executeQuery();
-			while (rset.next()) {
-				name = rset.getString("char_name");
-				String msg = HtmCache.getInstance().getHtm("data/html/mods/menu/mission/tvt.htm");
-				msg = msg.replaceAll("%tvt_cont%", "" + Config.MISSION_TVT_CONT + "");
-				msg = msg.replaceAll("%cont%", "" + activeChar.getTvTCont() + "");
-				msg = msg.replaceAll("%name%", "Recebido por: <font color=\"FF0000\">" + name + "</font>");
-				if (activeChar.isTvTCompleted()) {
-					msg = msg.replaceAll("%tvt%", "<font color=\"FF0000\">Received</font>");
-					msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
-				} else if (activeChar.getTvTCont() >= Config.MISSION_TVT_CONT) {
-					msg = msg.replaceAll("%tvt%", "<font color=\"5EA82E\">Completed</font>");
-					msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link tvt_mission\" value=\"Reward!\">");
-				} else {
-					msg = msg.replaceAll("%tvt%", "<font color=\"FF0000\">Not Completed</font>");
-					msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
+			try (ResultSet rset = statement.executeQuery()) {
+				while (rset.next()) {
+					name = rset.getString("char_name");
+					String msg = HtmCache.getInstance().getHtm("data/html/mods/menu/mission/tvt.htm");
+					msg = msg.replaceAll("%tvt_cont%", "" + Config.MISSION_TVT_CONT + "");
+					msg = msg.replaceAll("%cont%", "" + activeChar.getTvTCont() + "");
+					msg = msg.replaceAll("%name%", "Recebido por: <font color=\"FF0000\">" + name + "</font>");
+					if (activeChar.isTvTCompleted()) {
+						msg = msg.replaceAll("%tvt%", "<font color=\"FF0000\">Received</font>");
+						msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
+					} else if (activeChar.getTvTCont() >= Config.MISSION_TVT_CONT) {
+						msg = msg.replaceAll("%tvt%", "<font color=\"5EA82E\">Completed</font>");
+						msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link tvt_mission\" value=\"Reward!\">");
+					} else {
+						msg = msg.replaceAll("%tvt%", "<font color=\"FF0000\">Not Completed</font>");
+						msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
+					} 
+					activeChar.sendPacket(new TutorialShowHtml(msg));
 				} 
-				activeChar.sendPacket(new TutorialShowHtml(msg));
-			} 
-			rset.close();
-			statement.close();
+			}
 		} catch (SQLException e) {
 			_log.log(Level.WARNING, "Chargeback_Hwid: " + e.getMessage(), e);
-		} 
-		finally
-		{
-			CloseUtil.close(con);
-			con = null;
 		}
 	}
 	
 	public static void info_pvp(Player activeChar) {
 		String name = "Nao recebida";
-		Connection con = null;
-		try {
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement statement = con.prepareStatement("SELECT char_name FROM characters_mission WHERE pvp_hwid=?");
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+			PreparedStatement statement = con.prepareStatement("SELECT char_name FROM characters_mission WHERE pvp_hwid=?")) {
 			statement.setString(1, activeChar.getHWID());
-			ResultSet rset = statement.executeQuery();
-			while (rset.next()) {
-				name = rset.getString("char_name");
-				String msg = HtmCache.getInstance().getHtm("data/html/mods/menu/mission/pvp.htm");
-				msg = msg.replaceAll("%pvp_cont%", "" + Config.MISSION_PVP_CONT + "");
-				msg = msg.replaceAll("%cont%", "" + activeChar.getPvPCont() + "");
-				msg = msg.replaceAll("%name%", "Recebido por: <font color=\"FF0000\">" + name + "</font>");
-				if (activeChar.isPvPCompleted()) {
-					msg = msg.replaceAll("%pvp%", "<font color=\"FF0000\">Received</font>");
-					msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
-				} else if (activeChar.getPvPCont() >= Config.MISSION_PVP_CONT) {
-					msg = msg.replaceAll("%pvp%", "<font color=\"5EA82E\">Completed</font>");
-					msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link pvp_mission\" value=\"Reward!\">");
-				} else {
-					msg = msg.replaceAll("%pvp%", "<font color=\"FF0000\">Not Completed</font>");
-					msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
+			try (ResultSet rset = statement.executeQuery()) {
+				while (rset.next()) {
+					name = rset.getString("char_name");
+					String msg = HtmCache.getInstance().getHtm("data/html/mods/menu/mission/pvp.htm");
+					msg = msg.replaceAll("%pvp_cont%", "" + Config.MISSION_PVP_CONT + "");
+					msg = msg.replaceAll("%cont%", "" + activeChar.getPvPCont() + "");
+					msg = msg.replaceAll("%name%", "Recebido por: <font color=\"FF0000\">" + name + "</font>");
+					if (activeChar.isPvPCompleted()) {
+						msg = msg.replaceAll("%pvp%", "<font color=\"FF0000\">Received</font>");
+						msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
+					} else if (activeChar.getPvPCont() >= Config.MISSION_PVP_CONT) {
+						msg = msg.replaceAll("%pvp%", "<font color=\"5EA82E\">Completed</font>");
+						msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link pvp_mission\" value=\"Reward!\">");
+					} else {
+						msg = msg.replaceAll("%pvp%", "<font color=\"FF0000\">Not Completed</font>");
+						msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
+					} 
+					activeChar.sendPacket(new TutorialShowHtml(msg));
 				} 
-				activeChar.sendPacket(new TutorialShowHtml(msg));
-			} 
-			rset.close();
-			statement.close();
+			}
 		} catch (SQLException e) {
 			_log.log(Level.WARNING, "Chargeback_Hwid: " + e.getMessage(), e);
-		} 
-		finally
-		{
-			CloseUtil.close(con);
-			con = null;
 		}
 	}
 	
 	public static void info_raid(Player activeChar) {
 		String name = "Nao recebida";
-		Connection con = null;
-		try {
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement statement = con.prepareStatement("SELECT char_name FROM characters_mission WHERE raid_hwid=?");
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+			PreparedStatement statement = con.prepareStatement("SELECT char_name FROM characters_mission WHERE raid_hwid=?")) {
 			statement.setString(1, activeChar.getHWID());
-			ResultSet rset = statement.executeQuery();
-			while (rset.next()) {
-				name = rset.getString("char_name");
-				String msg = HtmCache.getInstance().getHtm("data/html/mods/menu/mission/raid.htm");
-				msg = msg.replaceAll("%raid_cont%", "" + Config.MISSION_RAID_CONT + "");
-				msg = msg.replaceAll("%cont%", "" + activeChar.getRaidCont() + "");
-				msg = msg.replaceAll("%name%", "Recebido por: <font color=\"FF0000\">" + name + "</font>");
-				if (activeChar.isRaidCompleted() || activeChar.check_raid_hwid(activeChar.getHWID())) {
-					msg = msg.replaceAll("%raid%", "<font color=\"FF0000\">Received</font>");
-					msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
-				} else if (activeChar.getRaidCont() >= Config.MISSION_RAID_CONT) {
-					msg = msg.replaceAll("%raid%", "<font color=\"5EA82E\">Completed</font>");
-					msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link raid_mission\" value=\"Reward!\">");
-				} else {
-					msg = msg.replaceAll("%raid%", "<font color=\"FF0000\">Not Completed</font>");
-					msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
+			try (ResultSet rset = statement.executeQuery()) {
+				while (rset.next()) {
+					name = rset.getString("char_name");
+					String msg = HtmCache.getInstance().getHtm("data/html/mods/menu/mission/raid.htm");
+					msg = msg.replaceAll("%raid_cont%", "" + Config.MISSION_RAID_CONT + "");
+					msg = msg.replaceAll("%cont%", "" + activeChar.getRaidCont() + "");
+					msg = msg.replaceAll("%name%", "Recebido por: <font color=\"FF0000\">" + name + "</font>");
+					if (activeChar.isRaidCompleted() || activeChar.check_raid_hwid(activeChar.getHWID())) {
+						msg = msg.replaceAll("%raid%", "<font color=\"FF0000\">Received</font>");
+						msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
+					} else if (activeChar.getRaidCont() >= Config.MISSION_RAID_CONT) {
+						msg = msg.replaceAll("%raid%", "<font color=\"5EA82E\">Completed</font>");
+						msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link raid_mission\" value=\"Reward!\">");
+					} else {
+						msg = msg.replaceAll("%raid%", "<font color=\"FF0000\">Not Completed</font>");
+						msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
+					} 
+					activeChar.sendPacket(new TutorialShowHtml(msg));
 				} 
-				activeChar.sendPacket(new TutorialShowHtml(msg));
-			} 
-			rset.close();
-			statement.close();
+			}
 		} catch (SQLException e) {
 			_log.log(Level.WARNING, "Chargeback_Hwid: " + e.getMessage(), e);
-		} 
-		finally
-		{
-			CloseUtil.close(con);
-			con = null;
 		}
 	}
 	
 	public static void info_party_mob(Player activeChar) {
 		String name = "Nao recebida";
-		Connection con = null;
-		try {
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement statement = con.prepareStatement("SELECT char_name FROM characters_mission WHERE party_mob_hwid=?");
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+			PreparedStatement statement = con.prepareStatement("SELECT char_name FROM characters_mission WHERE party_mob_hwid=?")) {
 			statement.setString(1, activeChar.getHWID());
-			ResultSet rset = statement.executeQuery();
-			while (rset.next()) {
-				name = rset.getString("char_name");
-				String msg = HtmCache.getInstance().getHtm("data/html/mods/menu/mission/party_mob.htm");
-				msg = msg.replaceAll("%party_mob_cont%", "" + Config.MISSION_PARTY_MOB_CONT + "");
-				msg = msg.replaceAll("%cont%", "" + activeChar.getPartyMonsterKills() + "");
-				msg = msg.replaceAll("%name%", "Recebido por: <font color=\"FF0000\">" + name + "</font>");
-				if (activeChar.isPartyMobCompleted()) {
-					msg = msg.replaceAll("%party_mob%", "<font color=\"FF0000\">Received</font>");
-					msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
-				} else if (activeChar.getPartyMonsterKills() >= Config.MISSION_PARTY_MOB_CONT) {
-					msg = msg.replaceAll("%party_mob%", "<font color=\"5EA82E\">Completed</font>");
-					msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link party_mob_mission\" value=\"Reward!\">");
-				} else {
-					msg = msg.replaceAll("%party_mob%", "<font color=\"FF0000\">Not Completed</font>");
-					msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
+			try (ResultSet rset = statement.executeQuery()) {
+				while (rset.next()) {
+					name = rset.getString("char_name");
+					String msg = HtmCache.getInstance().getHtm("data/html/mods/menu/mission/party_mob.htm");
+					msg = msg.replaceAll("%party_mob_cont%", "" + Config.MISSION_PARTY_MOB_CONT + "");
+					msg = msg.replaceAll("%cont%", "" + activeChar.getPartyMonsterKills() + "");
+					msg = msg.replaceAll("%name%", "Recebido por: <font color=\"FF0000\">" + name + "</font>");
+					if (activeChar.isPartyMobCompleted()) {
+						msg = msg.replaceAll("%party_mob%", "<font color=\"FF0000\">Received</font>");
+						msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
+					} else if (activeChar.getPartyMonsterKills() >= Config.MISSION_PARTY_MOB_CONT) {
+						msg = msg.replaceAll("%party_mob%", "<font color=\"5EA82E\">Completed</font>");
+						msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link party_mob_mission\" value=\"Reward!\">");
+					} else {
+						msg = msg.replaceAll("%party_mob%", "<font color=\"FF0000\">Not Completed</font>");
+						msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
+					} 
+					activeChar.sendPacket(new TutorialShowHtml(msg));
 				} 
-				activeChar.sendPacket(new TutorialShowHtml(msg));
-			} 
-			rset.close();
-			statement.close();
+			}
 		} catch (SQLException e) {
 			_log.log(Level.WARNING, "Chargeback_Hwid: " + e.getMessage(), e);
-		}
-		finally
-		{
-			CloseUtil.close(con);
-			con = null;
 		}
 	}
 	
 	public static void info_mob(Player activeChar) {
 		String name = "Nao recebida";
-		Connection con = null;
-		try {
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement statement = con.prepareStatement("SELECT char_name FROM characters_mission WHERE mob_hwid=?");
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+			PreparedStatement statement = con.prepareStatement("SELECT char_name FROM characters_mission WHERE mob_hwid=?")) {
 			statement.setString(1, activeChar.getHWID());
-			ResultSet rset = statement.executeQuery();
-			while (rset.next()) {
-				name = rset.getString("char_name");
-				String msg = HtmCache.getInstance().getHtm("data/html/mods/menu/mission/mob.htm");
-				msg = msg.replaceAll("%mob_cont%", "" + Config.MISSION_MOB_CONT + "");
-				msg = msg.replaceAll("%cont%", "" + activeChar.getMonsterKills() + "");
-				msg = msg.replaceAll("%name%", "Recebido por: <font color=\"FF0000\">" + name + "</font>");
-				if (activeChar.isMobCompleted()) {
-					msg = msg.replaceAll("%mob%", "<font color=\"FF0000\">Received</font>");
-					msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
-				} else if (activeChar.getMonsterKills() >= Config.MISSION_MOB_CONT) {
-					msg = msg.replaceAll("%mob%", "<font color=\"5EA82E\">Completed</font>");
-					msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link mob_mission\" value=\"Reward!\">");
-				} else {
-					msg = msg.replaceAll("%mob%", "<font color=\"FF0000\">Not Completed</font>");
-					msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
+			try (ResultSet rset = statement.executeQuery()) {
+				while (rset.next()) {
+					name = rset.getString("char_name");
+					String msg = HtmCache.getInstance().getHtm("data/html/mods/menu/mission/mob.htm");
+					msg = msg.replaceAll("%mob_cont%", "" + Config.MISSION_MOB_CONT + "");
+					msg = msg.replaceAll("%cont%", "" + activeChar.getMonsterKills() + "");
+					msg = msg.replaceAll("%name%", "Recebido por: <font color=\"FF0000\">" + name + "</font>");
+					if (activeChar.isMobCompleted()) {
+						msg = msg.replaceAll("%mob%", "<font color=\"FF0000\">Received</font>");
+						msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
+					} else if (activeChar.getMonsterKills() >= Config.MISSION_MOB_CONT) {
+						msg = msg.replaceAll("%mob%", "<font color=\"5EA82E\">Completed</font>");
+						msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link mob_mission\" value=\"Reward!\">");
+					} else {
+						msg = msg.replaceAll("%mob%", "<font color=\"FF0000\">Not Completed</font>");
+						msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
+					} 
+					activeChar.sendPacket(new TutorialShowHtml(msg));
 				} 
-				activeChar.sendPacket(new TutorialShowHtml(msg));
-			} 
-			rset.close();
-			statement.close();
+			}
 		} catch (SQLException e) {
 			_log.log(Level.WARNING, "Chargeback_Hwid: " + e.getMessage(), e);
-		}
-		finally
-		{
-			CloseUtil.close(con);
-			con = null;
 		}
 	}
 	
 	public static void info_1x1(Player activeChar) {
 		String name = "Nao recebida";
-		Connection con = null;
-		try {
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement statement = con.prepareStatement("SELECT char_name FROM characters_mission WHERE tournament_1x1_hwid=?");
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+			PreparedStatement statement = con.prepareStatement("SELECT char_name FROM characters_mission WHERE tournament_1x1_hwid=?")) {
 			statement.setString(1, activeChar.getHWID());
-			ResultSet rset = statement.executeQuery();
-			while (rset.next()) {
-				name = rset.getString("char_name");
-				String msg = HtmCache.getInstance().getHtm("data/html/mods/menu/mission/1x1.htm");
-				msg = msg.replaceAll("%1x1_cont%", "" + Config.MISSION_1X1_CONT + "");
-				msg = msg.replaceAll("%cont%", "" + activeChar.getTournament1x1Cont() + "");
-				msg = msg.replaceAll("%name%", "Recebido por: <font color=\"FF0000\">" + name + "</font>");
-				if (activeChar.is1x1Completed()) {
-					msg = msg.replaceAll("%1x1%", "<font color=\"FF0000\">Received</font>");
-					msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
-				} else if (activeChar.getTournament1x1Cont() >= Config.MISSION_1X1_CONT) {
-					msg = msg.replaceAll("%1x1%", "<font color=\"5EA82E\">Completed</font>");
-					msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link 1x1_mission\" value=\"Reward!\">");
-				} else {
-					msg = msg.replaceAll("%1x1%", "<font color=\"FF0000\">Not Completed</font>");
-					msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
+			try (ResultSet rset = statement.executeQuery()) {
+				while (rset.next()) {
+					name = rset.getString("char_name");
+					String msg = HtmCache.getInstance().getHtm("data/html/mods/menu/mission/1x1.htm");
+					msg = msg.replaceAll("%1x1_cont%", "" + Config.MISSION_1X1_CONT + "");
+					msg = msg.replaceAll("%cont%", "" + activeChar.getTournament1x1Cont() + "");
+					msg = msg.replaceAll("%name%", "Recebido por: <font color=\"FF0000\">" + name + "</font>");
+					if (activeChar.is1x1Completed()) {
+						msg = msg.replaceAll("%1x1%", "<font color=\"FF0000\">Received</font>");
+						msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
+					} else if (activeChar.getTournament1x1Cont() >= Config.MISSION_1X1_CONT) {
+						msg = msg.replaceAll("%1x1%", "<font color=\"5EA82E\">Completed</font>");
+						msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link 1x1_mission\" value=\"Reward!\">");
+					} else {
+						msg = msg.replaceAll("%1x1%", "<font color=\"FF0000\">Not Completed</font>");
+						msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
+					} 
+					activeChar.sendPacket(new TutorialShowHtml(msg));
 				} 
-				activeChar.sendPacket(new TutorialShowHtml(msg));
-			} 
-			rset.close();
-			statement.close();
+			}
 		} catch (SQLException e) {
 			_log.log(Level.WARNING, "info_1x1: " + e.getMessage(), e);
-		}
-		finally
-		{
-			CloseUtil.close(con);
-			con = null;
 		}
 	}
 	
 	public static void info_2x2(Player activeChar) {
 		String name = "Nao recebida";
-		Connection con = null;
-		try {
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement statement = con.prepareStatement("SELECT char_name FROM characters_mission WHERE tournament_2x2_hwid=?");
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+			PreparedStatement statement = con.prepareStatement("SELECT char_name FROM characters_mission WHERE tournament_2x2_hwid=?")) {
 			statement.setString(1, activeChar.getHWID());
-			ResultSet rset = statement.executeQuery();
-			while (rset.next()) {
-				name = rset.getString("char_name");
-				String msg = HtmCache.getInstance().getHtm("data/html/mods/menu/mission/2x2.htm");
-				msg = msg.replaceAll("%2x2_cont%", "" + Config.MISSION_2X2_CONT + "");
-				msg = msg.replaceAll("%cont%", "" + activeChar.getTournament2x2Cont() + "");
-				msg = msg.replaceAll("%name%", "Recebido por: <font color=\"FF0000\">" + name + "</font>");
-				if (activeChar.is2x2Completed()) {
-					msg = msg.replaceAll("%2x2%", "<font color=\"FF0000\">Received</font>");
-					msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
-				} else if (activeChar.getTournament2x2Cont() >= Config.MISSION_2X2_CONT) {
-					msg = msg.replaceAll("%2x2%", "<font color=\"5EA82E\">Completed</font>");
-					msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link 2x2_mission\" value=\"Reward!\">");
-				} else {
-					msg = msg.replaceAll("%2x2%", "<font color=\"FF0000\">Not Completed</font>");
-					msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
+			try (ResultSet rset = statement.executeQuery()) {
+				while (rset.next()) {
+					name = rset.getString("char_name");
+					String msg = HtmCache.getInstance().getHtm("data/html/mods/menu/mission/2x2.htm");
+					msg = msg.replaceAll("%2x2_cont%", "" + Config.MISSION_2X2_CONT + "");
+					msg = msg.replaceAll("%cont%", "" + activeChar.getTournament2x2Cont() + "");
+					msg = msg.replaceAll("%name%", "Recebido por: <font color=\"FF0000\">" + name + "</font>");
+					if (activeChar.is2x2Completed()) {
+						msg = msg.replaceAll("%2x2%", "<font color=\"FF0000\">Received</font>");
+						msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
+					} else if (activeChar.getTournament2x2Cont() >= Config.MISSION_2X2_CONT) {
+						msg = msg.replaceAll("%2x2%", "<font color=\"5EA82E\">Completed</font>");
+						msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link 2x2_mission\" value=\"Reward!\">");
+					} else {
+						msg = msg.replaceAll("%2x2%", "<font color=\"FF0000\">Not Completed</font>");
+						msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
+					} 
+					activeChar.sendPacket(new TutorialShowHtml(msg));
 				} 
-				activeChar.sendPacket(new TutorialShowHtml(msg));
-			} 
-			rset.close();
-			statement.close();
+			}
 		} catch (SQLException e) {
 			_log.log(Level.WARNING, "info_2x2: " + e.getMessage(), e);
-		}
-		finally
-		{
-			CloseUtil.close(con);
-			con = null;
 		}
 	}
 	
 	public static void info_5x5(Player activeChar) {
 		String name = "Nao recebida";
-		Connection con = null;
-		try {
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement statement = con.prepareStatement("SELECT char_name FROM characters_mission WHERE tournament_5x5_hwid=?");
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+			PreparedStatement statement = con.prepareStatement("SELECT char_name FROM characters_mission WHERE tournament_5x5_hwid=?")) {
 			statement.setString(1, activeChar.getHWID());
-			ResultSet rset = statement.executeQuery();
-			while (rset.next()) {
-				name = rset.getString("char_name");
-				String msg = HtmCache.getInstance().getHtm("data/html/mods/menu/mission/5x5.htm");
-				msg = msg.replaceAll("%5x5_cont%", "" + Config.MISSION_5X5_CONT + "");
-				msg = msg.replaceAll("%cont%", "" + activeChar.getTournament5x5Cont() + "");
-				msg = msg.replaceAll("%name%", "Recebido por: <font color=\"FF0000\">" + name + "</font>");
-				if (activeChar.is5x5Completed()) {
-					msg = msg.replaceAll("%5x5%", "<font color=\"FF0000\">Received</font>");
-					msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
-				} else if (activeChar.getTournament5x5Cont() >= Config.MISSION_5X5_CONT) {
-					msg = msg.replaceAll("%5x5%", "<font color=\"5EA82E\">Completed</font>");
-					msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link 5x5_mission\" value=\"Reward!\">");
-				} else {
-					msg = msg.replaceAll("%5x5%", "<font color=\"FF0000\">Not Completed</font>");
-					msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
+			try (ResultSet rset = statement.executeQuery()) {
+				while (rset.next()) {
+					name = rset.getString("char_name");
+					String msg = HtmCache.getInstance().getHtm("data/html/mods/menu/mission/5x5.htm");
+					msg = msg.replaceAll("%5x5_cont%", "" + Config.MISSION_5X5_CONT + "");
+					msg = msg.replaceAll("%cont%", "" + activeChar.getTournament5x5Cont() + "");
+					msg = msg.replaceAll("%name%", "Recebido por: <font color=\"FF0000\">" + name + "</font>");
+					if (activeChar.is5x5Completed()) {
+						msg = msg.replaceAll("%5x5%", "<font color=\"FF0000\">Received</font>");
+						msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
+					} else if (activeChar.getTournament5x5Cont() >= Config.MISSION_5X5_CONT) {
+						msg = msg.replaceAll("%5x5%", "<font color=\"5EA82E\">Completed</font>");
+						msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link 5x5_mission\" value=\"Reward!\">");
+					} else {
+						msg = msg.replaceAll("%5x5%", "<font color=\"FF0000\">Not Completed</font>");
+						msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
+					} 
+					activeChar.sendPacket(new TutorialShowHtml(msg));
 				} 
-				activeChar.sendPacket(new TutorialShowHtml(msg));
-			} 
-			rset.close();
-			statement.close();
+			}
 		} catch (SQLException e) {
 			_log.log(Level.WARNING, "info_5x5: " + e.getMessage(), e);
-		} 
-		finally
-		{
-			CloseUtil.close(con);
-			con = null;
 		} 
 	}
 	
 	public static void info_9x9(Player activeChar) {
 		String name = "Nao recebida";
-		Connection con = null;
-		try {
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement statement = con.prepareStatement("SELECT char_name FROM characters_mission WHERE tournament_9x9_hwid=?");
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+			PreparedStatement statement = con.prepareStatement("SELECT char_name FROM characters_mission WHERE tournament_9x9_hwid=?")) {
 			statement.setString(1, activeChar.getHWID());
-			ResultSet rset = statement.executeQuery();
-			while (rset.next()) {
-				name = rset.getString("char_name");
-				String msg = HtmCache.getInstance().getHtm("data/html/mods/menu/mission/9x9.htm");
-				msg = msg.replaceAll("%9x9_cont%", "" + Config.MISSION_9X9_CONT + "");
-				msg = msg.replaceAll("%cont%", "" + activeChar.getTournament9x9Cont() + "");
-				msg = msg.replaceAll("%name%", "Recebido por: <font color=\"FF0000\">" + name + "</font>");
-				if (activeChar.is9x9Completed()) {
-					msg = msg.replaceAll("%9x9%", "<font color=\"FF0000\">Received</font>");
-					msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
-				} else if (activeChar.getTournament9x9Cont() >= Config.MISSION_9X9_CONT) {
-					msg = msg.replaceAll("%9x9%", "<font color=\"5EA82E\">Completed</font>");
-					msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link 9x9_mission\" value=\"Reward!\">");
-				} else {
-					msg = msg.replaceAll("%9x9%", "<font color=\"FF0000\">Not Completed</font>");
-					msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
+			try (ResultSet rset = statement.executeQuery()) {
+				while (rset.next()) {
+					name = rset.getString("char_name");
+					String msg = HtmCache.getInstance().getHtm("data/html/mods/menu/mission/9x9.htm");
+					msg = msg.replaceAll("%9x9_cont%", "" + Config.MISSION_9X9_CONT + "");
+					msg = msg.replaceAll("%cont%", "" + activeChar.getTournament9x9Cont() + "");
+					msg = msg.replaceAll("%name%", "Recebido por: <font color=\"FF0000\">" + name + "</font>");
+					if (activeChar.is9x9Completed()) {
+						msg = msg.replaceAll("%9x9%", "<font color=\"FF0000\">Received</font>");
+						msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
+					} else if (activeChar.getTournament9x9Cont() >= Config.MISSION_9X9_CONT) {
+						msg = msg.replaceAll("%9x9%", "<font color=\"5EA82E\">Completed</font>");
+						msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link 9x9_mission\" value=\"Reward!\">");
+					} else {
+						msg = msg.replaceAll("%9x9%", "<font color=\"FF0000\">Not Completed</font>");
+						msg = msg.replaceAll("%link%", "<button width=\"75\" height=\"21\" back=\"L2UI_ch3.Btn1_normalOn\" fore=\"L2UI_ch3.Btn1_normal\" action=\"link close\" value=\"Close\">");
+					} 
+					activeChar.sendPacket(new TutorialShowHtml(msg));
 				} 
-				activeChar.sendPacket(new TutorialShowHtml(msg));
-			} 
-			rset.close();
-			statement.close();
-		} 	catch (Exception e)
-		{
+			}
+		} catch (Exception e) {
 			_log.log(Level.WARNING, "info_9x9: " + e.getMessage(), e);
-		}
-		finally
-		{
-			CloseUtil.close(con);
-			con = null;
 		}
 	}
 	
@@ -674,20 +601,14 @@ public class VoicedMission implements IVoicedCommandHandler {
 			if (activeChar.getTvTCont() >= Config.MISSION_TVT_CONT && !activeChar.isTvTCompleted()) {
 				if (!activeChar.check_obj_mission(activeChar.getObjectId()))
 					activeChar.updateMission(); 
-				Connection con = null;
-				try {
-					con = L2DatabaseFactory.getInstance().getConnection();
-					PreparedStatement stmt = con.prepareStatement("UPDATE characters_mission SET tvt_completed=?,tvt_hwid=? WHERE obj_Id=?");
+				try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+					PreparedStatement stmt = con.prepareStatement("UPDATE characters_mission SET tvt_completed=?,tvt_hwid=? WHERE obj_Id=?")) {
 					stmt.setInt(1, 1);
 					stmt.setString(2, activeChar.getHWID());
 					stmt.setInt(3, activeChar.getObjectId());
 					stmt.execute();
-					stmt.close();
-					stmt = null;
 				} catch (Exception e) {
 					e.printStackTrace();
-				} finally {
-					CloseUtil.close(con);
 				} 
 				activeChar.setTvTCompleted(true);
 				
@@ -725,20 +646,14 @@ public class VoicedMission implements IVoicedCommandHandler {
 			if (activeChar.getPvPCont() >= Config.MISSION_PVP_CONT && !activeChar.isPvPCompleted()) {
 				if (!activeChar.check_obj_mission(activeChar.getObjectId()))
 					activeChar.updateMission(); 
-				Connection con = null;
-				try {
-					con = L2DatabaseFactory.getInstance().getConnection();
-					PreparedStatement stmt = con.prepareStatement("UPDATE characters_mission SET pvp_completed=?,pvp_hwid=? WHERE obj_Id=?");
+				try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+					PreparedStatement stmt = con.prepareStatement("UPDATE characters_mission SET pvp_completed=?,pvp_hwid=? WHERE obj_Id=?")) {
 					stmt.setInt(1, 1);
 					stmt.setString(2, activeChar.getHWID());
 					stmt.setInt(3, activeChar.getObjectId());
 					stmt.execute();
-					stmt.close();
-					stmt = null;
 				} catch (Exception e) {
 					e.printStackTrace();
-				} finally {
-					CloseUtil.close(con);
 				} 
 				activeChar.setPvPCompleted(true);
 				
@@ -776,20 +691,14 @@ public class VoicedMission implements IVoicedCommandHandler {
 			if (activeChar.getRaidCont() >= Config.MISSION_RAID_CONT && !activeChar.isRaidCompleted()) {
 				if (!activeChar.check_obj_mission(activeChar.getObjectId()))
 					activeChar.updateMission(); 
-				Connection con = null;
-				try {
-					con = L2DatabaseFactory.getInstance().getConnection();
-					PreparedStatement stmt = con.prepareStatement("UPDATE characters_mission SET raid_completed=?,raid_hwid=? WHERE obj_Id=?");
+				try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+					PreparedStatement stmt = con.prepareStatement("UPDATE characters_mission SET raid_completed=?,raid_hwid=? WHERE obj_Id=?")) {
 					stmt.setInt(1, 1);
 					stmt.setString(2, activeChar.getHWID());
 					stmt.setInt(3, activeChar.getObjectId());
 					stmt.execute();
-					stmt.close();
-					stmt = null;
 				} catch (Exception e) {
 					e.printStackTrace();
-				} finally {
-					CloseUtil.close(con);
 				} 
 				activeChar.setRaidCompleted(true);
 				
@@ -826,20 +735,14 @@ public class VoicedMission implements IVoicedCommandHandler {
 			if (activeChar.getPartyMonsterKills() >= Config.MISSION_PARTY_MOB_CONT && !activeChar.isPartyMobCompleted()) {
 				if (!activeChar.check_obj_mission(activeChar.getObjectId()))
 					activeChar.updateMission(); 
-				Connection con = null;
-				try {
-					con = L2DatabaseFactory.getInstance().getConnection();
-					PreparedStatement stmt = con.prepareStatement("UPDATE characters_mission SET party_mob_completed=?,party_mob_hwid=? WHERE obj_Id=?");
+				try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+					PreparedStatement stmt = con.prepareStatement("UPDATE characters_mission SET party_mob_completed=?,party_mob_hwid=? WHERE obj_Id=?")) {
 					stmt.setInt(1, 1);
 					stmt.setString(2, activeChar.getHWID());
 					stmt.setInt(3, activeChar.getObjectId());
 					stmt.execute();
-					stmt.close();
-					stmt = null;
 				} catch (Exception e) {
 					e.printStackTrace();
-				} finally {
-					CloseUtil.close(con);
 				} 
 				activeChar.setPartyMobCompleted(true);
 				
@@ -884,20 +787,14 @@ public class VoicedMission implements IVoicedCommandHandler {
 			if (activeChar.getMonsterKills() >= Config.MISSION_MOB_CONT && !activeChar.isMobCompleted()) {
 				if (!activeChar.check_obj_mission(activeChar.getObjectId()))
 					activeChar.updateMission(); 
-				Connection con = null;
-				try {
-					con = L2DatabaseFactory.getInstance().getConnection();
-					PreparedStatement stmt = con.prepareStatement("UPDATE characters_mission SET mob_completed=?,mob_hwid=? WHERE obj_Id=?");
+				try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+					PreparedStatement stmt = con.prepareStatement("UPDATE characters_mission SET mob_completed=?,mob_hwid=? WHERE obj_Id=?")) {
 					stmt.setInt(1, 1);
 					stmt.setString(2, activeChar.getHWID());
 					stmt.setInt(3, activeChar.getObjectId());
 					stmt.execute();
-					stmt.close();
-					stmt = null;
 				} catch (Exception e) {
 					e.printStackTrace();
-				} finally {
-					CloseUtil.close(con);
 				} 
 				activeChar.setMobCompleted(true);
 				if(Config.REWARD_PCPOINT){
@@ -938,20 +835,14 @@ public class VoicedMission implements IVoicedCommandHandler {
 				if (activeChar.getTournament1x1Cont() >= Config.MISSION_1X1_CONT && !activeChar.is1x1Completed()) {
 					if (!activeChar.check_obj_mission(activeChar.getObjectId()))
 						activeChar.updateMission(); 
-					Connection con = null;
-					try {
-						con = L2DatabaseFactory.getInstance().getConnection();
-						PreparedStatement stmt = con.prepareStatement("UPDATE characters_mission SET tournament_1x1_completed=?,tournament_1x1_hwid=? WHERE obj_Id=?");
+					try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+						PreparedStatement stmt = con.prepareStatement("UPDATE characters_mission SET tournament_1x1_completed=?,tournament_1x1_hwid=? WHERE obj_Id=?")) {
 						stmt.setInt(1, 1);
 						stmt.setString(2, activeChar.getHWID());
 						stmt.setInt(3, activeChar.getObjectId());
 						stmt.execute();
-						stmt.close();
-						stmt = null;
 					} catch (Exception e) {
 						e.printStackTrace();
-					} finally {
-						CloseUtil.close(con);
 					} 
 					activeChar.set1x1Completed(true);
 					
@@ -990,20 +881,14 @@ public class VoicedMission implements IVoicedCommandHandler {
 			if (activeChar.getTournament2x2Cont() >= Config.MISSION_2X2_CONT && !activeChar.is2x2Completed()) {
 				if (!activeChar.check_obj_mission(activeChar.getObjectId()))
 					activeChar.updateMission(); 
-				Connection con = null;
-				try {
-					con = L2DatabaseFactory.getInstance().getConnection();
-					PreparedStatement stmt = con.prepareStatement("UPDATE characters_mission SET tournament_2x2_completed=?,tournament_2x2_hwid=? WHERE obj_Id=?");
+				try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+					PreparedStatement stmt = con.prepareStatement("UPDATE characters_mission SET tournament_2x2_completed=?,tournament_2x2_hwid=? WHERE obj_Id=?")) {
 					stmt.setInt(1, 1);
 					stmt.setString(2, activeChar.getHWID());
 					stmt.setInt(3, activeChar.getObjectId());
 					stmt.execute();
-					stmt.close();
-					stmt = null;
 				} catch (Exception e) {
 					e.printStackTrace();
-				} finally {
-					CloseUtil.close(con);
 				} 
 				activeChar.set2x2Completed(true);
 				
@@ -1040,20 +925,14 @@ public class VoicedMission implements IVoicedCommandHandler {
 			if (activeChar.getTournament5x5Cont() >= Config.MISSION_5X5_CONT && !activeChar.is5x5Completed()) {
 				if (!activeChar.check_obj_mission(activeChar.getObjectId()))
 					activeChar.updateMission(); 
-				Connection con = null;
-				try {
-					con = L2DatabaseFactory.getInstance().getConnection();
-					PreparedStatement stmt = con.prepareStatement("UPDATE characters_mission SET tournament_5x5_completed=?,tournament_5x5_hwid=? WHERE obj_Id=?");
+				try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+					PreparedStatement stmt = con.prepareStatement("UPDATE characters_mission SET tournament_5x5_completed=?,tournament_5x5_hwid=? WHERE obj_Id=?")) {
 					stmt.setInt(1, 1);
 					stmt.setString(2, activeChar.getHWID());
 					stmt.setInt(3, activeChar.getObjectId());
 					stmt.execute();
-					stmt.close();
-					stmt = null;
 				} catch (Exception e) {
 					e.printStackTrace();
-				} finally {
-					CloseUtil.close(con);
 				} 
 				activeChar.set5x5Completed(true);
 				
@@ -1089,20 +968,14 @@ public class VoicedMission implements IVoicedCommandHandler {
 			if (activeChar.getTournament9x9Cont() >= Config.MISSION_9X9_CONT && !activeChar.is9x9Completed()) {
 				if (!activeChar.check_obj_mission(activeChar.getObjectId()))
 					activeChar.updateMission(); 
-				Connection con = null;
-				try {
-					con = L2DatabaseFactory.getInstance().getConnection();
-					PreparedStatement stmt = con.prepareStatement("UPDATE characters_mission SET tournament_9x9_completed=?,tournament_9x9_hwid=? WHERE obj_Id=?");
+				try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+					PreparedStatement stmt = con.prepareStatement("UPDATE characters_mission SET tournament_9x9_completed=?,tournament_9x9_hwid=? WHERE obj_Id=?")) {
 					stmt.setInt(1, 1);
 					stmt.setString(2, activeChar.getHWID());
 					stmt.setInt(3, activeChar.getObjectId());
 					stmt.execute();
-					stmt.close();
-					stmt = null;
 				} catch (Exception e) {
 					e.printStackTrace();
-				} finally {
-					CloseUtil.close(con);
 				} 
 				activeChar.set9x9Completed(true);
 				

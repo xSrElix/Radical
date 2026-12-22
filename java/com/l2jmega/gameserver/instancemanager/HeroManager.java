@@ -154,23 +154,26 @@ public class HeroManager
         }
     }
  
-    public void removeHero(int objectId)
+    public void removeHero(final int objectId)
     {
         _heros.remove(objectId);
         _herosTask.remove(objectId);
         removeHeroPrivileges(objectId, false);
  
-        try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+        ThreadPool.execute(() ->
         {
-            PreparedStatement statement = con.prepareStatement("DELETE FROM character_hero WHERE objectId = ?");
-            statement.setInt(1, objectId);
-            statement.execute();
-            statement.close();
-        }
-        catch (Exception e)
-        {
-            _log.warning("Exception: HeroManager removeHero: " + e.getMessage());
-        }
+            try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+            {
+                PreparedStatement statement = con.prepareStatement("DELETE FROM character_hero WHERE objectId = ?");
+                statement.setInt(1, objectId);
+                statement.execute();
+                statement.close();
+            }
+            catch (Exception e)
+            {
+                _log.log(java.util.logging.Level.SEVERE, "Exception: HeroManager removeHero: " + e.getMessage(), e);
+            }
+        });
     }
  
     public boolean hasHeroPrivileges(int objectId)

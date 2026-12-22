@@ -182,24 +182,27 @@ public class VipManager
         }
     }
 
-    public void removeVip(int objectId)
+    public void removeVip(final int objectId)
     {
         _vips.remove(objectId);
         _vipsTask.remove(objectId);
         removeVipPrivileges(objectId, false);
 
         // Não deletar a entrada do banco para manter is_free_vip_used
-        try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+        ThreadPool.execute(() ->
         {
-            PreparedStatement statement = con.prepareStatement("UPDATE character_vip SET duration = 0 WHERE objectId = ?");
-            statement.setInt(1, objectId);
-            statement.execute();
-            statement.close();
-        }
-        catch (Exception e)
-        {
-            _log.warning("Exception: VipManager removeVip: " + e.getMessage());
-        }
+            try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+            {
+                PreparedStatement statement = con.prepareStatement("UPDATE character_vip SET duration = 0 WHERE objectId = ?");
+                statement.setInt(1, objectId);
+                statement.execute();
+                statement.close();
+            }
+            catch (Exception e)
+            {
+                _log.log(java.util.logging.Level.SEVERE, "Exception: VipManager removeVip: " + e.getMessage(), e);
+            }
+        });
     }
 
     public boolean hasVipPrivileges(int objectId)

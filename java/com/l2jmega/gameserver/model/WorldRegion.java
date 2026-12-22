@@ -183,6 +183,8 @@ public final class WorldRegion
 				if (o instanceof Attackable)
 				{
 					Attackable mob = (Attackable) o;
+					if (mob.isRaid() || mob.isRaidMinion())
+						continue;
 					
 					// Set target to null and cancel Attack or Cast
 					mob.setTarget(null);

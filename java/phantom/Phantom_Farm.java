@@ -217,14 +217,7 @@ public class Phantom_Farm
 	
 	private void cacheFantoms()
 	{
-		new Thread(new Runnable()
-		{
-			@Override
-			public void run()
-			{
-				ThreadPool.schedule(new FantomTask(1), Rnd.get(5000, 15000));
-			}
-		}).start();
+		ThreadPool.schedule(new FantomTask(1), Rnd.get(5000, 15000));
 	}
 	
 	static L2Set getRandomSet()
