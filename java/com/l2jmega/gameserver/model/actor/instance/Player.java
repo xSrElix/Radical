@@ -10133,18 +10133,46 @@ public class Player extends Playable
 		
 		if (VipManager.getInstance().hasVipPrivileges(getObjectId()))
 		{
-			long _daysleft;
-			final long now = Calendar.getInstance().getTimeInMillis();
 			long duration = VipManager.getInstance().getVipDuration(getObjectId());
-			final long endDay = duration;
-			_daysleft = ((endDay - now) / 86400000);
-			if (_daysleft < 270)
+			if (duration > 0L)
 			{
-				sendPacket(new ExShowScreenMessage("Your Vip privileges ends at " + new SimpleDateFormat("dd MMM, HH:mm").format(new Date(duration)) + ".", 10000));
-				sendMessage("Your vip privileges ends at " + new SimpleDateFormat("dd MMM, HH:mm").format(new Date(duration)) + ".");
+				final long now = Calendar.getInstance().getTimeInMillis();
+				long _daysleft = ((duration - now) / 86400000);
+				if (_daysleft < 270)
+				{
+					sendPacket(new ExShowScreenMessage("Your Vip privileges ends at " + new SimpleDateFormat("dd MMM, HH:mm").format(new Date(duration)) + ".", 10000));
+					sendMessage("Your vip privileges ends at " + new SimpleDateFormat("dd MMM, HH:mm").format(new Date(duration)) + ".");
+				}
+				VipManager.getInstance().addVipTask(getObjectId(), duration);
 			}
 			setVip(true);
-			VipManager.getInstance().addVipTask(getObjectId(), duration);
+		}
+		else
+		{
+			long vipCustomExpire = getMemos().getLong("vipCustom", 0L);
+			if (vipCustomExpire > 0L)
+			{
+				if (System.currentTimeMillis() >= vipCustomExpire)
+				{
+					getMemos().unset("vipCustom");
+					setVip(false);
+				}
+				else
+				{
+					setVip(true);
+					ThreadPool.schedule(() ->
+					{
+						if (isOnline())
+						{
+							getMemos().unset("vipCustom");
+							if (!VipManager.getInstance().hasVipPrivileges(getObjectId()))
+								setVip(false);
+							broadcastUserInfo();
+							sendMessage("Seu VIP temporário acabou!");
+						}
+					}, vipCustomExpire - System.currentTimeMillis());
+				}
+			}
 		}
 		
 		if (ChatGlobalManager.getInstance().hasChatPrivileges(getObjectId()))

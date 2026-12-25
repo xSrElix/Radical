@@ -3,6 +3,7 @@ package com.l2jmega.gameserver.instancemanager;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.util.Calendar;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
@@ -205,17 +206,8 @@ public class VipManager
         });
     }
 
-    public boolean hasVipPrivileges(int objectId)
+    public boolean hasEternalVip(int objectId)
     {
-        // 1. VIP temporário (tabela character_vip)
-        if (_vips.containsKey(objectId))
-        {
-            long vipEndTime = _vips.get(objectId);
-            if (System.currentTimeMillis() < vipEndTime)
-                return true;
-        }
-
-        // 2. VIP eterno (tabela characters_vip_eterno)
         try (Connection con = L2DatabaseFactory.getInstance().getConnection();
              PreparedStatement ps = con.prepareStatement("SELECT vip FROM characters_vip_eterno WHERE obj_Id = ?"))
         {
@@ -230,8 +222,46 @@ public class VipManager
         {
             _log.warning("Erro ao verificar VIP eterno para objId " + objectId + ": " + e);
         }
-
         return false;
+    }
+
+    public boolean hasVipPrivileges(int objectId)
+    {
+        // 1. VIP temporário (tabela character_vip)
+        if (_vips.containsKey(objectId))
+        {
+            long vipEndTime = _vips.get(objectId);
+            if (System.currentTimeMillis() < vipEndTime)
+                return true;
+        }
+
+        // 2. VIP eterno (tabela characters_vip_eterno)
+        return hasEternalVip(objectId);
+    }
+
+    /**
+     * Calcula a nova data de expiração somando dias exatos via Calendar.add,
+     * preservando o tempo restante caso o jogador já possua VIP temporário ativo.
+     * @param objectId ID do personagem
+     * @param days quantidade de dias a adicionar
+     * @return timestamp (ms) da nova expiração
+     */
+    public long extendVipDays(int objectId, int days)
+    {
+        long now = System.currentTimeMillis();
+        long baseTime = Math.max(now, getVipDuration(objectId));
+
+        Calendar calendar = Calendar.getInstance();
+        calendar.setTimeInMillis(baseTime);
+        calendar.add(Calendar.DAY_OF_MONTH, days);
+        long endTime = calendar.getTimeInMillis();
+
+        if (hasVipPrivileges(objectId))
+            updateVip(objectId, endTime);
+        else
+            addVip(objectId, endTime);
+
+        return endTime;
     }
 
     public long getVipDuration(int objectId)
@@ -241,6 +271,8 @@ public class VipManager
 
     public void addVipTask(int objectId, long duration)
     {
+        if (duration <= 0L)
+            return;
         _vipsTask.put(objectId, duration);
     }
 

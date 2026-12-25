@@ -30,6 +30,11 @@ public class Vip7days implements IItemHandler {
             return;
         }
  
+        if (VipManager.getInstance().hasEternalVip(activeChar.getObjectId())) {
+            activeChar.sendMessage("SYS: You already have Eternal VIP status.");
+            return;
+        }
+
         if (activeChar.isVip()) {
             activeChar.sendMessage("SYS: You are already VIP.");
             return;

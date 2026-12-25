@@ -153,8 +153,17 @@ public class Olympiad
 		switch (_period)
 		{
 			case 0:
-				if (_olympiadEnd == 0 || _olympiadEnd < Calendar.getInstance().getTimeInMillis())
+				if (_olympiadEnd == 0)
+				{
 					setNewOlympiadEnd();
+					saveOlympiadStatus();
+				}
+				else if (_olympiadEnd < Calendar.getInstance().getTimeInMillis())
+				{
+					_log.info("Olympiad: Competition period ended while server was offline. Computing heroes now.");
+					Hero.getInstance();
+					new OlympiadEndTask().run();
+				}
 				else
 					scheduleWeeklyChange();
 				break;
@@ -170,6 +179,7 @@ public class Olympiad
 					_period = 0;
 					deleteNobles();
 					setNewOlympiadEnd();
+					saveOlympiadStatus();
 				}
 				break;
 			default:
@@ -305,26 +315,34 @@ public class Olympiad
 		@Override
 		public void run()
 		{
-			Broadcast.toAllOnlinePlayers(SystemMessage.getSystemMessage(SystemMessageId.OLYMPIAD_PERIOD_S1_HAS_ENDED).addNumber(_currentCycle));
-			
-			if (_scheduledWeeklyTask != null)
-				_scheduledWeeklyTask.cancel(true);
-			
-			// saveNobleData();
-			
-			_period = 1;
-			sortHeroesToBe();
-			Hero.getInstance().resetData();
-			Hero.getInstance().computeNewHeroes(_heroesToBe);
-			
-			saveOlympiadStatus();
-			updateMonthlyData();
-			
-			Calendar validationEnd = Calendar.getInstance();
-			_validationEnd = validationEnd.getTimeInMillis() + VALIDATION_PERIOD;
-			
-			loadNoblesRank();
-			_scheduledValdationTask = ThreadPool.schedule(new ValidationEndTask(), getMillisToValidationEnd());
+			try
+			{
+				Broadcast.toAllOnlinePlayers(SystemMessage.getSystemMessage(SystemMessageId.OLYMPIAD_PERIOD_S1_HAS_ENDED).addNumber(_currentCycle));
+				
+				if (_scheduledWeeklyTask != null)
+					_scheduledWeeklyTask.cancel(true);
+				
+				// saveNobleData();
+				
+				_period = 1;
+				sortHeroesToBe();
+				Hero.getInstance().resetData();
+				Hero.getInstance().computeNewHeroes(_heroesToBe);
+				
+				updateMonthlyData();
+				
+				Calendar validationEnd = Calendar.getInstance();
+				_validationEnd = validationEnd.getTimeInMillis() + VALIDATION_PERIOD;
+				
+				saveOlympiadStatus();
+				
+				loadNoblesRank();
+				_scheduledValdationTask = ThreadPool.schedule(new ValidationEndTask(), getMillisToValidationEnd());
+			}
+			catch (Exception e)
+			{
+				_log.log(Level.SEVERE, "Olympiad: Error during OlympiadEndTask: ", e);
+			}
 		}
 	}
 	
@@ -338,6 +356,7 @@ public class Olympiad
 			
 			deleteNobles();
 			setNewOlympiadEnd();
+			saveOlympiadStatus();
 			init();
 		}
 	}
@@ -483,8 +502,7 @@ public class Olympiad
 		Calendar currentTime = Calendar.getInstance();
 		currentTime.add(Calendar.MONTH, 1);
 		currentTime.set(Calendar.DAY_OF_MONTH, 1);
-		currentTime.set(Calendar.AM_PM, Calendar.AM);
-		currentTime.set(Calendar.HOUR, 12);
+		currentTime.set(Calendar.HOUR_OF_DAY, 12);
 		currentTime.set(Calendar.MINUTE, 0);
 		currentTime.set(Calendar.SECOND, 0);
 		_olympiadEnd = currentTime.getTimeInMillis();
@@ -955,8 +973,7 @@ public class Olympiad
 		Broadcast.toAllOnlinePlayers(SystemMessage.getSystemMessage(SystemMessageId.OLYMPIAD_PERIOD_S1_HAS_STARTED).addNumber(_currentCycle));
 		
 		Calendar currentTime = Calendar.getInstance();
-		currentTime.set(Calendar.AM_PM, Calendar.AM);
-		currentTime.set(Calendar.HOUR, 12);
+		currentTime.set(Calendar.HOUR_OF_DAY, 12);
 		currentTime.set(Calendar.MINUTE, 0);
 		currentTime.set(Calendar.SECOND, 0);
 		
@@ -979,7 +996,7 @@ public class Olympiad
 				}
 				else
 				{
-					// nothing to do, too low period
+					_nextWeeklyChange = nextChange.getTimeInMillis() + (WEEKLY_PERIOD / 2);
 				}
 				
 			}
@@ -1010,6 +1027,9 @@ public class Olympiad
 			}
 				break;
 		}
+		
+		while (currentTime.getTimeInMillis() <= System.currentTimeMillis())
+			currentTime.add(Calendar.DAY_OF_MONTH, 1);
 		
 		_olympiadEnd = currentTime.getTimeInMillis();
 		

@@ -35,7 +35,11 @@ public class Vip30days implements IItemHandler {
             return;
         }
  
-        // Check if the player already has VIP status
+        // Check if the player already has Eternal VIP or VIP status
+        if (VipManager.getInstance().hasEternalVip(activeChar.getObjectId())) {
+            activeChar.sendMessage("SYS: You already have Eternal VIP status.");
+            return;
+        }
         if (activeChar.isVip()) {
             activeChar.sendMessage("SYS: You already have VIP status.");
             return;

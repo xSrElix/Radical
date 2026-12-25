@@ -310,8 +310,8 @@ public class GameServer
 		
 		StringUtil.printSection("Olympiads & Heroes");
 		OlympiadGameManager.getInstance();
-		Olympiad.getInstance();
 		Hero.getInstance();
+		Olympiad.getInstance();
 		
 		StringUtil.printSection("Four Sepulchers");
 		FourSepulchersManager.getInstance().init();

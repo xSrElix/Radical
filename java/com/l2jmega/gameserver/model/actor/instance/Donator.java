@@ -1083,400 +1083,50 @@ public class Donator extends Folk
 		}
 		else if (command.startsWith("setvip"))
 		{
+			if (VipManager.getInstance().hasEternalVip(player.getObjectId()))
+			{
+				player.sendMessage("SYS: Voce ja possui VIP Eterno e nao pode comprar VIP temporario.");
+				return;
+			}
+			
+			int price = -1;
 			if (player._vip_days == 30)
-			{
-				if (player.destroyItemByItemId("Donate Coin", Config.DONATE_COIN_ID, Config.VIP_30_DAYS_PRICE, null, true))
-				{
-					if (VipManager.getInstance().hasVipPrivileges(player.getObjectId()))
-					{
-						long _daysleft;
-						final long now = Calendar.getInstance().getTimeInMillis();
-						long duration = VipManager.getInstance().getVipDuration(player.getObjectId());
-						final long endDay = duration;
-						
-						_daysleft = ((endDay - now) / 86400000) + player._vip_days + 1;
-						
-						long end_day;
-						final Calendar calendar = Calendar.getInstance();
-						if (_daysleft >= 30)
-						{
-							while (_daysleft >= 30)
-							{
-								if (calendar.get(Calendar.MONTH) == 11)
-									calendar.roll(Calendar.YEAR, true);
-								calendar.roll(Calendar.MONTH, true);
-								_daysleft -= 30;
-							}
-						}
-						
-						if (_daysleft < 30 && _daysleft > 0)
-						{
-							while (_daysleft > 0)
-							{
-								if (calendar.get(Calendar.DATE) == 28 && calendar.get(Calendar.MONTH) == 1)
-									calendar.roll(Calendar.MONTH, true);
-								if (calendar.get(Calendar.DATE) == 30)
-								{
-									if (calendar.get(Calendar.MONTH) == 11)
-										calendar.roll(Calendar.YEAR, true);
-									calendar.roll(Calendar.MONTH, true);
-									
-								}
-								calendar.roll(Calendar.DATE, true);
-								_daysleft--;
-							}
-						}
-						
-						end_day = calendar.getTimeInMillis();
-						VipManager.getInstance().updateVip(player.getObjectId(), end_day);
-					}
-					else
-					{
-						long end_day;
-						final Calendar calendar = Calendar.getInstance();
-						if (player._vip_days >= 30)
-						{
-							while (player._vip_days >= 30)
-							{
-								if (calendar.get(Calendar.MONTH) == 11)
-									calendar.roll(Calendar.YEAR, true);
-								calendar.roll(Calendar.MONTH, true);
-								player._vip_days -= 30;
-							}
-						}
-						
-						if (player._vip_days < 30 && player._vip_days > 0)
-						{
-							while (player._vip_days > 0)
-							{
-								if (calendar.get(Calendar.DATE) == 28 && calendar.get(Calendar.MONTH) == 1)
-									calendar.roll(Calendar.MONTH, true);
-								if (calendar.get(Calendar.DATE) == 30)
-								{
-									if (calendar.get(Calendar.MONTH) == 11)
-										calendar.roll(Calendar.YEAR, true);
-									calendar.roll(Calendar.MONTH, true);
-									
-								}
-								calendar.roll(Calendar.DATE, true);
-								player._vip_days--;
-							}
-						}
-						
-						end_day = calendar.getTimeInMillis();
-						VipManager.getInstance().addVip(player.getObjectId(), end_day);
-					}
-					
-					long _daysleft;
-					final long now = Calendar.getInstance().getTimeInMillis();
-					long duration = VipManager.getInstance().getVipDuration(player.getObjectId());
-					final long endDay = duration;
-					_daysleft = ((endDay - now) / 86400000);
-					if (_daysleft < 270)
-					{
-						player.sendPacket(new ExShowScreenMessage("Your Vip privileges ends at " + new SimpleDateFormat("dd MMM, HH:mm").format(new Date(duration)) + ".", 10000));
-						player.sendMessage("Your vip privileges ends at " + new SimpleDateFormat("dd MMM, HH:mm").format(new Date(duration)) + ".");
-					}
-				}
-				else
-					Incorrect_item(player);
-				
-			}
+				price = Config.VIP_30_DAYS_PRICE;
 			else if (player._vip_days == 60)
-			{
-				if (player.destroyItemByItemId("Donate Coin", Config.DONATE_COIN_ID, Config.VIP_60_DAYS_PRICE, null, true))
-				{
-					if (VipManager.getInstance().hasVipPrivileges(player.getObjectId()))
-					{
-						long _daysleft;
-						final long now = Calendar.getInstance().getTimeInMillis();
-						long duration = VipManager.getInstance().getVipDuration(player.getObjectId());
-						final long endDay = duration;
-						
-						_daysleft = ((endDay - now) / 86400000) + player._vip_days + 1;
-						
-						long end_day;
-						final Calendar calendar = Calendar.getInstance();
-						if (_daysleft >= 30)
-						{
-							while (_daysleft >= 30)
-							{
-								if (calendar.get(Calendar.MONTH) == 11)
-									calendar.roll(Calendar.YEAR, true);
-								calendar.roll(Calendar.MONTH, true);
-								_daysleft -= 30;
-							}
-						}
-						
-						if (_daysleft < 30 && _daysleft > 0)
-						{
-							while (_daysleft > 0)
-							{
-								if (calendar.get(Calendar.DATE) == 28 && calendar.get(Calendar.MONTH) == 1)
-									calendar.roll(Calendar.MONTH, true);
-								if (calendar.get(Calendar.DATE) == 30)
-								{
-									if (calendar.get(Calendar.MONTH) == 11)
-										calendar.roll(Calendar.YEAR, true);
-									calendar.roll(Calendar.MONTH, true);
-									
-								}
-								calendar.roll(Calendar.DATE, true);
-								_daysleft--;
-							}
-						}
-						
-						end_day = calendar.getTimeInMillis();
-						VipManager.getInstance().updateVip(player.getObjectId(), end_day);
-					}
-					else
-					{
-						long end_day;
-						final Calendar calendar = Calendar.getInstance();
-						if (player._vip_days >= 30)
-						{
-							while (player._vip_days >= 30)
-							{
-								if (calendar.get(Calendar.MONTH) == 11)
-									calendar.roll(Calendar.YEAR, true);
-								calendar.roll(Calendar.MONTH, true);
-								player._vip_days -= 30;
-							}
-						}
-						
-						if (player._vip_days < 30 && player._vip_days > 0)
-						{
-							while (player._vip_days > 0)
-							{
-								if (calendar.get(Calendar.DATE) == 28 && calendar.get(Calendar.MONTH) == 1)
-									calendar.roll(Calendar.MONTH, true);
-								if (calendar.get(Calendar.DATE) == 30)
-								{
-									if (calendar.get(Calendar.MONTH) == 11)
-										calendar.roll(Calendar.YEAR, true);
-									calendar.roll(Calendar.MONTH, true);
-									
-								}
-								calendar.roll(Calendar.DATE, true);
-								player._vip_days--;
-							}
-						}
-						
-						end_day = calendar.getTimeInMillis();
-						VipManager.getInstance().addVip(player.getObjectId(), end_day);
-					}
-					
-					long _daysleft;
-					final long now = Calendar.getInstance().getTimeInMillis();
-					long duration = VipManager.getInstance().getVipDuration(player.getObjectId());
-					final long endDay = duration;
-					_daysleft = ((endDay - now) / 86400000);
-					if (_daysleft < 270)
-					{
-						player.sendPacket(new ExShowScreenMessage("Your Vip privileges ends at " + new SimpleDateFormat("dd MMM, HH:mm").format(new Date(duration)) + ".", 10000));
-						player.sendMessage("Your vip privileges ends at " + new SimpleDateFormat("dd MMM, HH:mm").format(new Date(duration)) + ".");
-					}
-				}
-				else
-					Incorrect_item(player);
-				
-			}
+				price = Config.VIP_60_DAYS_PRICE;
 			else if (player._vip_days == 90)
-			{
-				if (player.destroyItemByItemId("Donate Coin", Config.DONATE_COIN_ID, Config.VIP_90_DAYS_PRICE, null, true))
-				{
-					if (VipManager.getInstance().hasVipPrivileges(player.getObjectId()))
-					{
-						long _daysleft;
-						final long now = Calendar.getInstance().getTimeInMillis();
-						long duration = VipManager.getInstance().getVipDuration(player.getObjectId());
-						final long endDay = duration;
-						
-						_daysleft = ((endDay - now) / 86400000) + player._vip_days + 1;
-						
-						long end_day;
-						final Calendar calendar = Calendar.getInstance();
-						if (_daysleft >= 30)
-						{
-							while (_daysleft >= 30)
-							{
-								if (calendar.get(Calendar.MONTH) == 11)
-									calendar.roll(Calendar.YEAR, true);
-								calendar.roll(Calendar.MONTH, true);
-								_daysleft -= 30;
-							}
-						}
-						
-						if (_daysleft < 30 && _daysleft > 0)
-						{
-							while (_daysleft > 0)
-							{
-								if (calendar.get(Calendar.DATE) == 28 && calendar.get(Calendar.MONTH) == 1)
-									calendar.roll(Calendar.MONTH, true);
-								if (calendar.get(Calendar.DATE) == 30)
-								{
-									if (calendar.get(Calendar.MONTH) == 11)
-										calendar.roll(Calendar.YEAR, true);
-									calendar.roll(Calendar.MONTH, true);
-									
-								}
-								calendar.roll(Calendar.DATE, true);
-								_daysleft--;
-							}
-						}
-						
-						end_day = calendar.getTimeInMillis();
-						VipManager.getInstance().updateVip(player.getObjectId(), end_day);
-					}
-					else
-					{
-						long end_day;
-						final Calendar calendar = Calendar.getInstance();
-						if (player._vip_days >= 30)
-						{
-							while (player._vip_days >= 30)
-							{
-								if (calendar.get(Calendar.MONTH) == 11)
-									calendar.roll(Calendar.YEAR, true);
-								calendar.roll(Calendar.MONTH, true);
-								player._vip_days -= 30;
-							}
-						}
-						
-						if (player._vip_days < 30 && player._vip_days > 0)
-						{
-							while (player._vip_days > 0)
-							{
-								if (calendar.get(Calendar.DATE) == 28 && calendar.get(Calendar.MONTH) == 1)
-									calendar.roll(Calendar.MONTH, true);
-								if (calendar.get(Calendar.DATE) == 30)
-								{
-									if (calendar.get(Calendar.MONTH) == 11)
-										calendar.roll(Calendar.YEAR, true);
-									calendar.roll(Calendar.MONTH, true);
-									
-								}
-								calendar.roll(Calendar.DATE, true);
-								player._vip_days--;
-							}
-						}
-						
-						end_day = calendar.getTimeInMillis();
-						VipManager.getInstance().addVip(player.getObjectId(), end_day);
-					}
-					
-					long _daysleft;
-					final long now = Calendar.getInstance().getTimeInMillis();
-					long duration = VipManager.getInstance().getVipDuration(player.getObjectId());
-					final long endDay = duration;
-					_daysleft = ((endDay - now) / 86400000);
-					if (_daysleft < 270)
-					{
-						player.sendPacket(new ExShowScreenMessage("Your Vip privileges ends at " + new SimpleDateFormat("dd MMM, HH:mm").format(new Date(duration)) + ".", 10000));
-						player.sendMessage("Your vip privileges ends at " + new SimpleDateFormat("dd MMM, HH:mm").format(new Date(duration)) + ".");
-					}
-				}
-				else
-					Incorrect_item(player);
-				
-			}
+				price = Config.VIP_90_DAYS_PRICE;
 			else if (player._vip_days == 999)
+				price = Config.VIP_ETERNAL_PRICE;
+			
+			if (price > 0)
 			{
-				if (player.destroyItemByItemId("Donate Coin", Config.DONATE_COIN_ID, Config.VIP_ETERNAL_PRICE, null, true))
+				if (player.destroyItemByItemId("Donate Coin", Config.DONATE_COIN_ID, price, null, true))
 				{
-					
-					if (VipManager.getInstance().hasVipPrivileges(player.getObjectId()))
+					int days = player._vip_days;
+					long duration = VipManager.getInstance().extendVipDays(player.getObjectId(), days);
+					if (days == 999)
 					{
-						long _daysleft;
-						final long now = Calendar.getInstance().getTimeInMillis();
-						long duration = VipManager.getInstance().getVipDuration(player.getObjectId());
-						final long endDay = duration;
-						
-						_daysleft = ((endDay - now) / 86400000) + player._vip_days + 1;
-						
-						long end_day;
-						final Calendar calendar = Calendar.getInstance();
-						if (_daysleft >= 30)
-						{
-							while (_daysleft >= 30)
-							{
-								if (calendar.get(Calendar.MONTH) == 11)
-									calendar.roll(Calendar.YEAR, true);
-								calendar.roll(Calendar.MONTH, true);
-								_daysleft -= 30;
-							}
-						}
-						
-						if (_daysleft < 30 && _daysleft > 0)
-						{
-							while (_daysleft > 0)
-							{
-								if (calendar.get(Calendar.DATE) == 28 && calendar.get(Calendar.MONTH) == 1)
-									calendar.roll(Calendar.MONTH, true);
-								if (calendar.get(Calendar.DATE) == 30)
-								{
-									if (calendar.get(Calendar.MONTH) == 11)
-										calendar.roll(Calendar.YEAR, true);
-									calendar.roll(Calendar.MONTH, true);
-									
-								}
-								calendar.roll(Calendar.DATE, true);
-								_daysleft--;
-							}
-						}
-						
-						end_day = calendar.getTimeInMillis();
-						VipManager.getInstance().updateVip(player.getObjectId(), end_day);
+						player.sendPacket(new ExShowScreenMessage("Congratulations! You have activated Eternal VIP.", 10000));
+						player.sendMessage("Congratulations! You have activated Eternal VIP.");
 					}
 					else
 					{
-						long end_day;
-						final Calendar calendar = Calendar.getInstance();
-						if (player._vip_days >= 30)
+						long _daysleft = (duration - System.currentTimeMillis()) / 86400000L;
+						if (_daysleft < 270)
 						{
-							while (player._vip_days >= 30)
-							{
-								if (calendar.get(Calendar.MONTH) == 11)
-									calendar.roll(Calendar.YEAR, true);
-								calendar.roll(Calendar.MONTH, true);
-								player._vip_days -= 30;
-							}
+							player.sendPacket(new ExShowScreenMessage("Your Vip privileges ends at " + new SimpleDateFormat("dd MMM, HH:mm").format(new Date(duration)) + ".", 10000));
+							player.sendMessage("Your vip privileges ends at " + new SimpleDateFormat("dd MMM, HH:mm").format(new Date(duration)) + ".");
 						}
-						
-						if (player._vip_days < 30 && player._vip_days > 0)
-						{
-							while (player._vip_days > 0)
-							{
-								if (calendar.get(Calendar.DATE) == 28 && calendar.get(Calendar.MONTH) == 1)
-									calendar.roll(Calendar.MONTH, true);
-								if (calendar.get(Calendar.DATE) == 30)
-								{
-									if (calendar.get(Calendar.MONTH) == 11)
-										calendar.roll(Calendar.YEAR, true);
-									calendar.roll(Calendar.MONTH, true);
-									
-								}
-								calendar.roll(Calendar.DATE, true);
-								player._vip_days--;
-							}
-						}
-						
-						end_day = calendar.getTimeInMillis();
-						VipManager.getInstance().addVip(player.getObjectId(), end_day);
 					}
-					
-					player.sendPacket(new ExShowScreenMessage("Congratulations! You have activated Eternal VIP.", 10000));
-					player.sendMessage("Congratulations! You have activated Eternal VIP.");
 				}
 				else
 					Incorrect_item(player);
-				
 			}
 			else
 			{
 				player.sendMessage("ERROR , CONTATE O ADMINISTRADOR");
 			}
-			
 		}
 		if (command.startsWith("hero"))
 		{

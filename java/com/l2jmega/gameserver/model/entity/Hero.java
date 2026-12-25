@@ -106,27 +106,7 @@ public class Hero
 							int clanId = rset2.getInt("clanid");
 							int allyId = rset2.getInt("allyId");
 							
-							String clanName = "";
-							String allyName = "";
-							int clanCrest = 0;
-							int allyCrest = 0;
-							
-							if (clanId > 0)
-							{
-								clanName = ClanTable.getInstance().getClan(clanId).getName();
-								clanCrest = ClanTable.getInstance().getClan(clanId).getCrestId();
-								
-								if (allyId > 0)
-								{
-									allyName = ClanTable.getInstance().getClan(clanId).getAllyName();
-									allyCrest = ClanTable.getInstance().getClan(clanId).getAllyCrestId();
-								}
-							}
-							
-							hero.set(CLAN_CREST, clanCrest);
-							hero.set(CLAN_NAME, clanName);
-							hero.set(ALLY_CREST, allyCrest);
-							hero.set(ALLY_NAME, allyName);
+							applyClanInfo(hero, clanId, allyId);
 						}
 					}
 					statement2.clearParameters();
@@ -156,27 +136,7 @@ public class Hero
 							int clanId = rset2.getInt("clanid");
 							int allyId = rset2.getInt("allyId");
 							
-							String clanName = "";
-							String allyName = "";
-							int clanCrest = 0;
-							int allyCrest = 0;
-							
-							if (clanId > 0)
-							{
-								clanName = ClanTable.getInstance().getClan(clanId).getName();
-								clanCrest = ClanTable.getInstance().getClan(clanId).getCrestId();
-								
-								if (allyId > 0)
-								{
-									allyName = ClanTable.getInstance().getClan(clanId).getAllyName();
-									allyCrest = ClanTable.getInstance().getClan(clanId).getAllyCrestId();
-								}
-							}
-							
-							hero.set(CLAN_CREST, clanCrest);
-							hero.set(CLAN_NAME, clanName);
-							hero.set(ALLY_CREST, allyCrest);
-							hero.set(ALLY_NAME, allyName);
+							applyClanInfo(hero, clanId, allyId);
 						}
 					}
 					statement2.clearParameters();
@@ -192,6 +152,35 @@ public class Hero
 		
 		_log.info("Hero: Loaded " + _heroes.size() + " heroes.");
 		_log.info("Hero: Loaded " + _completeHeroes.size() + " all time heroes.");
+	}
+	
+	private static void applyClanInfo(StatsSet hero, int clanId, int allyId)
+	{
+		String clanName = "";
+		String allyName = "";
+		int clanCrest = 0;
+		int allyCrest = 0;
+		
+		if (clanId > 0)
+		{
+			final Clan clan = ClanTable.getInstance().getClan(clanId);
+			if (clan != null)
+			{
+				clanName = clan.getName();
+				clanCrest = clan.getCrestId();
+				
+				if (allyId > 0)
+				{
+					allyName = clan.getAllyName();
+					allyCrest = clan.getAllyCrestId();
+				}
+			}
+		}
+		
+		hero.set(CLAN_CREST, clanCrest);
+		hero.set(CLAN_NAME, clanName);
+		hero.set(ALLY_CREST, allyCrest);
+		hero.set(ALLY_NAME, allyName);
 	}
 	
 	private static String calcFightTime(long fightTime)
@@ -677,27 +666,7 @@ public class Hero
 							int clanId = rset.getInt("clanid");
 							int allyId = rset.getInt("allyId");
 							
-							String clanName = "";
-							String allyName = "";
-							int clanCrest = 0;
-							int allyCrest = 0;
-							
-							if (clanId > 0)
-							{
-								clanName = ClanTable.getInstance().getClan(clanId).getName();
-								clanCrest = ClanTable.getInstance().getClan(clanId).getCrestId();
-								
-								if (allyId > 0)
-								{
-									allyName = ClanTable.getInstance().getClan(clanId).getAllyName();
-									allyCrest = ClanTable.getInstance().getClan(clanId).getAllyCrestId();
-								}
-							}
-							
-							hero.set(CLAN_CREST, clanCrest);
-							hero.set(CLAN_NAME, clanName);
-							hero.set(ALLY_CREST, allyCrest);
-							hero.set(ALLY_NAME, allyName);
+							applyClanInfo(hero, clanId, allyId);
 						}
 						
 						rset.close();
