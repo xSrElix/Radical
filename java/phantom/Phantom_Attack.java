@@ -188,16 +188,20 @@ public class Phantom_Attack
 	
 	public static int getPhantomCount()
 	{
-		if (_add_phantom != null)
+		synchronized (_add_phantom)
+		{
 			return _add_phantom.size();
-		
-		return 0;
+		}
 	}
 	
 	public static void removePhantom(Player spec)
 	{
-		if (_add_phantom != null && _add_phantom.contains(spec))
+		if (spec == null)
+			return;
+		synchronized (_add_phantom)
+		{
 			_add_phantom.remove(spec);
+		}
 	}
 	
 	static SimpleDateFormat sdf = new SimpleDateFormat("HH");
@@ -1262,8 +1266,11 @@ public class Phantom_Attack
 		@Override
 		public void run()
 		{
+			if (_phantom == null)
+				return;
 			if (_phantom.isPhantomArchMage() || _phantom.isPhantomMysticMuse() || _phantom.isPhantomStormScream())
 			{
+				removePhantom(_phantom);
 				PhantomOld fakePlayer = (PhantomOld) _phantom;
 				fakePlayer.despawnPlayer();
 			}
@@ -1286,6 +1293,8 @@ public class Phantom_Attack
 		@Override
 		public void run()
 		{
+			if (_phantom == null || !_phantom.isOnline())
+				return;
 			if (!_phantom.isDead())
 				doCastlist(_phantom);
 		}

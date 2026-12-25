@@ -301,16 +301,20 @@ public class Phantom_Town
 	
 	public static int getPhantomCount()
 	{
-		if (_add_phantom != null)
+		synchronized (_add_phantom)
+		{
 			return _add_phantom.size();
-		
-		return 0;
+		}
 	}
 	
 	public static void removePhantom(Player spec)
 	{
-		if (_add_phantom != null && _add_phantom.contains(spec))
+		if (spec == null)
+			return;
+		synchronized (_add_phantom)
+		{
 			_add_phantom.remove(spec);
+		}
 	}
 	
 	static class L2Fantome
@@ -760,6 +764,8 @@ public class Phantom_Town
 		@Override
 		public void run()
 		{
+			if (_phantom == null || !_phantom.isOnline())
+				return;
 			if (!_phantom.isDead())
 				_phantom.sitDown();
 		}
@@ -792,6 +798,8 @@ public class Phantom_Town
 		@Override
 		public void run()
 		{
+			if (_phantom == null)
+				return;
 			if (_phantom.isPhantom())
 			{
 				final L2GameClient client = _phantom.getClient();
@@ -799,8 +807,12 @@ public class Phantom_Town
 				_phantom.setClient(null);
 				// removing player from the world
 				_phantom.deleteMe();
-				client.setActiveChar(null);
-				client.setState(GameClientState.AUTHED);
+				if (client != null)
+				{
+					client.setActiveChar(null);
+					client.setState(GameClientState.AUTHED);
+				}
+				removePhantom(_phantom);
 				
 				Acount_2();
 			}
@@ -819,6 +831,8 @@ public class Phantom_Town
 		@Override
 		public void run()
 		{
+			if (_phantom == null || !_phantom.isOnline())
+				return;
 			if (!_phantom.isDead())
 			{
 				if (_phantom.isSpawnProtected())
@@ -843,6 +857,8 @@ public class Phantom_Town
 		@Override
 		public void run()
 		{
+			if (_phantom == null || !_phantom.isOnline())
+				return;
 			if (!_phantom.isDead())
 			{
 				if (_phantom.isSpawnProtected())

@@ -173,27 +173,31 @@ public class Siege implements Siegable
 		if (getCastle().getOwnerId() > 0)
 		{
 			Clan clan = ClanTable.getInstance().getClan(getCastle().getOwnerId());
-			Broadcast.toAllOnlinePlayers(SystemMessage.getSystemMessage(SystemMessageId.CLAN_S1_VICTORIOUS_OVER_S2_S_SIEGE).addString(clan.getName()).addString(getCastle().getName()));
-			
-			// An initial clan was holding the castle and is different of current owner.
-			final Clan formerClan = getCastle().getInitialCastleOwner();
-			if (formerClan != null && clan != formerClan)
+			if (clan != null)
 			{
-				// Delete circlets and crown's leader for initial castle's owner (if one was existing)
-				getCastle().checkItemsForClan(formerClan);
+				Broadcast.toAllOnlinePlayers(SystemMessage.getSystemMessage(SystemMessageId.CLAN_S1_VICTORIOUS_OVER_S2_S_SIEGE).addString(clan.getName()).addString(getCastle().getName()));
 				
-				for (ClanMember member : clan.getMembers())
+				// An initial clan was holding the castle and is different of current owner.
+				final Clan formerClan = getCastle().getInitialCastleOwner();
+				if (formerClan != null && clan != formerClan)
 				{
-					final Player player = member.getPlayerInstance();
-					if (player != null && player.isNoble())
-						Hero.getInstance().setCastleTaken(player.getObjectId(), getCastle().getCastleId());
+					// Delete circlets and crown's leader for initial castle's owner (if one was existing)
+					getCastle().checkItemsForClan(formerClan);
+					
+					for (ClanMember member : clan.getMembers())
+					{
+						final Player player = member.getPlayerInstance();
+						if (player != null && player.isNoble())
+							Hero.getInstance().setCastleTaken(player.getObjectId(), getCastle().getCastleId());
+					}
 				}
+				
+				// reward clan winner Siege by Bluur
+				if (Config.ENABLE_WINNNER_REWARD_SIEGE_CLAN)
+					rewardClanWinner(clan);
 			}
-			
-			// reward clan winner Siege by Bluur
-			if (Config.ENABLE_WINNNER_REWARD_SIEGE_CLAN)            
-			rewardClanWinner(ClanTable.getInstance().getClan(getCastle().getOwnerId()));
-
+			else
+				Broadcast.toAllOnlinePlayers(SystemMessage.getSystemMessage(SystemMessageId.SIEGE_S1_DRAW).addString(getCastle().getName()));
 		}
 		else
 			Broadcast.toAllOnlinePlayers(SystemMessage.getSystemMessage(SystemMessageId.SIEGE_S1_DRAW).addString(getCastle().getName()));
@@ -548,7 +552,11 @@ public class Siege implements Siegable
 		
 		int allyId = 0;
 		if (getCastle().getOwnerId() != 0)
-			allyId = ClanTable.getInstance().getClan(getCastle().getOwnerId()).getAllyId();
+		{
+			final Clan ownerClan = ClanTable.getInstance().getClan(getCastle().getOwnerId());
+			if (ownerClan != null)
+				allyId = ownerClan.getAllyId();
+		}
 		
 		// If the castle owning clan got an alliance
 		if (allyId != 0)
@@ -1131,6 +1139,9 @@ public class Siege implements Siegable
 	
 	public void rewardClanWinner(Clan clanWinner)
 	{
+		if (clanWinner == null)
+			return;
+		
 	    for (Player player : clanWinner.getOnlineMembers())
 	    {
 	            if (player.isClanLeader())

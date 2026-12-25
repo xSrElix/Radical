@@ -872,50 +872,53 @@ public class TvT implements EventTask
 		
 		sit();
 		
-		for (Player player : _players)
+		synchronized (_players)
 		{
-			if (player != null && player.isOnline())
+			for (Player player : _players)
 			{
-				if (player.getKarma() > 0)
-					player.setKarma(0);
-				
-				if (Config.SCREN_MSG)
-					player.sendPacket(new ExShowScreenMessage("Started. Good Fight!", 6 * 1000, ExShowScreenMessage.SMPOS.MIDDLE_LEFT, false));
-				
-				if (player.isDead())
-					player.doRevive();
-				
-				player.getStatus().setCurrentHp(player.getMaxHp());
-				player.getStatus().setCurrentMp(player.getMaxMp());
-				player.getStatus().setCurrentCp(player.getMaxCp());
-				
-				ThreadPool.schedule(new Runnable()
+				if (player != null && player.isOnline())
 				{
-					@Override
-					public void run()
-					{
-						CreatureSay cs = new CreatureSay(player.getObjectId(), 2, "TvT", "Anti AFK active!"); // 8D
-						player.sendPacket(cs);
-						player.setKickProtection(true);
-						
-						if (player.getMountType() != 0)
-							player.dismount();
-						
-					}
-				}, 5000);
-				
-				if (player.isPhantomMysticMuseTvT() || player.isPhantomStormScreamTvT() || player.isPhantomArchMageTvT())
-				{
+					if (player.getKarma() > 0)
+						player.setKarma(0);
+					
+					if (Config.SCREN_MSG)
+						player.sendPacket(new ExShowScreenMessage("Started. Good Fight!", 6 * 1000, ExShowScreenMessage.SMPOS.MIDDLE_LEFT, false));
+					
+					if (player.isDead())
+						player.doRevive();
+					
+					player.getStatus().setCurrentHp(player.getMaxHp());
+					player.getStatus().setCurrentMp(player.getMaxMp());
+					player.getStatus().setCurrentCp(player.getMaxCp());
+					
 					ThreadPool.schedule(new Runnable()
 					{
-						
 						@Override
 						public void run()
 						{
-							if (!player.isDead())
-								Phantom_TvT.doCastlist(player);
+							CreatureSay cs = new CreatureSay(player.getObjectId(), 2, "TvT", "Anti AFK active!"); // 8D
+							player.sendPacket(cs);
+							player.setKickProtection(true);
+							
+							if (player.getMountType() != 0)
+								player.dismount();
+							
 						}
-					}, Rnd.get(2100, 5200));
+					}, 5000);
+					
+					if (player.isPhantomMysticMuseTvT() || player.isPhantomStormScreamTvT() || player.isPhantomArchMageTvT())
+					{
+						ThreadPool.schedule(new Runnable()
+						{
+							
+							@Override
+							public void run()
+							{
+								if (!player.isDead())
+									Phantom_TvT.doCastlist(player);
+							}
+						}, Rnd.get(2100, 5200));
+					}
 				}
 			}
 		}
@@ -1069,20 +1072,23 @@ public class TvT implements EventTask
 		
 		Announcement.AnnounceEvents(""+Config.NAME_TVT+" Teleport back in 20 seconds!");
 		
-		for (final Player player : _players)
+		synchronized (_players)
 		{
-			if (player != null && player.isOnline())
+			for (final Player player : _players)
 			{
-				if (player.isKickProtection())
-					player.setKickProtection(false);
-				
-				if (player.isDead())
-					player.doRevive();
-				
-				player._reuseTimeStamps.clear();
-				player.getDisabledSkills().clear();
-				player.sendPacket(new SkillCoolTime(player));
-				
+				if (player != null && player.isOnline())
+				{
+					if (player.isKickProtection())
+						player.setKickProtection(false);
+					
+					if (player.isDead())
+						player.doRevive();
+					
+					player._reuseTimeStamps.clear();
+					player.getDisabledSkills().clear();
+					player.sendPacket(new SkillCoolTime(player));
+					
+				}
 			}
 		}
 		
@@ -1382,7 +1388,7 @@ public class TvT implements EventTask
 			else if (_playersShuffle.size() > 0)
 			{
 				
-				for (Player player : _playersShuffle)
+				for (Player player : new ArrayList<>(_playersShuffle))
 				{
 					if (player == null)
 						_playersShuffle.remove(player);

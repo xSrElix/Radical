@@ -1,6 +1,10 @@
 package com.l2jmega.events;
 
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ScheduledFuture;
 import java.util.logging.Logger;
 
 import com.l2jmega.commons.concurrent.ThreadPool;
@@ -18,15 +22,28 @@ public class AntiAfkTvt
 	// Debug
 	static boolean debug = false;
 	
-	// Delay between location checks , Default 15000 ms (1 minute)
+	// Delay between location checks , Default 20000 ms
 	private final int CheckDelay = 20000;
 	
 	static Logger _log = Logger.getLogger(AntiAfkTvt.class.getName());
-	static ArrayList<String> TvTPlayerList = new ArrayList<>();
-	static String[] Splitter;
-	static int xx, yy, zz, SameLoc;
-	static Player _player;
+	private static final Map<Integer, AfkState> _tvtPlayerStates = new ConcurrentHashMap<>();
+	private ScheduledFuture<?> _antiAfkTask;
 	
+	private static final class AfkState
+	{
+		int x;
+		int y;
+		int z;
+		int sameLocCount;
+		
+		AfkState(int x, int y, int z, int sameLocCount)
+		{
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			this.sameLocCount = sameLocCount;
+		}
+	}
 	
 	private AntiAfkTvt()
 	{
@@ -34,7 +51,16 @@ public class AntiAfkTvt
 		{
 			_log.info("WARN: Auto-Kick TVT System initiated.");
 		}
-		ThreadPool.scheduleAtFixedRate(new AntiAfk(), 20000, CheckDelay);
+		_antiAfkTask = ThreadPool.scheduleAtFixedRate(new AntiAfk(), 20000, CheckDelay);
+	}
+	
+	public void cancelTask()
+	{
+		if (_antiAfkTask != null)
+		{
+			_antiAfkTask.cancel(false);
+			_antiAfkTask = null;
+		}
 	}
 	
 	private class AntiAfk implements Runnable
@@ -44,9 +70,9 @@ public class AntiAfkTvt
 		{
 			if (TvT.is_started())
 			{
+				final List<Player> toKick = new ArrayList<>();
 				synchronized (TvT._players)
 				{
-					
 					// Iterate over all participated player instances in this team
 					if (TvT._players.size() <= 1)
 					{
@@ -57,111 +83,69 @@ public class AntiAfkTvt
 					{
 						if (playerInstance != null && playerInstance.isOnline() && !playerInstance.isDead() && !playerInstance.isPhantom() && !playerInstance.isGM() && !playerInstance.isImmobilized() && !playerInstance.isParalyzed() && playerInstance.isKickProtection())
 						{
-							_player = playerInstance;
-							AddTvTSpawnInfo(playerInstance.getName(), playerInstance.getX(), playerInstance.getY(), playerInstance.getZ());
+							if (checkPlayerAfk(playerInstance))
+								toKick.add(playerInstance);
+							
 							if (debug)
 								System.err.println("TvT Player: " + playerInstance.getName() + " " + playerInstance.getX() + " " + playerInstance.getY() + " " + playerInstance.getZ());
 						}
 					}
 				}
+				
+				for (Player player : toKick)
+				{
+					if (player != null && player.isOnline())
+					{
+						if (debug)
+							System.out.println("WARN: " + player.getName() + " Foi kickado do evento por inatividade.");
+						
+						for (Player allgms : World.getAllGMs())
+							allgms.sendMessage("[SYS]: " + player.getName() + " Foi kickado do evento por inatividade.");
+						
+						_tvtPlayerStates.remove(player.getObjectId());
+						setUserData(player);
+					}
+				}
 			}
 			else
 			{
-				TvTPlayerList.clear();
+				_tvtPlayerStates.clear();
 			}
 		}
 	}
 	
-	static void AddTvTSpawnInfo(String name, int _x, int _y, int _z)
+	private static boolean checkPlayerAfk(Player player)
 	{
-		if (!CheckTvTSpawnInfo(name))
-		{
-			String temp = name + ":" + Integer.toString(_x) + ":" + Integer.toString(_y) + ":" + Integer.toString(_z) + ":1";
-			TvTPlayerList.add(temp);
-		}
-		else
-		{
-			Object[] elements = TvTPlayerList.toArray();
-			for (int i = 0; i < elements.length; i++)
-			{
-				Splitter = ((String) elements[i]).split(":");
-				String nameVal = Splitter[0];
-				if (name.equals(nameVal))
-				{
-					GetTvTSpawnInfo(name);
-					if (_x == xx && _y == yy && _z == zz && _player.isAttackingNow() == false && _player.isCastingNow() == false && _player.isOnline() == true && _player.isParalyzed() == false)
-					{
-						++SameLoc;
-						if (SameLoc >= 4)// Kick after 4 same x/y/z, location checks
-						{
-							
-							// kick here
-							if (debug)
-							{
-								System.out.println("WANR: " + _player.getName() + " Foi kickado do evento por inatividade.");
-							}
-							
-							for (Player allgms : World.getAllGMs())
-								allgms.sendMessage("[SYS]: " + _player.getName() + " Foi kickado do evento por inatividade.");
-							
-							TvTPlayerList.remove(i);
-							setUserData(_player);
-							
-							return;
-						}
-						TvTPlayerList.remove(i);
-						String temp = name + ":" + Integer.toString(_x) + ":" + Integer.toString(_y) + ":" + Integer.toString(_z) + ":" + SameLoc;
-						TvTPlayerList.add(temp);
-						return;
-					}
-					TvTPlayerList.remove(i);
-					String temp = name + ":" + Integer.toString(_x) + ":" + Integer.toString(_y) + ":" + Integer.toString(_z) + ":1";
-					TvTPlayerList.add(temp);
-				}
-			}
-			
-		}
-	}
-	
-	private static boolean CheckTvTSpawnInfo(String name)
-	{
+		final int objectId = player.getObjectId();
+		final int x = player.getX();
+		final int y = player.getY();
+		final int z = player.getZ();
 		
-		Object[] elements = TvTPlayerList.toArray();
-		for (int i = 0; i < elements.length; i++)
+		final AfkState state = _tvtPlayerStates.get(objectId);
+		if (state == null)
 		{
-			Splitter = ((String) elements[i]).split(":");
-			String nameVal = Splitter[0];
-			if (name.equals(nameVal))
-			{
-				return true;
-			}
+			_tvtPlayerStates.put(objectId, new AfkState(x, y, z, 1));
+			return false;
 		}
+		
+		if (x == state.x && y == state.y && z == state.z && !player.isAttackingNow() && !player.isCastingNow() && player.isOnline() && !player.isParalyzed())
+		{
+			state.sameLocCount++;
+			// Kick after 4 same x/y/z location checks
+			return state.sameLocCount >= 4;
+		}
+		
+		state.x = x;
+		state.y = y;
+		state.z = z;
+		state.sameLocCount = 1;
 		return false;
-	}
-	
-	private static void GetTvTSpawnInfo(String name)
-	{
-		
-		Object[] elements = TvTPlayerList.toArray();
-		for (int i = 0; i < elements.length; i++)
-		{
-			Splitter = ((String) elements[i]).split(":");
-			String nameVal = Splitter[0];
-			if (name.equals(nameVal))
-			{
-				xx = Integer.parseInt(Splitter[1]);
-				yy = Integer.parseInt(Splitter[2]);
-				zz = Integer.parseInt(Splitter[3]);
-				SameLoc = Integer.parseInt(Splitter[4]);
-			}
-		}
 	}
 	
 	public static AntiAfkTvt getInstance()
 	{
 		return SingletonHolder._instance;
 	}
-	
 	
 	private static class SingletonHolder
 	{
@@ -175,6 +159,9 @@ public class AntiAfkTvt
 	
 	public static void setUserData(Player player)
 	{
+		if (player == null)
+			return;
+		
 		player.teleToLocation(player.getLastX(), player.getLastY(), player.getLastZ(), 50);
 		TvT.removePlayer(player);
 		player.logout();

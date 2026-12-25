@@ -2191,6 +2191,7 @@ public class CTF implements EventTask
 			}
 			
 			// after remove, all event data must be cleaned in player
+			final String teamName = player._teamNameCTF;
 			player._originalNameColorCTF = 0;
 			player._originalTitleCTF = null;
 			player._originalKarmaCTF = 0;
@@ -2202,7 +2203,8 @@ public class CTF implements EventTask
 			{
 				if ((Config.CTF_EVEN_TEAMS.equals("NO") || Config.CTF_EVEN_TEAMS.equals("BALANCE")) && _players.contains(player))
 				{
-					setTeamPlayersCount(player._teamNameCTF, teamPlayersCount(player._teamNameCTF) - 1);
+					if (teamName != null && _teams.contains(teamName))
+						setTeamPlayersCount(teamName, teamPlayersCount(teamName) - 1);
 					_players.remove(player);
 				}
 				else if (Config.CTF_EVEN_TEAMS.equals("SHUFFLE") && (!_playersShuffle.isEmpty() && _playersShuffle.contains(player)))
@@ -2219,17 +2221,19 @@ public class CTF implements EventTask
 	 */
 	public static void cleanCTF()
 	{
+		final java.util.List<Player> playersCopy;
 		synchronized (_players)
 		{
-			for (final Player player : _players)
+			playersCopy = new java.util.ArrayList<>(_players);
+		}
+		for (final Player player : playersCopy)
+		{
+			if (player != null)
 			{
-				if (player != null)
-				{
-					removePlayer(player);
-					if (_savePlayers.contains(player.getName()))
-						_savePlayers.remove(player.getName());
-					player._inEventCTF = false;
-				}
+				removePlayer(player);
+				if (_savePlayers.contains(player.getName()))
+					_savePlayers.remove(player.getName());
+				player._inEventCTF = false;
 			}
 		}
 		
@@ -2287,7 +2291,13 @@ public class CTF implements EventTask
 				player.stopAllEffects();
 			}
 			
-			player._teamNameCTF = _savePlayerTeams.get(_savePlayers.indexOf(player.getName()));
+			final int saveIdx = _savePlayers.indexOf(player.getName());
+			if (saveIdx < 0 || saveIdx >= _savePlayerTeams.size())
+				return;
+			player._teamNameCTF = _savePlayerTeams.get(saveIdx);
+			final int teamIdx = _teams.indexOf(player._teamNameCTF);
+			if (teamIdx < 0)
+				return;
 			
 			synchronized (_players)
 			{
@@ -2313,17 +2323,17 @@ public class CTF implements EventTask
 				}
 			}
 			
-			player.getAppearance().setNameColor(_teamColors.get(_teams.indexOf(player._teamNameCTF)));
+			player.getAppearance().setNameColor(_teamColors.get(teamIdx));
 			player.setKarma(0);
 			if (Config.CTF_AURA)
 			{
 				if (_teams.size() >= 2)
-					player.setTeam(_teams.indexOf(player._teamNameCTF) + 1);
+					player.setTeam(teamIdx + 1);
 			}
 			player.broadcastUserInfo();
 			
 			final int offset = Config.CTF_SPAWN_OFFSET;
-			player.teleToLocation(_teamsX.get(_teams.indexOf(player._teamNameCTF)) + Rnd.get(offset), _teamsY.get(_teams.indexOf(player._teamNameCTF)) + Rnd.get(offset), _teamsZ.get(_teams.indexOf(player._teamNameCTF)), 50);
+			player.teleToLocation(_teamsX.get(teamIdx) + Rnd.get(offset), _teamsY.get(teamIdx) + Rnd.get(offset), _teamsZ.get(teamIdx), 50);
 			
 			if (Config.TVT_SKILL_PROTECT)
 			{
@@ -3135,9 +3145,13 @@ public class CTF implements EventTask
 						_teamPointsCount.set(indexOwn, teamPointsCount(team) + 1);
 						Announcement.AnnounceEvents(""+Config.NAME_CTF+" " + _player.getName() + " scores for " + _player._teamNameCTF + ".");
 						
-						for (Player player : _players)
+						synchronized (_players)
 						{
-							player.sendPacket(new ExShowScreenMessage(_player.getName() + " scores for " + _player._teamNameCTF + " !", 3000));
+							for (Player player : _players)
+							{
+								if (player != null)
+									player.sendPacket(new ExShowScreenMessage(_player.getName() + " scores for " + _player._teamNameCTF + " !", 3000));
+							}
 						}
 						
 						Announce("**** Team Statistics ****");
@@ -3188,12 +3202,17 @@ public class CTF implements EventTask
 								
 								if (_started)
 								{
-									for (Player player : _players)
+									synchronized (_players)
 									{
-										if (Config.SCREN_MSG)
-											player.sendPacket(new ExShowScreenMessage("Capture the Flags!!", 3 * 1000, ExShowScreenMessage.SMPOS.MIDDLE_LEFT, false));
-										player.setIsInvul(false);
-										player.setStopArena(false);
+										for (Player player : _players)
+										{
+											if (player == null)
+												continue;
+											if (Config.SCREN_MSG)
+												player.sendPacket(new ExShowScreenMessage("Capture the Flags!!", 3 * 1000, ExShowScreenMessage.SMPOS.MIDDLE_LEFT, false));
+											player.setIsInvul(false);
+											player.setStopArena(false);
+										}
 									}
 								}
 								

@@ -767,7 +767,7 @@ public class Phantom_TvT
 	
 	public static boolean doCastlist(final Player player)
 	{
-		if (player.isDead() || player.isAttackP())
+		if (player == null || !player.isOnline() || !player._inEventTvT || !TvT.is_started() || player.isDead() || player.isAttackP())
 			return false;
 		
 		List<Creature> targetList = new ArrayList<>();
@@ -840,6 +840,8 @@ public class Phantom_TvT
 				@Override
 				public void run()
 				{
+					if (player == null || !player.isOnline() || !player._inEventTvT || !TvT.is_started())
+						return;
 					if (!player.isDead())
 					{
 						if (Rnd.get(100) < Config.PHANTOM_MAGE_RANDOM_WALK)
@@ -856,7 +858,8 @@ public class Phantom_TvT
 							}
 						}
 					}
-					doCastlist(player);
+					if (player.isOnline() && player._inEventTvT && TvT.is_started())
+						doCastlist(player);
 				}
 			}, 1000);
 			
@@ -889,7 +892,7 @@ public class Phantom_TvT
 	
 	static void Seguir(final Player player, final Player target)
 	{
-		if (player.isDead() || player.isAttackP())
+		if (player == null || !player.isOnline() || !player._inEventTvT || !TvT.is_started() || target == null || !target.isOnline() || player.isDead() || player.isAttackP())
 			return;
 		
 		player.getAI().setIntention(CtrlIntention.FOLLOW, target);
@@ -901,12 +904,15 @@ public class Phantom_TvT
 		catch (InterruptedException e)
 		{
 		}
-		doCastlist(player);
+		if (player.isOnline() && player._inEventTvT && TvT.is_started())
+			doCastlist(player);
 		
 	}
 	
 	static void doCast(final Player player, final Player target)
 	{
+		if (player == null || !player.isOnline() || !player._inEventTvT || !TvT.is_started() || target == null || !target.isOnline())
+			return;
 		if (!player.isDead() && player.getTarget() != null && !target.isDead() && TvT.is_started() && (player.getZ() > (target.getZ() + 100)))
 		{
 			Seguir(player, target);
@@ -1018,11 +1024,13 @@ public class Phantom_TvT
 	
 	static void Archmage_Target(Player player, Player target)
 	{
+		if (player == null || !player.isOnline() || !player._inEventTvT || !TvT.is_started() || target == null || !target.isOnline())
+			return;
 		boolean doAtack = true;
 		
 		while (doAtack)
 		{
-			if (player.isAttackP())
+			if (!player.isOnline() || !player._inEventTvT || !TvT.is_started() || !target.isOnline() || player.isAttackP())
 				doAtack = false;
 			else if (!target.isDead() && player.getTarget() != null && GeoEngine.getInstance().canSeeTarget(player, target) && TvT.is_started())
 			{
@@ -1100,11 +1108,13 @@ public class Phantom_TvT
 	
 	static void Mysticmuse_Target(Player player, Player target)
 	{
+		if (player == null || !player.isOnline() || !player._inEventTvT || !TvT.is_started() || target == null || !target.isOnline())
+			return;
 		boolean doAtack = true;
 		
 		while (doAtack)
 		{
-			if (player.isAttackP())
+			if (!player.isOnline() || !player._inEventTvT || !TvT.is_started() || !target.isOnline() || player.isAttackP())
 				doAtack = false;
 			else if (!target.isDead() && player.getTarget() != null && GeoEngine.getInstance().canSeeTarget(player, target) && TvT.is_started())
 			{
@@ -1182,11 +1192,13 @@ public class Phantom_TvT
 	
 	static void Stormscream_Target(Player player, Player target)
 	{
+		if (player == null || !player.isOnline() || !player._inEventTvT || !TvT.is_started() || target == null || !target.isOnline())
+			return;
 		boolean doAtack = true;
 		
 		while (doAtack)
 		{
-			if (player.isAttackP())
+			if (!player.isOnline() || !player._inEventTvT || !TvT.is_started() || !target.isOnline() || player.isAttackP())
 				doAtack = false;
 			else if (!target.isDead() && player.getTarget() != null && GeoEngine.getInstance().canSeeTarget(player, target) && TvT.is_started())
 			{

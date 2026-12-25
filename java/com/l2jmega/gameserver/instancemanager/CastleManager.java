@@ -184,6 +184,9 @@ public final class CastleManager
 	
 	public Castle getCastleByOwner(Clan clan)
 	{
+		if (clan == null)
+			return null;
+		
 		return _castles.values().stream().filter(c -> c.getOwnerId() == clan.getClanId()).findFirst().orElse(null);
 	}
 	
@@ -199,6 +202,9 @@ public final class CastleManager
 	
 	public Castle getCastle(WorldObject object)
 	{
+		if (object == null)
+			return null;
+		
 		return getCastle(object.getX(), object.getY(), object.getZ());
 	}
 	
@@ -230,6 +236,9 @@ public final class CastleManager
 	
 	public Siege getSiege(WorldObject object)
 	{
+		if (object == null)
+			return null;
+		
 		return getSiege(object.getX(), object.getY(), object.getZ());
 	}
 	
