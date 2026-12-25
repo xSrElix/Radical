@@ -9413,17 +9413,32 @@ public class Player extends Playable
 		_isAio = val;
 	}
 	
-	public void rewardAioSkills() {
+	public void syncAioSkills() {
+		boolean changed = false;
 		for (L2Skill s : new ArrayList<>(getSkills().values())) {
-			if (s != null)
+			if (s != null && !Config.AIO_SKILLS.containsKey(s.getId())) {
 				removeSkill(s, true);
+				changed = true;
+			}
 		}
-		for (Integer skillid : Config.AIO_SKILLS.keySet()) {
-			int skilllvl = (Config.AIO_SKILLS.get(skillid)).intValue();
-			L2Skill skill = SkillTable.getInstance().getInfo(skillid.intValue(), skilllvl);
-			if (skill != null)
-				addSkill(skill, true); 
+		for (Map.Entry<Integer, Integer> entry : Config.AIO_SKILLS.entrySet()) {
+			final int skillId = entry.getKey();
+			final int skillLvl = entry.getValue();
+			final L2Skill current = getSkill(skillId);
+			if (current == null || current.getLevel() != skillLvl) {
+				final L2Skill skill = SkillTable.getInstance().getInfo(skillId, skillLvl);
+				if (skill != null) {
+					addSkill(skill, true);
+					changed = true;
+				}
+			}
 		}
+		if (changed)
+			sendSkillList();
+	}
+	
+	public void rewardAioSkills() {
+		syncAioSkills();
 		sendSkillList();
 		sendMessage("[Aio System]: Voce recebeu as skills exclusivas de AIO.");
 	}
@@ -10219,7 +10234,7 @@ public class Player extends Playable
 			sendPacket(new ExShowScreenMessage("Your aio privileges ends at " + (new SimpleDateFormat("dd MMM, HH:mm")).format(new Date(duration)) + ".", 10000));
 			sendMessage("[Aio System]: Your Aio Buffer privileges ends at " + (new SimpleDateFormat("dd MMM, HH:mm")).format(new Date(duration)) + ".");
 			AioManager.getInstance().addAioTask(getObjectId(), duration);
-			rewardAioSkills();
+			syncAioSkills();
 		}
 		
 		revalidateZone(true);
@@ -12825,7 +12840,7 @@ public class Player extends Playable
 		{
 			setAio(true);
 			setAioEterno(true);
-			rewardAioSkills();
+			syncAioSkills();
 		}
 	}
 	
