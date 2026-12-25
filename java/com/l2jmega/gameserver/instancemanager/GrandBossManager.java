@@ -4,8 +4,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -37,9 +37,9 @@ public class GrandBossManager
 	private static final String UPDATE_GRAND_BOSS_DATA = "UPDATE grandboss_data set loc_x = ?, loc_y = ?, loc_z = ?, heading = ?, respawn_time = ?, currentHP = ?, currentMP = ?, status = ? where boss_id = ?";
 	private static final String UPDATE_GRAND_BOSS_DATA2 = "UPDATE grandboss_data set status = ? where boss_id = ?";
 	
-	private final Map<Integer, GrandBoss> _bosses = new HashMap<>();
-	private final Map<Integer, StatsSet> _storedInfo = new HashMap<>();
-	private final Map<Integer, Integer> _bossStatus = new HashMap<>();
+	private final Map<Integer, GrandBoss> _bosses = new ConcurrentHashMap<>();
+	private final Map<Integer, StatsSet> _storedInfo = new ConcurrentHashMap<>();
+	private final Map<Integer, Integer> _bossStatus = new ConcurrentHashMap<>();
 	
 	public static GrandBossManager getInstance()
 	{
@@ -48,11 +48,10 @@ public class GrandBossManager
 	
 	protected GrandBossManager()
 	{
-		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
-		{
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
 			PreparedStatement statement = con.prepareStatement(SELECT_GRAND_BOSS_DATA);
-			ResultSet rset = statement.executeQuery();
-			
+			ResultSet rset = statement.executeQuery())
+		{
 			while (rset.next())
 			{
 				StatsSet info = new StatsSet();
@@ -70,8 +69,6 @@ public class GrandBossManager
 				_bossStatus.put(bossId, rset.getInt("status"));
 				_storedInfo.put(bossId, info);
 			}
-			rset.close();
-			statement.close();
 			
 			_log.info("GrandBossManager: Loaded " + _storedInfo.size() + " GrandBosses instances.");
 		}
@@ -83,7 +80,7 @@ public class GrandBossManager
 	
 	public int getBossStatus(int bossId)
 	{
-		return _bossStatus.get(bossId);
+		return _bossStatus.getOrDefault(bossId, 0);
 	}
 
 	public static boolean _announce;
@@ -204,11 +201,10 @@ public class GrandBossManager
 	
 	private void storeToDb()
 	{
-		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
-		{
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
 			PreparedStatement updateStatement1 = con.prepareStatement(UPDATE_GRAND_BOSS_DATA2);
-			PreparedStatement updateStatement2 = con.prepareStatement(UPDATE_GRAND_BOSS_DATA);
-			
+			PreparedStatement updateStatement2 = con.prepareStatement(UPDATE_GRAND_BOSS_DATA))
+		{
 			for (Map.Entry<Integer, StatsSet> infoEntry : _storedInfo.entrySet())
 			{
 				final int bossId = infoEntry.getKey();
@@ -217,7 +213,7 @@ public class GrandBossManager
 				StatsSet info = infoEntry.getValue();
 				if (boss == null || info == null)
 				{
-					updateStatement1.setInt(1, _bossStatus.get(bossId));
+					updateStatement1.setInt(1, getBossStatus(bossId));
 					updateStatement1.setInt(2, bossId);
 					updateStatement1.executeUpdate();
 					updateStatement1.clearParameters();
@@ -231,14 +227,12 @@ public class GrandBossManager
 					updateStatement2.setLong(5, info.getLong("respawn_time"));
 					updateStatement2.setDouble(6, (boss.isDead()) ? boss.getMaxHp() : boss.getCurrentHp());
 					updateStatement2.setDouble(7, (boss.isDead()) ? boss.getMaxMp() : boss.getCurrentMp());
-					updateStatement2.setInt(8, _bossStatus.get(bossId));
+					updateStatement2.setInt(8, getBossStatus(bossId));
 					updateStatement2.setInt(9, bossId);
 					updateStatement2.executeUpdate();
 					updateStatement2.clearParameters();
 				}
 			}
-			updateStatement1.close();
-			updateStatement2.close();
 		}
 		catch (SQLException e)
 		{
@@ -252,29 +246,32 @@ public class GrandBossManager
 		{
 			GrandBoss boss = _bosses.get(bossId);
 			StatsSet info = _storedInfo.get(bossId);
-			PreparedStatement statement = null;
 			
 			if (statusOnly || boss == null || info == null)
 			{
-				statement = con.prepareStatement(UPDATE_GRAND_BOSS_DATA2);
-				statement.setInt(1, _bossStatus.get(bossId));
-				statement.setInt(2, bossId);
+				try (PreparedStatement statement = con.prepareStatement(UPDATE_GRAND_BOSS_DATA2))
+				{
+					statement.setInt(1, getBossStatus(bossId));
+					statement.setInt(2, bossId);
+					statement.executeUpdate();
+				}
 			}
 			else
 			{
-				statement = con.prepareStatement(UPDATE_GRAND_BOSS_DATA);
-				statement.setInt(1, boss.getX());
-				statement.setInt(2, boss.getY());
-				statement.setInt(3, boss.getZ());
-				statement.setInt(4, boss.getHeading());
-				statement.setLong(5, info.getLong("respawn_time"));
-				statement.setDouble(6, (boss.isDead()) ? boss.getMaxHp() : boss.getCurrentHp());
-				statement.setDouble(7, (boss.isDead()) ? boss.getMaxMp() : boss.getCurrentMp());
-				statement.setInt(8, _bossStatus.get(bossId));
-				statement.setInt(9, bossId);
+				try (PreparedStatement statement = con.prepareStatement(UPDATE_GRAND_BOSS_DATA))
+				{
+					statement.setInt(1, boss.getX());
+					statement.setInt(2, boss.getY());
+					statement.setInt(3, boss.getZ());
+					statement.setInt(4, boss.getHeading());
+					statement.setLong(5, info.getLong("respawn_time"));
+					statement.setDouble(6, (boss.isDead()) ? boss.getMaxHp() : boss.getCurrentHp());
+					statement.setDouble(7, (boss.isDead()) ? boss.getMaxMp() : boss.getCurrentMp());
+					statement.setInt(8, getBossStatus(bossId));
+					statement.setInt(9, bossId);
+					statement.executeUpdate();
+				}
 			}
-			statement.executeUpdate();
-			statement.close();
 		}
 		catch (SQLException e)
 		{

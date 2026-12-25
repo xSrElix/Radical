@@ -66,21 +66,29 @@ public class Sailren extends L2AttackableAIScript
 				break;
 			
 			case FIGHTING:
-				final int loc_x = info.getInteger("loc_x");
-				final int loc_y = info.getInteger("loc_y");
-				final int loc_z = info.getInteger("loc_z");
-				final int heading = info.getInteger("heading");
+				int loc_x = info.getInteger("loc_x");
+				int loc_y = info.getInteger("loc_y");
+				int loc_z = info.getInteger("loc_z");
+				int heading = info.getInteger("heading");
 				final int hp = info.getInteger("currentHP");
 				final int mp = info.getInteger("currentMP");
+				
+				if (loc_x == 0 && loc_y == 0)
+				{
+					loc_x = SAILREN_LOC.getX();
+					loc_y = SAILREN_LOC.getY();
+					loc_z = SAILREN_LOC.getZ();
+					heading = SAILREN_LOC.getHeading();
+				}
 				
 				final Npc sailren = addSpawn(SAILREN, loc_x, loc_y, loc_z, heading, false, 0, false);
 				GrandBossManager.getInstance().addBoss((GrandBoss) sailren);
 				_mobs.add(sailren);
 				
-				sailren.setCurrentHpMp(hp, mp);
+				sailren.setCurrentHpMp(hp > 0 ? hp : sailren.getMaxHp(), mp > 0 ? mp : sailren.getMaxMp());
 				sailren.setRunning();
 				
-				// Don't need to edit _timeTracker, as it's initialized to 0.
+				_lastAttackTime = System.currentTimeMillis();
 				startQuestTimer("inactivity", INTERVAL_CHECK, null, null, true);
 				break;
 		}
@@ -132,6 +140,10 @@ public class Sailren extends L2AttackableAIScript
 			final Npc temp = addSpawn(SAILREN, SAILREN_LOC, false, 0, false);
 			GrandBossManager.getInstance().addBoss((GrandBoss) temp);
 			_mobs.add(temp);
+			
+			_lastAttackTime = System.currentTimeMillis();
+			cancelQuestTimers("inactivity");
+			startQuestTimer("inactivity", INTERVAL_CHECK, null, null, true);
 			
 			// Stop skill task.
 			cancelQuestTimers("skill");

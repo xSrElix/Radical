@@ -45,19 +45,15 @@ public class L2BossZone extends L2ZoneType
 	{
 		super(id);
 		
-		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+			PreparedStatement statement = con.prepareStatement(SELECT_GRAND_BOSS_LIST))
 		{
-			PreparedStatement statement = con.prepareStatement(SELECT_GRAND_BOSS_LIST);
 			statement.setInt(1, id);
-			ResultSet rset = statement.executeQuery();
-			
-			while (rset.next())
+			try (ResultSet rset = statement.executeQuery())
 			{
-				allowPlayerEntry(rset.getInt("player_id"));
+				while (rset.next())
+					allowPlayerEntry(rset.getInt("player_id"));
 			}
-			
-			rset.close();
-			statement.close();
 		}
 		catch (Exception e)
 		{
@@ -125,9 +121,9 @@ public class L2BossZone extends L2ZoneType
 				
 				if (_playerAllowed.contains(id))
 				{
-					// Get and remove the entry expiration time (once entered, can not enter enymore, unless specified).
-					final long entryTime = _playerAllowEntry.remove(id);
-					if (entryTime > System.currentTimeMillis())
+					// Get and remove the entry expiration time (once entered, keep allowed while inside or on border re-entry).
+					final Long entryTime = _playerAllowEntry.remove(id);
+					if (entryTime == null || entryTime > System.currentTimeMillis())
 						return;
 					
 					// Player trying to join after expiration, remove from allowed list.
@@ -145,7 +141,7 @@ public class L2BossZone extends L2ZoneType
 				final Player player = ((Summon) character).getOwner();
 				if (player != null)
 				{
-					if (_playerAllowed.contains(player.getObjectId()) || player.isGM() || player.isZoneObserver())
+					if (_playerAllowed.contains(player.getObjectId()) || player.isInsideZone(ZoneId.BOSS) || player.isGM() || player.isZoneObserver())
 						return;
 					
 					// Teleport out owner who attempt "illegal" (re-)entry.
@@ -191,8 +187,8 @@ public class L2BossZone extends L2ZoneType
 					}
 					else
 					{
-						// Player has allowed entry, do not delete from allowed list.
-						if (_playerAllowEntry.containsKey(id))
+						// Keep allowed on border touch or internal movement; only remove if teleporting out.
+						if (_playerAllowEntry.containsKey(id) || !player.isTeleporting())
 							return;
 						
 						// Remove player allowed list.
@@ -235,7 +231,7 @@ public class L2BossZone extends L2ZoneType
 			_playerAllowed.add(playerId);
 		
 		// For the given duration.
-		_playerAllowEntry.put(playerId, System.currentTimeMillis() + duration * 1000);
+		_playerAllowEntry.put(playerId, System.currentTimeMillis() + (duration * 1000L));
 	}
 	
 	/**

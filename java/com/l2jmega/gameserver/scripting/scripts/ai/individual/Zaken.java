@@ -188,9 +188,18 @@ public class Zaken extends L2AttackableAIScript
 			final int hp = info.getInteger("currentHP");
 			final int mp = info.getInteger("currentMP");
 			
+			if (loc_x == 0 && loc_y == 0)
+			{
+				int i1 = Rnd.get(15);
+				loc_x = Xcoords[i1];
+				loc_y = Ycoords[i1];
+				loc_z = Zcoords[i1];
+				heading = i1;
+			}
+			
 			GrandBoss zaken = (GrandBoss) addSpawn(ZAKEN, loc_x, loc_y, loc_z, heading, false, 0, false);
-			zaken.setCurrentHpMp(hp, mp);
-			spawnBoss(zaken);						
+			zaken.setCurrentHpMp(hp > 0 ? hp : zaken.getMaxHp(), mp > 0 ? mp : zaken.getMaxMp());
+			spawnBoss(zaken);
 		}
 	}
 	

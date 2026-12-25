@@ -78,12 +78,20 @@ public class Antharas extends L2AttackableAIScript
 				break;
 			
 			case FIGHTING:
-				final int loc_x = info.getInteger("loc_x");
-				final int loc_y = info.getInteger("loc_y");
-				final int loc_z = info.getInteger("loc_z");
-				final int heading = info.getInteger("heading");
+				int loc_x = info.getInteger("loc_x");
+				int loc_y = info.getInteger("loc_y");
+				int loc_z = info.getInteger("loc_z");
+				int heading = info.getInteger("heading");
 				final int hp = info.getInteger("currentHP");
 				final int mp = info.getInteger("currentMP");
+
+				if (loc_x == 0 && loc_y == 0)
+				{
+					loc_x = 181323;
+					loc_y = 114850;
+					loc_z = -7623;
+					heading = 32542;
+				}
 
 				// Update Antharas informations.
 				updateAntharas();
@@ -91,7 +99,7 @@ public class Antharas extends L2AttackableAIScript
 				final Npc antharas = addSpawn(_antharasId, loc_x, loc_y, loc_z, heading, false, 0, false);
 				GrandBossManager.getInstance().addBoss(ANTHARAS, (GrandBoss) antharas);
 				
-				antharas.setCurrentHpMp(hp, mp);
+				antharas.setCurrentHpMp(hp > 0 ? hp : antharas.getMaxHp(), mp > 0 ? mp : antharas.getMaxMp());
 				antharas.setRunning();
 				
 				// stores current time for inactivity task.

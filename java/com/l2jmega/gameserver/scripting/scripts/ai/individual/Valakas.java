@@ -83,17 +83,25 @@ public class Valakas extends L2AttackableAIScript
 				break;
 			
 			case FIGHTING:
-				final int loc_x = info.getInteger("loc_x");
-				final int loc_y = info.getInteger("loc_y");
-				final int loc_z = info.getInteger("loc_z");
-				final int heading = info.getInteger("heading");
+				int loc_x = info.getInteger("loc_x");
+				int loc_y = info.getInteger("loc_y");
+				int loc_z = info.getInteger("loc_z");
+				int heading = info.getInteger("heading");
 				final int hp = info.getInteger("currentHP");
 				final int mp = info.getInteger("currentMP");
+				
+				if (loc_x == 0 && loc_y == 0)
+				{
+					loc_x = 212852;
+					loc_y = -114842;
+					loc_z = -1632;
+					heading = 0;
+				}
 				
 				final Npc valakas = addSpawn(VALAKAS, loc_x, loc_y, loc_z, heading, false, 0, false);
 				GrandBossManager.getInstance().addBoss((GrandBoss) valakas);
 				
-				valakas.setCurrentHpMp(hp, mp);
+				valakas.setCurrentHpMp(hp > 0 ? hp : valakas.getMaxHp(), mp > 0 ? mp : valakas.getMaxMp());
 				valakas.setRunning();
 				
 				// stores current time for inactivity task.

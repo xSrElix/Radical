@@ -93,17 +93,25 @@ public class Baium extends L2AttackableAIScript
 		}
 		else if (status == AWAKE)
 		{
-			final int loc_x = info.getInteger("loc_x");
-			final int loc_y = info.getInteger("loc_y");
-			final int loc_z = info.getInteger("loc_z");
-			final int heading = info.getInteger("heading");
+			int loc_x = info.getInteger("loc_x");
+			int loc_y = info.getInteger("loc_y");
+			int loc_z = info.getInteger("loc_z");
+			int heading = info.getInteger("heading");
 			final int hp = info.getInteger("currentHP");
 			final int mp = info.getInteger("currentMP");
+			
+			if (loc_x == 0 && loc_y == 0)
+			{
+				loc_x = 116033;
+				loc_y = 17447;
+				loc_z = 10104;
+				heading = 40188;
+			}
 			
 			final Npc baium = addSpawn(LIVE_BAIUM, loc_x, loc_y, loc_z, heading, false, 0, false);
 			GrandBossManager.getInstance().addBoss((GrandBoss) baium);
 			
-			baium.setCurrentHpMp(hp, mp);
+			baium.setCurrentHpMp(hp > 0 ? hp : baium.getMaxHp(), mp > 0 ? mp : baium.getMaxMp());
 			baium.setRunning();
 			
 			// start monitoring baium's inactivity
@@ -155,7 +163,8 @@ public class Baium extends L2AttackableAIScript
 					// If player is far of Baium, teleport him back.
 					if (!MathUtil.checkIfInShortRadius(300, player, npc, true))
 					{
-						BAIUM_LAIR.allowPlayerEntry(player, 10);
+						if (!BAIUM_LAIR.getAllowedPlayers().contains(player.getObjectId()))
+							BAIUM_LAIR.allowPlayerEntry(player, 1800);
 						//player.teleToLocation(115929, 17349, 10077, 0);
 					}
 					
