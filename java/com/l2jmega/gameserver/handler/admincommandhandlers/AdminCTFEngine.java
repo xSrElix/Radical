@@ -22,6 +22,7 @@ package com.l2jmega.gameserver.handler.admincommandhandlers;
 import java.util.StringTokenizer;
 
 import com.l2jmega.Config;
+import com.l2jmega.commons.concurrent.ThreadPool;
 import com.l2jmega.events.CTF;
 import com.l2jmega.gameserver.data.ItemTable;
 import com.l2jmega.gameserver.handler.IAdminCommandHandler;
@@ -497,7 +498,7 @@ public class AdminCTFEngine implements IAdminCommandHandler
 				return false;
 				
 			case admin_ctf_startevent:
-				CTF.eventOnceStart();
+				ThreadPool.execute(CTF::eventOnceStart);
 				showMainPage(activeChar);
 				return true;
 				

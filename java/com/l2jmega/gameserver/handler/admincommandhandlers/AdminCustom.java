@@ -290,7 +290,7 @@ public class AdminCustom implements IAdminCommandHandler
 
     public static final void showHtml(Player player)
     {
-        if (VipManager.getInstance().hasUsedFreeVip(player.getObjectId()))
+        if (VipManager.getInstance().hasUsedFreeVip(player))
         {
             player.sendMessage("Você já usou seu VIP Free e não pode obtê-lo novamente.");
             return;
@@ -310,7 +310,7 @@ public class AdminCustom implements IAdminCommandHandler
         try
         {
             int val = Integer.parseInt(request.substring(2));
-            if (val == 1 && !VipManager.getInstance().hasVipPrivileges(player.getObjectId()))
+            if (val == 1 && !VipManager.getInstance().hasVipPrivileges(player.getObjectId()) && !VipManager.getInstance().hasUsedFreeVip(player))
             {
                 long duration = System.currentTimeMillis() + 86400000L; // 24 horas
                 VipManager.getInstance().addVip(player.getObjectId(), duration, true); // true indica VIP Free

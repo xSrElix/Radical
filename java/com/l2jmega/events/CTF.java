@@ -865,8 +865,11 @@ public class CTF implements EventTask
 							if (player.isDead())
 								player.doRevive();
 							
+							final int teamIndex = _teams.indexOf(player._teamNameCTF);
+							if (teamIndex < 0)
+								continue;
 							final int offset = Config.CTF_SPAWN_OFFSET;
-							player.teleToLocation(_teamsX.get(_teams.indexOf(player._teamNameCTF)) + Rnd.get(-offset, offset), _teamsY.get(_teams.indexOf(player._teamNameCTF)) + Rnd.get(-offset, offset), _teamsZ.get(_teams.indexOf(player._teamNameCTF)), 0);
+							player.teleToLocation(_teamsX.get(teamIndex) + Rnd.get(-offset, offset), _teamsY.get(teamIndex) + Rnd.get(-offset, offset), _teamsZ.get(teamIndex), 0);
 							
 							if (player.isPhantom())
 								player.setLastCords(player.getX(), player.getY(), player.getZ());
@@ -908,8 +911,7 @@ public class CTF implements EventTask
 	{
 		if (!startEventOk())
 		{
-			if (Config.DEBUG)
-				LOGGER.info(_eventName + " Engine[startEvent()]: startEventOk() = false");
+			LOGGER.warning(_eventName + " Engine[startEvent()]: startEventOk() = false (_joining=" + _joining + ", _teleport=" + _teleport + ", _started=" + _started + ", _teamPlayersCount=" + _teamPlayersCount + ")");
 			return false;
 		}
 		
@@ -925,25 +927,28 @@ public class CTF implements EventTask
 		
 		sit();
 		
-		for (Player player : _players)
+		synchronized (_players)
 		{
-			if (player != null && player.isOnline())
+			for (Player player : _players)
 			{
-				if (player.getKarma() > 0)
-					player.setKarma(0);
-				
-				if (Config.SCREN_MSG)
-					player.sendPacket(new ExShowScreenMessage("Capture the Flags!!", 3 * 1000, ExShowScreenMessage.SMPOS.MIDDLE_LEFT, false));
-				
-				if (player.isDead())
-					player.doRevive();
-				
-				player.getStatus().setCurrentHp(player.getMaxHp());
-				player.getStatus().setCurrentMp(player.getMaxMp());
-				player.getStatus().setCurrentCp(player.getMaxCp());
-				
-				if (player.getMountType() != 0)
-					player.dismount();
+				if (player != null && player.isOnline())
+				{
+					if (player.getKarma() > 0)
+						player.setKarma(0);
+					
+					if (Config.SCREN_MSG)
+						player.sendPacket(new ExShowScreenMessage("Capture the Flags!!", 3 * 1000, ExShowScreenMessage.SMPOS.MIDDLE_LEFT, false));
+					
+					if (player.isDead())
+						player.doRevive();
+					
+					player.getStatus().setCurrentHp(player.getMaxHp());
+					player.getStatus().setCurrentMp(player.getMaxMp());
+					player.getStatus().setCurrentCp(player.getMaxCp());
+					
+					if (player.getMountType() != 0)
+						player.dismount();
+				}
 			}
 		}
 		
@@ -1384,18 +1389,15 @@ public class CTF implements EventTask
 			}
 			
 			final long startOneSecondWaiterStartTime = System.currentTimeMillis();
-			
-			// Only the try catch with Thread.sleep(1000) give bad countdown on high wait times
-			while (startOneSecondWaiterStartTime + 1000 > System.currentTimeMillis())
+			final long sleepMs = Math.max(1L, 1000L - (System.currentTimeMillis() - startOneSecondWaiterStartTime));
+			try
 			{
-				try
-				{
-					Thread.sleep(1);
-				}
-				catch (final InterruptedException ie)
-				{
-					ie.printStackTrace();
-				}
+				Thread.sleep(sleepMs);
+			}
+			catch (final InterruptedException ie)
+			{
+				Thread.currentThread().interrupt();
+				return;
 			}
 		}
 	}
@@ -1414,6 +1416,8 @@ public class CTF implements EventTask
 		{
 			for (Player player : _players)
 			{
+				if (player == null)
+					continue;
 				if (_sitForced)
 				{
 					player.stopMove(null);
@@ -1443,7 +1447,7 @@ public class CTF implements EventTask
 				return;
 			else if (_playersShuffle.size() > 0)
 			{
-				for (final Player player : _playersShuffle)
+				for (final Player player : new java.util.ArrayList<>(_playersShuffle))
 				{
 					if (player == null)
 						_playersShuffle.remove(player);
@@ -3339,7 +3343,7 @@ public class CTF implements EventTask
 			locY[pos] = flag.getLocY();
 			locZ[pos] = flag.getLocZ();
 			pos++;
-			if (pos > division / 2)
+			if (pos >= division / 2)
 				break;
 		}
 		for (int x = 0; x < _teams.size(); x++)
@@ -3348,7 +3352,7 @@ public class CTF implements EventTask
 			locY[pos] = _teamsY.get(x);
 			locZ[pos] = _teamsZ.get(x);
 			pos++;
-			if (pos > division)
+			if (pos >= division)
 				break;
 		}
 		// Find the polygon center, note that it's not the mathematical center of the polygon,
@@ -3435,18 +3439,15 @@ public class CTF implements EventTask
 			}
 			
 			final long startOneSecondWaiterStartTime = System.currentTimeMillis();
-			
-			// Only the try catch with Thread.sleep(1000) give bad countdown on high wait times
-			while (startOneSecondWaiterStartTime + 1000 > System.currentTimeMillis())
+			final long sleepMs = Math.max(1L, 1000L - (System.currentTimeMillis() - startOneSecondWaiterStartTime));
+			try
 			{
-				try
-				{
-					Thread.sleep(1);
-				}
-				catch (final InterruptedException ie)
-				{
-					ie.printStackTrace();
-				}
+				Thread.sleep(sleepMs);
+			}
+			catch (final InterruptedException ie)
+			{
+				Thread.currentThread().interrupt();
+				return;
 			}
 		}
 	}

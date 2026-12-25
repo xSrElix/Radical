@@ -17,6 +17,7 @@ import java.util.logging.Logger;
 
 import com.l2jmega.Config;
 import com.l2jmega.loginserver.crypt.NewCrypt;
+import com.l2jmega.loginserver.network.gameserverpackets.BanIp;
 import com.l2jmega.loginserver.network.gameserverpackets.BlowFishKey;
 import com.l2jmega.loginserver.network.gameserverpackets.ChangeAccessLevel;
 import com.l2jmega.loginserver.network.gameserverpackets.GameServerAuth;
@@ -127,6 +128,11 @@ public class GameServerThread extends Thread
 						onReceiveServerStatus(data);
 						continue;
 					}
+					case 7:
+					{
+						onReceiveBanIp(data);
+						continue;
+					}
 					default:
 					{
 						GameServerThread._log.warning("Unknown Opcode (" + Integer.toHexString(packetType).toUpperCase() + ") from GameServer, closing connection.");
@@ -197,6 +203,29 @@ public class GameServerThread extends Thread
 			final ChangeAccessLevel cal = new ChangeAccessLevel(data);
 			LoginController.getInstance().setAccountAccessLevel(cal.getAccount(), cal.getLevel());
 			GameServerThread._log.info("Changed " + cal.getAccount() + " access level to " + cal.getLevel() + ".");
+		}
+		else
+			forceClose(6);
+	}
+	
+	private void onReceiveBanIp(final byte[] data)
+	{
+		if (isAuthed())
+		{
+			final BanIp bi = new BanIp(data);
+			final String ip = bi.getIp() == null ? "" : bi.getIp().trim();
+			if (ip.isEmpty())
+				return;
+			try
+			{
+				LoginController.getInstance().addBanForAddress(ip, 0L);
+				LoginController.getInstance().persistBannedIp(ip);
+				GameServerThread._log.info("Banned IP " + ip + " (memory + Banned_ip.ini).");
+			}
+			catch (Exception e)
+			{
+				GameServerThread._log.warning("Failed to ban IP " + ip + ": " + e.getMessage());
+			}
 		}
 		else
 			forceClose(6);

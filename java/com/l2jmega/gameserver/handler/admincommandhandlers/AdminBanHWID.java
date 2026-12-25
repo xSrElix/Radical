@@ -24,6 +24,7 @@ import java.util.StringTokenizer;
 import java.util.logging.Logger;
 
 import com.l2jmega.L2DatabaseFactory;
+import com.l2jmega.gameserver.LoginServerThread;
 import com.l2jmega.gameserver.handler.IAdminCommandHandler;
 import com.l2jmega.gameserver.model.World;
 import com.l2jmega.gameserver.model.actor.instance.Player;
@@ -73,23 +74,48 @@ public class AdminBanHWID implements IAdminCommandHandler
 		
 		if (command.startsWith("admin_ban_ip"))
 		{
+			if (activeChar.getAccessLevel().getLevel() < 7)
+				return false;
+			
+			if (targetPlayer == null)
+			{
+				activeChar.sendMessage("Usage: //ban_ip <player_name> (or select an online target).");
+				return false;
+			}
+			
+			String ip = null;
+			if (targetPlayer.getClient() != null && targetPlayer.getClient().getConnection() != null && targetPlayer.getClient().getConnection().getInetAddress() != null)
+				ip = targetPlayer.getClient().getConnection().getInetAddress().getHostAddress();
+			
 			String hwid = targetPlayer.getHWID();
-			if (hwid != null)
+			if (hwid != null && !hwid.isEmpty())
 			{
 				updateDatabase(targetPlayer);
 				for (Player p : World.getInstance().getPlayers())
 				{
+					if (p == null || !p.isOnline())
+						continue;
 					String hwidz = p.getHWID();
-					
-					if (p.isOnline())
-					{
-						if (hwidz.equals(targetPlayer.getHWID()))
-							p.logout(true);
-					}
+					if (hwidz != null && hwidz.equals(hwid))
+						p.logout(true);
 				}
-				activeChar.sendMessage(new StringBuilder().append("HWID : ").append(hwid).append(" Banned").toString());
+				activeChar.sendMessage("HWID : " + hwid + " Banned");
 			}
 			
+			if (ip != null && !ip.isEmpty())
+			{
+				LoginServerThread.getInstance().sendBanIp(ip);
+				for (Player p : World.getInstance().getPlayers())
+				{
+					if (p == null || !p.isOnline() || p.getClient() == null || p.getClient().getConnection() == null || p.getClient().getConnection().getInetAddress() == null)
+						continue;
+					if (ip.equals(p.getClient().getConnection().getInetAddress().getHostAddress()))
+						p.logout(true);
+				}
+				activeChar.sendMessage("IP : " + ip + " Banned (LoginServer).");
+			}
+			
+			return true;
 		}
 		
 		return false;

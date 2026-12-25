@@ -12,7 +12,7 @@ public class VIPFreeHTML implements Runnable {
 
     @Override
     public void run() {
-        if (_activeChar.isOnline() && !VipManager.getInstance().hasUsedFreeVip(_activeChar.getObjectId())) {
+        if (_activeChar.isOnline() && !VipManager.getInstance().hasUsedFreeVip(_activeChar)) {
             AdminCustom.showHtml(_activeChar);
         } else if (_activeChar.isOnline()) {
             _activeChar.sendMessage("Você já usou seu VIP Free e não pode obtê-lo novamente.");

@@ -15,6 +15,7 @@ import com.l2jmega.L2DatabaseFactory;
 import com.l2jmega.gameserver.model.World;
 import com.l2jmega.gameserver.model.actor.instance.Player;
 import com.l2jmega.gameserver.network.serverpackets.ExShowScreenMessage;
+import hwid.HwidConfig;
 
 /**
  * @author rapfersan92
@@ -57,6 +58,21 @@ public class VipManager
     {
         try (Connection con = L2DatabaseFactory.getInstance().getConnection())
         {
+            try (PreparedStatement createStmt = con.prepareStatement(
+                "CREATE TABLE IF NOT EXISTS free_vip_claimed ("
+                + "id INT AUTO_INCREMENT PRIMARY KEY, "
+                + "account_name VARCHAR(45) NOT NULL DEFAULT '', "
+                + "ip VARCHAR(45) NOT NULL DEFAULT '', "
+                + "hwid VARCHAR(64) NOT NULL DEFAULT '', "
+                + "claimed_at BIGINT NOT NULL DEFAULT 0, "
+                + "INDEX idx_free_vip_acc (account_name), "
+                + "INDEX idx_free_vip_ip (ip), "
+                + "INDEX idx_free_vip_hwid (hwid)"
+                + ") ENGINE=InnoDB DEFAULT CHARSET=utf8"))
+            {
+                createStmt.execute();
+            }
+
             try (PreparedStatement statement = con.prepareStatement("SELECT objectId, duration, is_free_vip_used FROM character_vip ORDER BY objectId");
                  ResultSet rs = statement.executeQuery())
             {
@@ -108,27 +124,141 @@ public class VipManager
         addVip(objectId, duration, false); // Compatibilidade com outros VIPs
     }
 
+    public static String getPlayerIp(Player player)
+    {
+        if (player == null || player.getClient() == null || player.getClient().getConnection() == null || player.getClient().getConnection().getInetAddress() == null)
+            return "";
+        final String ip = player.getClient().getConnection().getInetAddress().getHostAddress();
+        return ip == null ? "" : ip.trim();
+    }
+
+    public static String getPlayerHwid(Player player)
+    {
+        if (!HwidConfig.ALLOW_GUARD_SYSTEM || player == null || player.getClient() == null)
+            return "";
+        final String hwid = player.getClient().getHWID();
+        return hwid == null ? "" : hwid.trim();
+    }
+
+    public boolean hasUsedFreeVip(Player player)
+    {
+        if (player == null)
+            return false;
+
+        if (hasUsedFreeVip(player.getObjectId()))
+            return true;
+
+        final String accountName = player.getAccountName() == null ? "" : player.getAccountName().trim();
+        final String ip = getPlayerIp(player);
+        final String hwid = getPlayerHwid(player);
+
+        final StringBuilder sql = new StringBuilder("SELECT id FROM free_vip_claimed WHERE ");
+        final java.util.List<String> conditions = new java.util.ArrayList<>(3);
+        final java.util.List<String> params = new java.util.ArrayList<>(3);
+
+        if (!accountName.isEmpty())
+        {
+            conditions.add("account_name = ?");
+            params.add(accountName);
+        }
+        if (!ip.isEmpty())
+        {
+            conditions.add("ip = ?");
+            params.add(ip);
+        }
+        if (!hwid.isEmpty())
+        {
+            conditions.add("hwid = ?");
+            params.add(hwid);
+        }
+
+        if (conditions.isEmpty())
+            return false;
+
+        sql.append(String.join(" OR ", conditions)).append(" LIMIT 1");
+
+        try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+             PreparedStatement statement = con.prepareStatement(sql.toString()))
+        {
+            for (int i = 0; i < params.size(); i++)
+                statement.setString(i + 1, params.get(i));
+
+            try (ResultSet rs = statement.executeQuery())
+            {
+                return rs.next();
+            }
+        }
+        catch (Exception e)
+        {
+            _log.warning("Exception: VipManager hasUsedFreeVip(Player): " + e.getMessage());
+        }
+        return false;
+    }
+
+    public void recordFreeVipClaim(Player player)
+    {
+        if (player == null)
+            return;
+
+        final String accountName = player.getAccountName() == null ? "" : player.getAccountName().trim();
+        final String ip = getPlayerIp(player);
+        final String hwid = getPlayerHwid(player);
+
+        if (accountName.isEmpty() && ip.isEmpty() && hwid.isEmpty())
+            return;
+
+        try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+             PreparedStatement statement = con.prepareStatement("INSERT INTO free_vip_claimed (account_name, ip, hwid, claimed_at) VALUES (?, ?, ?, ?)"))
+        {
+            statement.setString(1, accountName);
+            statement.setString(2, ip);
+            statement.setString(3, hwid);
+            statement.setLong(4, System.currentTimeMillis());
+            statement.execute();
+        }
+        catch (Exception e)
+        {
+            _log.warning("Exception: VipManager recordFreeVipClaim: " + e.getMessage());
+        }
+    }
+
     public void addVip(int objectId, long duration, boolean isFreeVip)
     {
-        if (isFreeVip && hasUsedFreeVip(objectId))
+        final Player player = World.getInstance().getPlayer(objectId);
+        if (isFreeVip && (player != null ? hasUsedFreeVip(player) : hasUsedFreeVip(objectId)))
         {
-            final Player player = World.getInstance().getPlayer(objectId);
             if (player != null)
-            {
                 player.sendMessage("Você já usou seu VIP Free e não pode obtê-lo novamente.");
-            }
             return;
         }
 
         if (_vips.containsKey(objectId))
         {
             updateVip(objectId, duration);
+            if (isFreeVip)
+            {
+                try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+                     PreparedStatement stmt = con.prepareStatement("UPDATE character_vip SET is_free_vip_used = ? WHERE objectId = ?"))
+                {
+                    stmt.setBoolean(1, true);
+                    stmt.setInt(2, objectId);
+                    stmt.execute();
+                }
+                catch (Exception e)
+                {
+                    _log.warning("Exception: VipManager mark free vip used: " + e.getMessage());
+                }
+                recordFreeVipClaim(player);
+            }
             return;
         }
 
         _vips.put(objectId, duration);
         _vipsTask.put(objectId, duration);
         addVipPrivileges(objectId, true);
+
+        if (isFreeVip)
+            recordFreeVipClaim(player);
 
         try (Connection con = L2DatabaseFactory.getInstance().getConnection())
         {

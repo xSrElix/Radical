@@ -47,6 +47,7 @@ import com.l2jmega.gameserver.model.actor.instance.Player;
 import com.l2jmega.gameserver.network.L2GameClient;
 import com.l2jmega.gameserver.network.L2GameClient.GameClientState;
 import com.l2jmega.gameserver.network.gameserverpackets.AuthRequest;
+import com.l2jmega.gameserver.network.gameserverpackets.BanIp;
 import com.l2jmega.gameserver.network.gameserverpackets.BlowFishKey;
 import com.l2jmega.gameserver.network.gameserverpackets.ChangeAccessLevel;
 import com.l2jmega.gameserver.network.gameserverpackets.GameServerBasePacket;
@@ -512,6 +513,22 @@ public class LoginServerThread extends Thread
 		try
 		{
 			sendPacket(cal);
+		}
+		catch (IOException e)
+		{
+			if (Config.DEBUG)
+				_log.log(Level.WARNING, "", e);
+		}
+	}
+	
+	public void sendBanIp(String ip)
+	{
+		if (ip == null || ip.trim().isEmpty())
+			return;
+		BanIp bi = new BanIp(ip.trim());
+		try
+		{
+			sendPacket(bi);
 		}
 		catch (IOException e)
 		{

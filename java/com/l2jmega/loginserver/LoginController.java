@@ -157,6 +157,45 @@ public class LoginController
 			_bannedIps.put(netAddress, new BanInfo(netAddress, expiration));
 	}
 	
+	public synchronized void persistBannedIp(final String address)
+	{
+		if (address == null || address.trim().isEmpty())
+			return;
+		final String ip = address.trim();
+		final java.io.File banFile = new java.io.File("config/Banned_ip.ini");
+		try
+		{
+			if (banFile.getParentFile() != null && !banFile.getParentFile().exists())
+				banFile.getParentFile().mkdirs();
+			if (banFile.exists())
+			{
+				try (java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.FileReader(banFile)))
+				{
+					String line;
+					while ((line = reader.readLine()) != null)
+					{
+						final String clean = line.split("#")[0].trim();
+						if (!clean.isEmpty())
+						{
+							final String existingIp = clean.split("\\s+")[0];
+							if (existingIp.equalsIgnoreCase(ip))
+								return;
+						}
+					}
+				}
+			}
+			try (java.io.BufferedWriter writer = new java.io.BufferedWriter(new java.io.FileWriter(banFile, true)))
+			{
+				writer.newLine();
+				writer.write(ip);
+			}
+		}
+		catch (Exception e)
+		{
+			LoginController._log.log(Level.WARNING, "Could not persist banned IP " + ip + ": " + e.getMessage(), e);
+		}
+	}
+	
 	public void addBanForAddress(final InetAddress address, final long duration)
 	{
 		if (!_bannedIps.containsKey(address))
