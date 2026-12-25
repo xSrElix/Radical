@@ -66,6 +66,11 @@
 				<add order="0x40" stat="runSpd" val="33"/>
 			</effect>
 		</enchant1for>
+		<enchant2for>
+			<effect name="Buff" time="1200" val="0" stackOrder="2" stackType="speed_up">
+				<add order="0x40" stat="runSpd" val="38"/>
+			</effect>
+		</enchant2for>
 	</skill>
 	<skill id="1206" levels="19" name="Wind Shackle" enchantLevels1="30" enchantLevels2="30" >
 		<table name="#enchantMagicLvl"> 76 76 76 77 77 77 78 78 78 79 79 79 80 80 80 81 81 81 82 82 82 82 83 83 83 84 84 85 85 85 </table>
@@ -919,6 +924,11 @@
 				<add order="0x40" stat="accCombat" val="4"/>
 			</effect>
 		</enchant1for>
+		<enchant2for>
+			<effect name="Buff" time="1200" val="0" stackOrder="3" stackType="hit_up">
+				<add order="0x40" stat="accCombat" val="6"/>
+			</effect>
+		</enchant2for>
 	</skill>
 	<skill id="1242" levels="3" name="Death Whisper" enchantLevels1="30" enchantLevels2="30" >
 		<table name="#enchantMagicLvl"> 76 76 76 77 77 77 78 78 78 79 79 79 80 80 80 81 81 81 82 82 82 82 83 83 83 84 84 85 85 85 </table>
@@ -955,6 +965,11 @@
 				<mul order="0x30" stat="cAtk" val="1.35"/>
 			</effect>
 		</enchant1for>
+		<enchant2for>
+			<effect name="Buff" time="1200" val="0" stackOrder="3" stackType="critical_dmg_up">
+				<mul order="0x30" stat="cAtk" val="1.45"/>
+			</effect>
+		</enchant2for>
 	</skill>
 	<skill id="1243" levels="6" name="Bless Shield" enchantLevels1="30" enchantLevels2="30" >
 		<table name="#enchantMagicLvl"> 76 76 76 77 77 77 78 78 78 79 79 79 80 80 80 81 81 81 82 82 82 82 83 83 83 84 84 85 85 85 </table>
@@ -991,6 +1006,11 @@
 				<mul order="0x30" stat="rShld" val="1.8"/>
 			</effect>
 		</enchant1for>
+		<enchant2for>
+			<effect name="Buff" time="1200" val="0" stackOrder="6" stackType="shield_prob_up">
+				<mul order="0x30" stat="rShld" val="2.0"/>
+			</effect>
+		</enchant2for>
 	</skill>
 	<skill id="1244" levels="4" name="Freezing Flame">
 		<table name="#dmg"> 77 94 108 118 </table>
@@ -1736,6 +1756,11 @@
 				<add order="0x40" stat="absorbDam" val="9"/>
 			</effect>
 		</enchant1for>
+		<enchant2for>
+			<effect name="Buff" time="1200" val="0" stackOrder="4" stackType="vampiric_attack">
+				<add order="0x40" stat="absorbDam" val="11"/>
+			</effect>
+		</enchant2for>
 	</skill>
 	<skill id="1269" levels="9" name="Curse Disease" enchantLevels1="30" enchantLevels2="30" >
 		<table name="#enchantMagicLvl"> 76 76 76 77 77 77 78 78 78 79 79 79 80 80 80 81 81 81 82 82 82 82 83 83 83 84 84 85 85 85 </table>

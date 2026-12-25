@@ -826,6 +826,11 @@
 				<mul order="0x30" stat="pDef" val="1.25"/>
 			</effect>
 		</enchant1for>
+		<enchant2for>
+			<effect name="Buff" time="120" val="0" stackOrder="1" stackType="song_of_earth">
+				<mul order="0x30" stat="pDef" val="1.30"/>
+			</effect>
+		</enchant2for>
 	</skill>
 	<skill id="265" levels="1" name="Song of Life" enchantLevels1="30" enchantLevels2="30" >
 		<table name="#enchantMagicLvl"> 76 76 76 77 77 77 78 78 78 79 79 79 80 80 80 81 81 81 82 82 82 82 83 83 83 84 84 85 85 85 </table>
@@ -916,6 +921,11 @@
 				<mul order="0x30" stat="mDef" val="1.3"/>
 			</effect>
 		</enchant1for>
+		<enchant2for>
+			<effect name="Buff" time="120" val="0" stackOrder="1" stackType="song_of_warding">
+				<mul order="0x30" stat="mDef" val="1.36"/>
+			</effect>
+		</enchant2for>
 	</skill>
 	<skill id="268" levels="1" name="Song of Wind" enchantLevels1="30" enchantLevels2="30" >
 		<table name="#ench1time"> 125 131 136 142 147 153 158 164 169 175 180 186 191 197 202 208 213 219 224 230 235 241 246 252 257 263 268 274 279 285 </table>
@@ -943,6 +953,11 @@
 				<add order="0x40" stat="runSpd" val="20"/>
 			</effect>
 		</enchant1for>
+		<enchant2for>
+			<effect name="Buff" time="120" count="1" val="0">
+				<add order="0x40" stat="runSpd" val="25"/>
+			</effect>
+		</enchant2for>
 	</skill>
 	<skill id="269" levels="1" name="Song of Hunter" enchantLevels1="30" enchantLevels2="30" >
 		<table name="#enchantMagicLvl"> 76 76 76 77 77 77 78 78 78 79 79 79 80 80 80 81 81 81 82 82 82 82 83 83 83 84 84 85 85 85 </table>
@@ -973,6 +988,11 @@
 				<basemul order="0x30" stat="rCrit" val="1" />
 			</effect>
 		</enchant1for>
+		<enchant2for>
+			<effect name="Buff" time="120" val="0" stackOrder="1" stackType="song_of_hunter">
+				<basemul order="0x30" stat="rCrit" val="1.15"/>
+			</effect>
+		</enchant2for>
 	</skill>
 	<skill id="270" levels="1" name="Song of Invocation" enchantLevels1="30" enchantLevels2="30" >
 		<table name="#enchantMagicLvl"> 76 76 76 77 77 77 78 78 78 79 79 79 80 80 80 81 81 81 82 82 82 82 83 83 83 84 84 85 85 85 </table>
@@ -1034,6 +1054,11 @@
 				<mul order="0x30" stat="pAtk" val="1.12"/>
 			</effect>
 		</enchant1for>
+		<enchant2for>
+			<effect name="Buff" time="120" val="0" stackOrder="1" stackType="dance_of_warrior">
+				<mul order="0x30" stat="pAtk" val="1.18"/>
+			</effect>
+		</enchant2for>
 	</skill>
 	<skill id="272" levels="1" name="Dance of Inspiration" enchantLevels1="30" enchantLevels2="30" >
 		<table name="#enchantMagicLvl"> 76 76 76 77 77 77 78 78 78 79 79 79 80 80 80 81 81 81 82 82 82 82 83 83 83 84 84 85 85 85 </table>
@@ -1096,6 +1121,11 @@
 				<mul order="0x30" stat="mAtk" val="1.2"/>
 			</effect>
 		</enchant1for>
+		<enchant2for>
+			<effect name="Buff" time="120" val="0" stackOrder="1" stackType="dance_of_mystic">
+				<mul order="0x30" stat="mAtk" val="1.28"/>
+			</effect>
+		</enchant2for>
 	</skill>
 	<skill id="274" levels="1" name="Dance of Fire" enchantLevels1="30" enchantLevels2="30" >
 		<table name="#enchantMagicLvl"> 76 76 76 77 77 77 78 78 78 79 79 79 80 80 80 81 81 81 82 82 82 82 83 83 83 84 84 85 85 85 </table>
@@ -1127,6 +1157,11 @@
 				<mul order="0x30" stat="cAtk" val="1.35"/>
 			</effect>
 		</enchant1for>
+		<enchant2for>
+			<effect name="Buff" time="120" val="0" stackOrder="1" stackType="dance_of_fire">
+				<mul order="0x30" stat="cAtk" val="1.42"/>
+			</effect>
+		</enchant2for>
 	</skill>
 	<skill id="275" levels="1" name="Dance of Fury" enchantLevels1="30" enchantLevels2="30" >
 		<table name="#enchantMagicLvl"> 76 76 76 77 77 77 78 78 78 79 79 79 80 80 80 81 81 81 82 82 82 82 83 83 83 84 84 85 85 85 </table>
@@ -1158,6 +1193,11 @@
 				<mul order="0x30" stat="pAtkSpd" val="1.15"/>
 			</effect>
 		</enchant1for>
+		<enchant2for>
+			<effect name="Buff" time="120" val="0" stackOrder="1" stackType="dance_of_fury">
+				<mul order="0x30" stat="pAtkSpd" val="1.20"/>
+			</effect>
+		</enchant2for>
 	</skill>
 	<skill id="276" levels="1" name="Dance of Concentration" enchantLevels1="30" enchantLevels2="30" >
 		<table name="#enchantMagicLvl"> 76 76 76 77 77 77 78 78 78 79 79 79 80 80 80 81 81 81 82 82 82 82 83 83 83 84 84 85 85 85 </table>
@@ -1191,6 +1231,12 @@
 				<sub order="0x40" stat="cancel" val="30"/>
 			</effect>
 		</enchant1for>
+		<enchant2for>
+			<effect name="Buff" time="120" val="0" stackOrder="1" stackType="dance_of_concentration">
+				<mul order="0x30" stat="mAtkSpd" val="1.36"/>
+				<sub order="0x40" stat="cancel" val="35"/>
+			</effect>
+		</enchant2for>
 	</skill>
 	<skill id="277" levels="1" name="Dance of Light" enchantLevels1="30" enchantLevels2="30" >
 		<table name="#enchantMagicLvl"> 76 76 76 77 77 77 78 78 78 79 79 79 80 80 80 81 81 81 82 82 82 82 83 83 83 84 84 85 85 85 </table>
