@@ -50,15 +50,14 @@ public class ClanHallManager
 	/** Load All Clan Hall */
 	private final void load()
 	{
-		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+			PreparedStatement statement = con.prepareStatement("SELECT * FROM clanhall ORDER BY id");
+			ResultSet rs = statement.executeQuery())
 		{
 			int id, ownerId, lease, grade = 0;
 			String Name, Desc, Location;
 			long paidUntil = 0;
 			boolean paid = false;
-			
-			PreparedStatement statement = con.prepareStatement("SELECT * FROM clanhall ORDER BY id");
-			ResultSet rs = statement.executeQuery();
 			while (rs.next())
 			{
 				id = rs.getInt("id");
@@ -95,8 +94,6 @@ public class ClanHallManager
 				if (auc == null && lease > 0)
 					AuctionManager.getInstance().initNPC(id);
 			}
-			rs.close();
-			statement.close();
 			
 			_log.info("ClanHallManager: Loaded " + getClanHalls().size() + " clan halls.");
 			_log.info("ClanHallManager: Loaded " + getFreeClanHalls().size() + " free clan halls.");
@@ -151,10 +148,14 @@ public class ClanHallManager
 	 */
 	public final synchronized void setFree(int chId)
 	{
-		_freeClanHall.put(chId, _clanHall.get(chId));
-		ClanTable.getInstance().getClan(_freeClanHall.get(chId).getOwnerId()).setHideout(0);
-		_freeClanHall.get(chId).free();
-		_clanHall.remove(chId);
+		final ClanHall ch = _clanHall.remove(chId);
+		if (ch == null)
+			return;
+		_freeClanHall.put(chId, ch);
+		final Clan owner = ClanTable.getInstance().getClan(ch.getOwnerId());
+		if (owner != null)
+			owner.setHideout(0);
+		ch.free();
 	}
 	
 	/**
@@ -164,16 +165,23 @@ public class ClanHallManager
 	 */
 	public final synchronized void setOwner(int chId, Clan clan)
 	{
-		if (!_clanHall.containsKey(chId))
+		if (clan == null)
+			return;
+		ClanHall ch = _clanHall.get(chId);
+		if (ch == null)
 		{
-			_clanHall.put(chId, _freeClanHall.get(chId));
-			_freeClanHall.remove(chId);
+			ch = _freeClanHall.remove(chId);
+			if (ch == null)
+				return;
+			_clanHall.put(chId, ch);
 		}
 		else
-			_clanHall.get(chId).free();
+			ch.free();
 		
-		ClanTable.getInstance().getClan(clan.getClanId()).setHideout(chId);
-		_clanHall.get(chId).setOwner(clan);
+		final Clan storedClan = ClanTable.getInstance().getClan(clan.getClanId());
+		if (storedClan != null)
+			storedClan.setHideout(chId);
+		ch.setOwner(clan);
 	}
 	
 	/**
@@ -217,6 +225,8 @@ public class ClanHallManager
 	 */
 	public final ClanHall getClanHallByOwner(Clan clan)
 	{
+		if (clan == null)
+			return null;
 		for (Map.Entry<Integer, ClanHall> ch : _clanHall.entrySet())
 		{
 			if (clan.getClanId() == ch.getValue().getOwnerId())

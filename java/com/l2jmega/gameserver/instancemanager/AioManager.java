@@ -51,16 +51,14 @@ public class AioManager {
   }
   
   public void load() {
-    try (Connection con = L2DatabaseFactory.getInstance().getConnection()) {
-      PreparedStatement statement = con.prepareStatement("SELECT objectId, duration FROM character_aio ORDER BY objectId");
-      ResultSet rs = statement.executeQuery();
+    try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+         PreparedStatement statement = con.prepareStatement("SELECT objectId, duration FROM character_aio ORDER BY objectId");
+         ResultSet rs = statement.executeQuery()) {
       while (rs.next())
-        this._aios.put(Integer.valueOf(rs.getInt("objectId")), Long.valueOf(rs.getLong("duration"))); 
-      rs.close();
-      statement.close();
+        this._aios.put(Integer.valueOf(rs.getInt("objectId")), Long.valueOf(rs.getLong("duration")));
     } catch (Exception e) {
       _log.warning("Exception: AioManager load: " + e.getMessage());
-    } 
+    }
     _log.info("AioManager: Loaded " + this._aios.size() + " characters with aio privileges.");
   }
   
@@ -68,52 +66,55 @@ public class AioManager {
     this._aios.put(Integer.valueOf(objectId), Long.valueOf(duration));
     this._aiosTask.put(Integer.valueOf(objectId), Long.valueOf(duration));
     addAioPrivileges(objectId, true);
-    try (Connection con = L2DatabaseFactory.getInstance().getConnection()) {
-      PreparedStatement statement = con.prepareStatement("INSERT INTO character_aio (objectId, duration) VALUES (?, ?)");
+    try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+         PreparedStatement statement = con.prepareStatement("INSERT INTO character_aio (objectId, duration) VALUES (?, ?)")) {
       statement.setInt(1, objectId);
       statement.setLong(2, duration);
       statement.execute();
-      statement.close();
     } catch (Exception e) {
       _log.warning("Exception: AioManager addAio: " + e.getMessage());
-    } 
+    }
   }
   
   public void updateAio(int objectId, long duration) {
-    duration += this._aios.get(Integer.valueOf(objectId)).longValue();
+    if (!this._aios.containsKey(Integer.valueOf(objectId))) {
+      addAio(objectId, System.currentTimeMillis() + duration);
+      return;
+    }
+    long baseTime = Math.max(System.currentTimeMillis(), this._aios.get(Integer.valueOf(objectId)).longValue());
+    duration = baseTime + duration;
     this._aios.put(Integer.valueOf(objectId), Long.valueOf(duration));
     this._aiosTask.put(Integer.valueOf(objectId), Long.valueOf(duration));
-    try (Connection con = L2DatabaseFactory.getInstance().getConnection()) {
-      PreparedStatement statement = con.prepareStatement("UPDATE character_aio SET duration = ? WHERE objectId = ?");
+    try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+         PreparedStatement statement = con.prepareStatement("UPDATE character_aio SET duration = ? WHERE objectId = ?")) {
       statement.setLong(1, duration);
       statement.setInt(2, objectId);
       statement.execute();
-      statement.close();
     } catch (Exception e) {
       _log.warning("Exception: AioManager updateAio: " + e.getMessage());
-    } 
+    }
   }
   
   public void removeAio(int objectId) {
     this._aios.remove(Integer.valueOf(objectId));
     this._aiosTask.remove(Integer.valueOf(objectId));
     removeAioPrivileges(objectId, false);
-    try (Connection con = L2DatabaseFactory.getInstance().getConnection()) {
-      PreparedStatement statement = con.prepareStatement("DELETE FROM character_aio WHERE objectId = ?");
+    try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+         PreparedStatement statement = con.prepareStatement("DELETE FROM character_aio WHERE objectId = ?")) {
       statement.setInt(1, objectId);
       statement.execute();
-      statement.close();
     } catch (Exception e) {
       _log.warning("Exception: AioManager removeAio: " + e.getMessage());
-    } 
+    }
   }
   
   public boolean hasAioPrivileges(int objectId) {
-    return this._aios.containsKey(Integer.valueOf(objectId));
+    Long expire = this._aios.get(Integer.valueOf(objectId));
+    return expire != null && System.currentTimeMillis() < expire.longValue();
   }
   
   public long getAioDuration(int objectId) {
-    return this._aios.get(Integer.valueOf(objectId)).longValue();
+    return this._aios.getOrDefault(Integer.valueOf(objectId), Long.valueOf(0L)).longValue();
   }
   
   public void addAioTask(int objectId, long duration) {
@@ -126,12 +127,17 @@ public class AioManager {
   
   public void addAioPrivileges(int objectId, boolean apply) {
     Player player = World.getInstance().getPlayer(objectId);
+    if (player == null)
+      return;
+    player.setAio(true);
     player.broadcastUserInfo();
     giveAioItems(player);
     if (Config.ALLOW_AIO_ITEM) {
       player.addItem("", Config.AIO_ITEMID, 1, player, true);
-      player.getInventory().equipItem(player.getInventory().getItemByItemId(Config.AIO_ITEMID));
-    } 
+      ItemInstance aioItem = player.getInventory().getItemByItemId(Config.AIO_ITEMID);
+      if (aioItem != null)
+        player.getInventory().equipItem(aioItem);
+    }
     player.sendPacket(new InventoryUpdate());
     player.sendPacket(new ItemList(player, true));
     player.sendPacket(new StatusUpdate(player));
@@ -143,6 +149,7 @@ public class AioManager {
   public void removeAioPrivileges(int objectId, boolean apply) {
     Player player = World.getInstance().getPlayer(objectId);
     if (player != null) {
+      player.setAio(false);
       player.broadcastUserInfo();
       player.getWarehouse().destroyItemByItemId("", Config.AIO_ITEMID, 1, player, null);
       ItemInstance item = player.getInventory().destroyItemByItemId("", Config.AIO_ITEMID, 1, player, null);
@@ -153,9 +160,10 @@ public class AioManager {
       player.getAppearance().setNameColor(16777215);
       player.getAppearance().setTitleColor(16777215);
       if (Config.CHANGE_AIO_NAME)
-        AdminAiox.nameaio("[AIO]", player); 
+        AdminAiox.nameaio("[AIO]", player);
 
-      iu.addItem(item);
+      if (item != null)
+        iu.addItem(item);
       player.lostAioSkills();
       player.giveAvailableSkills();
       player.sendSkillList();

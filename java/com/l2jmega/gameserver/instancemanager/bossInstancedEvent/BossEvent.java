@@ -76,6 +76,8 @@ public class BossEvent
         if (state != EventState.INACTIVE) return;
 
         setState(EventState.REGISTRATION);
+        bossKilled = false;
+        lastAttacker = null;
         eventPlayers.clear();
         spawnNpc();
 
@@ -112,8 +114,13 @@ public class BossEvent
 
     private void despawnNpc(L2Spawn spawn)
     {
-        if (spawn != null && spawn.getNpc() != null)
-            spawn.getNpc().deleteMe();
+        if (spawn != null)
+        {
+            spawn.setRespawnState(false);
+            if (spawn.getNpc() != null)
+                spawn.getNpc().deleteMe();
+            SpawnTable.getInstance().deleteSpawn(spawn, false);
+        }
     }
 
     private void startTeleport()
@@ -137,7 +144,14 @@ public class BossEvent
         bossName = NpcTable.getInstance().getTemplate(bossId).getName();
 
         for (Player p : eventPlayers)
-            ThreadPool.schedule(() -> p.teleToLocation(loc, 300), Config.BOSS_EVENT_TIME_TO_TELEPORT_PLAYERS * 1000L);
+        {
+            if (p != null && p.isOnline())
+                ThreadPool.schedule(() ->
+                {
+                    if (p.isOnline())
+                        p.teleToLocation(loc, 300);
+                }, Config.BOSS_EVENT_TIME_TO_TELEPORT_PLAYERS * 1000L);
+        }
 
         ThreadPool.schedule(this::startFight, (Config.BOSS_EVENT_TIME_TO_TELEPORT_PLAYERS + Config.BOSS_EVENT_TIME_TO_WAIT) * 1000L);
     }
@@ -176,8 +190,7 @@ public class BossEvent
 
     private void despawnBoss()
     {
-        if (bossSpawn != null && bossSpawn.getNpc() != null)
-            bossSpawn.getNpc().deleteMe();
+        despawnNpc(bossSpawn);
         finishEvent();
     }
 
@@ -216,21 +229,40 @@ public class BossEvent
         // === REWARDS E LIMPEZA ===
         rewardPlayers();
         for (Player p : eventPlayers)
-            p.setBossEventDamage(0); // Reset dano
-
-        // === TELEPORTE DE VOLTA ===
-        ThreadPool.schedule(() ->
         {
-            for (Player p : eventPlayers)
-                p.teleToLocation(new Location(83374, 148081, -3407), 300);
-            eventPlayers.clear();
-        }, Config.BOSS_EVENT_TIME_TO_TELEPORT_PLAYERS * 1000L);
+            if (p != null)
+                p.setBossEventDamage(0); // Reset dano
+        }
 
         // === ESTADO FINAL ===
         setState(EventState.FINISHING);
         startCountDown(Config.BOSS_EVENT_TIME_TO_TELEPORT_PLAYERS, true);
         if (despawnBoss != null)
             despawnBoss.cancel(true);
+
+        // === TELEPORTE DE VOLTA ===
+        ThreadPool.schedule(() ->
+        {
+            try
+            {
+                for (Player p : eventPlayers)
+                {
+                    if (p != null && p.isOnline())
+                    {
+                        if (p.isDead())
+                            p.doRevive();
+                        p.teleToLocation(new Location(83374, 148081, -3407), 300);
+                    }
+                }
+            }
+            finally
+            {
+                eventPlayers.clear();
+                bossKilled = false;
+                lastAttacker = null;
+                setState(EventState.INACTIVE);
+            }
+        }, Config.BOSS_EVENT_TIME_TO_TELEPORT_PLAYERS * 1000L);
     }
 
     public Player getMainDamageDealer()
@@ -252,6 +284,8 @@ public class BossEvent
     {
         for (Player p : eventPlayers)
         {
+            if (p == null || !p.isOnline())
+                continue;
             if (p.getBossEventDamage() >= Config.BOSS_EVENT_MIN_DAMAGE_TO_OBTAIN_REWARD)
                 reward(p, Config.BOSS_EVENT_GENERAL_REWARDS);
             else
@@ -261,7 +295,7 @@ public class BossEvent
         if (Config.BOSS_EVENT_REWARD_MAIN_DAMAGE_DEALER)
         {
             Player top = getMainDamageDealer();
-            if (top != null && top.getBossEventDamage() >= Config.BOSS_EVENT_MIN_DAMAGE_TO_OBTAIN_REWARD)
+            if (top != null && top.isOnline() && top.getBossEventDamage() >= Config.BOSS_EVENT_MIN_DAMAGE_TO_OBTAIN_REWARD)
                 reward(top, Config.BOSS_EVENT_MAIN_DAMAGE_DEALER_REWARDS);
         }
     }
@@ -275,9 +309,20 @@ public class BossEvent
     public void announce(String msg, boolean screen)
     {
         CreatureSay cs = new CreatureSay(0, Say2.CRITICAL_ANNOUNCE, "", msg);
-        for (Player p : eventPlayers) p.sendPacket(cs);
+        for (Player p : eventPlayers)
+        {
+            if (p != null && p.isOnline())
+                p.sendPacket(cs);
+        }
         if (screen && Config.BOSS_EVENT_TIME_ON_SCREEN)
-            eventPlayers.forEach(p -> p.sendPacket(new ExShowScreenMessage(msg, 5000)));
+        {
+            final ExShowScreenMessage sMsg = new ExShowScreenMessage(msg, 5000);
+            for (Player p : eventPlayers)
+            {
+                if (p != null && p.isOnline())
+                    p.sendPacket(sMsg);
+            }
+        }
     }
 
     public void startCountDown(int timeInSeconds, boolean screen)
@@ -293,7 +338,9 @@ public class BossEvent
 
             if (secs <= 0)
             {
-                countDownTask.cancel(true);
+                final ScheduledFuture<?> task = countDownTask;
+                if (task != null)
+                    task.cancel(true);
                 return;
             }
 

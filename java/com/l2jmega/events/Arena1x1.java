@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Logger;
 
 import com.l2jmega.commons.concurrent.ThreadPool;
@@ -24,7 +26,7 @@ public class Arena1x1 implements Runnable
 	// list of participants
 	public static List<Pair> registered;
 	// number of Arenas
-	int free = Config.ARENA_EVENT_COUNT_1X1;
+	final AtomicInteger free = new AtomicInteger(Config.ARENA_EVENT_COUNT_1X1);
 	// Arenas
 	Arena[] arenas = new Arena[Config.ARENA_EVENT_COUNT_1X1];
 	// list of fights going on
@@ -32,7 +34,7 @@ public class Arena1x1 implements Runnable
 	
 	public Arena1x1()
 	{
-		registered = new ArrayList<>();
+		registered = new CopyOnWriteArrayList<>();
 		int[] coord;
 		for (int i = 0; i < Config.ARENA_EVENT_COUNT_1X1; i++)
 		{
@@ -103,7 +105,7 @@ public class Arena1x1 implements Runnable
 				load = false;
 			
 			// if no have participants or arenas are busy wait 1 minute
-			if (registered.size() < 2 || free == 0)
+			if (registered.size() < 2 || free.get() <= 0)
 			{
 				try
 				{
@@ -207,9 +209,10 @@ public class Arena1x1 implements Runnable
 		
 		public boolean check()
 		{
-			if ((leader == null || !leader.isOnline()))
+			if (leader == null || !leader.isOnline())
 			{
-				leader.sendMessage("Tournament: You participation in Event was Canceled.");
+				if (leader != null)
+					leader.sendMessage("Tournament: You participation in Event was Canceled.");
 				return false;
 			}
 			return true;
@@ -304,7 +307,8 @@ public class Arena1x1 implements Runnable
 			}
 			
 			sendPacket("Winner =)", 5);
-            leader.broadcastPacket(new MagicSkillUse(leader, leader, 2024, 1, 1, 0));
+			if (leader != null && leader.isOnline())
+				leader.broadcastPacket(new MagicSkillUse(leader, leader, 2024, 1, 1, 0));
 
 		}
 
@@ -449,49 +453,66 @@ public class Arena1x1 implements Runnable
 		@Override
 		public void run()
 		{
-			free--;
-			pairOne.saveTitle();
-			pairTwo.saveTitle();
-			pairOne.TourAura(Config.TOUR_AURA_TEAM1);
-			pairTwo.TourAura(Config.TOUR_AURA_TEAM2);
-			portPairsToArena();
-			pairOne.inicarContagem(Config.ARENA_WAIT_INTERVAL_1X1);
-			pairTwo.inicarContagem(Config.ARENA_WAIT_INTERVAL_1X1);
+			free.decrementAndGet();
 			try
 			{
-				Thread.sleep(Config.ARENA_WAIT_INTERVAL_1X1 * 1000);
-			}
-			catch (InterruptedException e1)
-			{
-			}
-			pairOne.sendPacketinit("Started. Good Fight!", 3);
-			pairTwo.sendPacketinit("Started. Good Fight!", 3);
-			pairOne.EventTitle(Config.MSG_TEAM1, Config.TITLE_COLOR_TEAM1);
-			pairTwo.EventTitle(Config.MSG_TEAM2, Config.TITLE_COLOR_TEAM2);
-			pairOne.setImobilised(false);
-			pairTwo.setImobilised(false);
-			pairOne.setArenaAttack(true);
-			pairTwo.setArenaAttack(true);
-			
-			while (check())
-			{
-				// check players status each seconds
+				pairOne.saveTitle();
+				pairTwo.saveTitle();
+				pairOne.TourAura(Config.TOUR_AURA_TEAM1);
+				pairTwo.TourAura(Config.TOUR_AURA_TEAM2);
+				portPairsToArena();
+				if (arena == null)
+					return;
+				pairOne.inicarContagem(Config.ARENA_WAIT_INTERVAL_1X1);
+				pairTwo.inicarContagem(Config.ARENA_WAIT_INTERVAL_1X1);
 				try
 				{
-					Thread.sleep(Config.ARENA_CHECK_INTERVAL_1X1);
+					Thread.sleep(Config.ARENA_WAIT_INTERVAL_1X1 * 1000);
 				}
-				catch (InterruptedException e)
+				catch (InterruptedException e1)
 				{
-					break;
+					Thread.currentThread().interrupt();
+				}
+				pairOne.sendPacketinit("Started. Good Fight!", 3);
+				pairTwo.sendPacketinit("Started. Good Fight!", 3);
+				pairOne.EventTitle(Config.MSG_TEAM1, Config.TITLE_COLOR_TEAM1);
+				pairTwo.EventTitle(Config.MSG_TEAM2, Config.TITLE_COLOR_TEAM2);
+				pairOne.setImobilised(false);
+				pairTwo.setImobilised(false);
+				pairOne.setArenaAttack(true);
+				pairTwo.setArenaAttack(true);
+				
+				while (check())
+				{
+					// check players status each seconds
+					try
+					{
+						Thread.sleep(Config.ARENA_CHECK_INTERVAL_1X1);
+					}
+					catch (InterruptedException e)
+					{
+						Thread.currentThread().interrupt();
+						break;
+					}
 				}
 			}
-			finishDuel();
-			free++;
+			finally
+			{
+				try
+				{
+					finishDuel();
+				}
+				finally
+				{
+					free.incrementAndGet();
+				}
+			}
 		}
 		
 		private void finishDuel()
 		{
-			fights.remove(arena.id);
+			if (arena != null)
+				fights.remove(arena.id);
 			rewardWinner();
 			pairOne.revive();
 			pairTwo.revive();
@@ -507,7 +528,8 @@ public class Arena1x1 implements Runnable
 			pairTwo.setArenaProtection(false);
 			pairOne.setArenaAttack(false);
 			pairTwo.setArenaAttack(false);
-			arena.setFree(true);
+			if (arena != null)
+				arena.setFree(true);
 		}
 		
 		private void rewardWinner()
@@ -586,7 +608,7 @@ public class Arena1x1 implements Runnable
 		@Override
 		public void run()
 		{
-			if (_player.isOnline())
+			if (_player != null && _player.isOnline())
 			{
 				
 				switch (_time)

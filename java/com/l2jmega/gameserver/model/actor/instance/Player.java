@@ -10012,6 +10012,10 @@ public class Player extends Playable
 			restoreSkills();
 			rewardSkills();
 			regiveTemporarySkills();
+			if (Config.VIP_SKILL && (isVip() || VipManager.getInstance().hasVipPrivileges(getObjectId())))
+				giveVipSkill();
+			if (isAio() || AioManager.getInstance().hasAioPrivileges(getObjectId()))
+				rewardAioSkills();
 			sendSkillList();
 			
 			// Prevents some issues when changing between subclases that shares skills
@@ -10197,6 +10201,7 @@ public class Player extends Playable
 		
 		if (AioManager.getInstance().hasAioPrivileges(getObjectId())) {
 			long duration = AioManager.getInstance().getAioDuration(getObjectId());
+			setAio(true);
 			sendPacket(new ExShowScreenMessage("Your aio privileges ends at " + (new SimpleDateFormat("dd MMM, HH:mm")).format(new Date(duration)) + ".", 10000));
 			sendMessage("[Aio System]: Your Aio Buffer privileges ends at " + (new SimpleDateFormat("dd MMM, HH:mm")).format(new Date(duration)) + ".");
 			AioManager.getInstance().addAioTask(getObjectId(), duration);

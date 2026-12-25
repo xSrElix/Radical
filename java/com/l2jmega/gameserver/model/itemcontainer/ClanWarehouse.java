@@ -29,7 +29,7 @@ public final class ClanWarehouse extends ItemContainer
 	@Override
 	public Player getOwner()
 	{
-		return _clan.getLeader().getPlayerInstance();
+		return (_clan != null && _clan.getLeader() != null) ? _clan.getLeader().getPlayerInstance() : null;
 	}
 	
 	@Override

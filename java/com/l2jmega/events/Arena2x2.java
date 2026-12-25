@@ -221,14 +221,18 @@ public class Arena2x2 implements Runnable
 		
 		public boolean check()
 		{
-			if ((leader == null || !leader.isOnline()) && (assist != null || assist.isOnline()))
+			if ((leader == null || !leader.isOnline()) && assist != null && assist.isOnline())
 			{
 				assist.sendMessage("Tournament: You participation in Event was Canceled.");
 				return false;
 			}
-			else if ((assist == null || !assist.isOnline()) && (leader != null || leader.isOnline()))
+			else if ((assist == null || !assist.isOnline()) && leader != null && leader.isOnline())
 			{
 				leader.sendMessage("Tournament: You participation in Event was Canceled.");
+				return false;
+			}
+			else if (leader == null || !leader.isOnline() || assist == null || !assist.isOnline())
+			{
 				return false;
 			}
 			return true;
@@ -244,18 +248,16 @@ public class Arena2x2 implements Runnable
 					assist.logout();
 			}
 			
-			if ((leader == null || leader.isDead() || !leader.isOnline() || !leader.isInsideZone(ZoneId.ARENA_EVENT) || !leader.isArenaAttack()) && (assist == null || assist.isDead() || !assist.isOnline() || !assist.isInsideZone(ZoneId.ARENA_EVENT) || !assist.isArenaAttack()))
-				return false;
-			
-			return !(leader.isDead() && assist.isDead());
+			final boolean leaderAlive = leader != null && leader.isOnline() && !leader.isDead() && leader.isInsideZone(ZoneId.ARENA_EVENT) && leader.isArenaAttack();
+			final boolean assistAlive = assist != null && assist.isOnline() && !assist.isDead() && assist.isInsideZone(ZoneId.ARENA_EVENT) && assist.isArenaAttack();
+			return leaderAlive || assistAlive;
 		}
 		
 		public boolean isAlive()
-		{			
-			if ((leader == null || leader.isDead() || !leader.isOnline() || !leader.isInsideZone(ZoneId.ARENA_EVENT) || !leader.isArenaAttack()) && (assist == null || assist.isDead() || !assist.isOnline() || !assist.isInsideZone(ZoneId.ARENA_EVENT) || !assist.isArenaAttack()))
-				return false;
-			
-			return !(leader.isDead() && assist.isDead());
+		{
+			final boolean leaderAlive = leader != null && leader.isOnline() && !leader.isDead() && leader.isInsideZone(ZoneId.ARENA_EVENT) && leader.isArenaAttack();
+			final boolean assistAlive = assist != null && assist.isOnline() && !assist.isDead() && assist.isInsideZone(ZoneId.ARENA_EVENT) && assist.isArenaAttack();
+			return leaderAlive || assistAlive;
 		}
 		
 		public void teleportTo(int x, int y, int z)
@@ -676,48 +678,65 @@ public class Arena2x2 implements Runnable
 		public void run()
 		{
 			free--;
-			pairOne.saveTitle();
-			pairTwo.saveTitle();
-			pairOne.TourAura(Config.TOUR_AURA_TEAM1);
-			pairTwo.TourAura(Config.TOUR_AURA_TEAM2);
-			portPairsToArena();
-			pairOne.inicarContagem(Config.ARENA_WAIT_INTERVAL);
-			pairTwo.inicarContagem(Config.ARENA_WAIT_INTERVAL);
 			try
 			{
-				Thread.sleep(Config.ARENA_WAIT_INTERVAL * 1000);
-			}
-			catch (InterruptedException e1)
-			{
-			}
-			pairOne.sendPacketinit("Started. Good Fight!", 3);
-			pairTwo.sendPacketinit("Started. Good Fight!", 3);
-			pairOne.EventTitle(Config.MSG_TEAM1, Config.TITLE_COLOR_TEAM1);
-			pairTwo.EventTitle(Config.MSG_TEAM2, Config.TITLE_COLOR_TEAM2);
-			pairOne.setImobilised(false);
-			pairTwo.setImobilised(false);
-			pairOne.setArenaAttack(true);
-			pairTwo.setArenaAttack(true);
-			
-			while (check())
-			{
-				// check players status each seconds
+				pairOne.saveTitle();
+				pairTwo.saveTitle();
+				pairOne.TourAura(Config.TOUR_AURA_TEAM1);
+				pairTwo.TourAura(Config.TOUR_AURA_TEAM2);
+				portPairsToArena();
+				if (arena == null)
+					return;
+				pairOne.inicarContagem(Config.ARENA_WAIT_INTERVAL);
+				pairTwo.inicarContagem(Config.ARENA_WAIT_INTERVAL);
 				try
 				{
-					Thread.sleep(Config.ARENA_CHECK_INTERVAL);
+					Thread.sleep(Config.ARENA_WAIT_INTERVAL * 1000);
 				}
-				catch (InterruptedException e)
+				catch (InterruptedException e1)
 				{
-					break;
+					Thread.currentThread().interrupt();
+				}
+				pairOne.sendPacketinit("Started. Good Fight!", 3);
+				pairTwo.sendPacketinit("Started. Good Fight!", 3);
+				pairOne.EventTitle(Config.MSG_TEAM1, Config.TITLE_COLOR_TEAM1);
+				pairTwo.EventTitle(Config.MSG_TEAM2, Config.TITLE_COLOR_TEAM2);
+				pairOne.setImobilised(false);
+				pairTwo.setImobilised(false);
+				pairOne.setArenaAttack(true);
+				pairTwo.setArenaAttack(true);
+				
+				while (check())
+				{
+					// check players status each seconds
+					try
+					{
+						Thread.sleep(Config.ARENA_CHECK_INTERVAL);
+					}
+					catch (InterruptedException e)
+					{
+						Thread.currentThread().interrupt();
+						break;
+					}
 				}
 			}
-			finishDuel();
-			free++;
+			finally
+			{
+				try
+				{
+					finishDuel();
+				}
+				finally
+				{
+					free++;
+				}
+			}
 		}
 		
 		private void finishDuel()
 		{
-			fights.remove(arena.id);
+			if (arena != null)
+				fights.remove(arena.id);
 			rewardWinner();
 			pairOne.revive();
 			pairTwo.revive();
@@ -733,7 +752,8 @@ public class Arena2x2 implements Runnable
 			pairTwo.setArenaProtection(false);
 			pairOne.setArenaAttack(false);
 			pairTwo.setArenaAttack(false);
-			arena.setFree(true);
+			if (arena != null)
+				arena.setFree(true);
 		}
 		
 		private void rewardWinner()
