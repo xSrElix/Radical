@@ -29,7 +29,6 @@ public void useItem(Playable playable, ItemInstance item, boolean forceUse) {
 	playable.destroyItem("Consume", item.getObjectId(), 1, null, false);
 	activeChar.setAio(true);
 	activeChar.setAioEterno(true);
-	activeChar.setNoble(true, true);
 	AdminAiox.updateDatabase(activeChar, true);
 
 	

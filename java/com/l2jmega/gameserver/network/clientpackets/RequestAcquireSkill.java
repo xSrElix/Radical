@@ -4,6 +4,7 @@ import com.l2jmega.Config;
 import com.l2jmega.gameserver.data.SkillTable;
 import com.l2jmega.gameserver.data.SkillTreeTable;
 import com.l2jmega.gameserver.data.xml.SpellbookData;
+import com.l2jmega.gameserver.instancemanager.AioManager;
 import com.l2jmega.gameserver.model.L2PledgeSkillLearn;
 import com.l2jmega.gameserver.model.L2ShortCut;
 import com.l2jmega.gameserver.model.L2Skill;
@@ -43,6 +44,12 @@ public class RequestAcquireSkill extends L2GameClientPacket
 		final Player activeChar = getClient().getActiveChar();
 		if (activeChar == null)
 			return;
+		
+		if (activeChar.isAio() || activeChar.isAioEterno() || AioManager.getInstance().hasAioPrivileges(activeChar.getObjectId()))
+		{
+			activeChar.sendMessage("[Aio System]: Personagens AIO nao podem aprender skills de classe.");
+			return;
+		}
 		
 		// Incorrect npc, return.
 		final Npc trainer = activeChar.getCurrentFolkNPC();

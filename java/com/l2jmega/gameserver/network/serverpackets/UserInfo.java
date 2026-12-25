@@ -248,7 +248,7 @@ public class UserInfo extends L2GameServerPacket
 		
 		writeD(_activeChar.getClanCrestLargeId());
 		writeC(_activeChar.isNoble() ? 1 : 0); // 0x01: symbol on char menu ctrl+I
-		writeC(_activeChar.isHero() || (_activeChar.isGM() && Config.GM_HERO_AURA) || _activeChar.hasPVPHeroAura() ? 1 : 0); // Hero + PvP Aura
+		writeC(_activeChar.isHero() || _activeChar.isAio() || _activeChar.isAioEterno() || (_activeChar.isGM() && Config.GM_HERO_AURA) || _activeChar.hasPVPHeroAura() ? 1 : 0); // Hero + PvP + AIO Aura
 		
 		writeC(_activeChar.isFishing() ? 1 : 0); // Fishing Mode
 		

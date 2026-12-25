@@ -142,7 +142,6 @@ public class AioManager {
     player.sendPacket(new ItemList(player, true));
     player.sendPacket(new StatusUpdate(player));
     player.rewardAioSkills();
-    player.giveAvailableSkills();
     player.sendSkillList();
   }
   

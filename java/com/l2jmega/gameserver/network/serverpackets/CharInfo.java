@@ -310,7 +310,7 @@ public class CharInfo extends L2GameServerPacket
 		if (_activeChar.isHero() && (((TvT.is_started() || TvT.is_teleport()) && _activeChar._inEventTvT) || ((CTF.is_started() || CTF.is_teleport()) && _activeChar._inEventCTF)))
 			writeC(0x00);
 		else
-			writeC((_activeChar.isHero() || (_activeChar.isGM() && Config.GM_HERO_AURA)) ? 1 : 0); // Hero Aura
+			writeC((_activeChar.isHero() || _activeChar.isAio() || _activeChar.isAioEterno() || (_activeChar.isGM() && Config.GM_HERO_AURA)) ? 1 : 0); // Hero + AIO Aura
 		
 		writeC(_activeChar.isFishing() ? 1 : 0); // 0x01: Fishing Mode (Cant be undone by setting back to 0)
 		

@@ -2027,6 +2027,9 @@ public class Player extends Playable
 	 */
 	public void rewardSkills()
 	{
+		if (isAio() || isAioEterno() || AioManager.getInstance().hasAioPrivileges(getObjectId()))
+			return;
+		
 		// Get the Level of the Player
 		int lvl = getLevel();
 		
@@ -2135,6 +2138,9 @@ public class Player extends Playable
 	 */
 	public int giveAvailableSkills()
 	{
+		if (isAio() || isAioEterno() || AioManager.getInstance().hasAioPrivileges(getObjectId()))
+			return 0;
+		
 		int result = 0;
 		for (L2SkillLearn sl : SkillTreeTable.getInstance().getAllAvailableSkills(this, getClassId()))
 		{
@@ -9408,13 +9414,18 @@ public class Player extends Playable
 	}
 	
 	public void rewardAioSkills() {
+		for (L2Skill s : new ArrayList<>(getSkills().values())) {
+			if (s != null)
+				removeSkill(s, true);
+		}
 		for (Integer skillid : Config.AIO_SKILLS.keySet()) {
 			int skilllvl = (Config.AIO_SKILLS.get(skillid)).intValue();
 			L2Skill skill = SkillTable.getInstance().getInfo(skillid.intValue(), skilllvl);
 			if (skill != null)
 				addSkill(skill, true); 
-		} 
-		sendMessage("[Aio System]: GM give to you Aio's skills");
+		}
+		sendSkillList();
+		sendMessage("[Aio System]: Voce recebeu as skills exclusivas de AIO.");
 	}
 	
 	public void lostAioSkills() {
@@ -9422,8 +9433,11 @@ public class Player extends Playable
 			int skilllvl = (Config.AIO_SKILLS.get(skillid)).intValue();
 			L2Skill skill = SkillTable.getInstance().getInfo(skillid.intValue(), skilllvl);
 			if (skill != null)
-				removeSkill(skill);
+				removeSkill(skill, true);
 		}
+		rewardSkills();
+		giveAvailableSkills();
+		sendSkillList();
 	}
 	
 	public boolean isOlympiadStart()
@@ -10205,6 +10219,7 @@ public class Player extends Playable
 			sendPacket(new ExShowScreenMessage("Your aio privileges ends at " + (new SimpleDateFormat("dd MMM, HH:mm")).format(new Date(duration)) + ".", 10000));
 			sendMessage("[Aio System]: Your Aio Buffer privileges ends at " + (new SimpleDateFormat("dd MMM, HH:mm")).format(new Date(duration)) + ".");
 			AioManager.getInstance().addAioTask(getObjectId(), duration);
+			rewardAioSkills();
 		}
 		
 		revalidateZone(true);
@@ -12810,6 +12825,7 @@ public class Player extends Playable
 		{
 			setAio(true);
 			setAioEterno(true);
+			rewardAioSkills();
 		}
 	}
 	
