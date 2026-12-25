@@ -61,11 +61,10 @@ public class RaidBossSpawnManager
 	
 	private void init()
 	{
-		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
-		{
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
 			PreparedStatement statement = con.prepareStatement("SELECT * from raidboss_spawnlist ORDER BY boss_id");
-			ResultSet rset = statement.executeQuery();
-			
+			ResultSet rset = statement.executeQuery())
+		{
 			while (rset.next())
 			{
 				final NpcTemplate template = getValidTemplate(rset.getInt("boss_id"));
@@ -91,9 +90,6 @@ public class RaidBossSpawnManager
 			
 			_log.info("RaidBossSpawnManager: Loaded " + _bosses.size() + " instances.");
 			_log.info("RaidBossSpawnManager: Scheduled " + _schedules.size() + " instances.");
-			
-			rset.close();
-			statement.close();
 		}
 		catch (SQLException e)
 		{
@@ -117,12 +113,19 @@ public class RaidBossSpawnManager
 		@Override
 		public void run()
 		{
+			final L2Spawn spawn = _spawns.get(bossId);
+			if (spawn == null)
+			{
+				_schedules.remove(bossId);
+				return;
+			}
+			
 			RaidBoss raidboss = null;
 			
 			if (bossId == 25328)
-				raidboss = DayNightSpawnManager.getInstance().handleBoss(_spawns.get(bossId));
+				raidboss = DayNightSpawnManager.getInstance().handleBoss(spawn);
 			else
-				raidboss = (RaidBoss) _spawns.get(bossId).doSpawn(false);
+				raidboss = (RaidBoss) spawn.doSpawn(false);
 			
 			if (raidboss != null)
 			{

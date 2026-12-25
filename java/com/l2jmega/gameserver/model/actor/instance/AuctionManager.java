@@ -62,55 +62,82 @@ public class AuctionManager extends Folk
 		}
 		else if (command.startsWith("buy"))
 		{
-			int auctionId = Integer.parseInt(command.substring(4));
-			AuctionItem item = AuctionTable.getInstance().getItem(auctionId);
-			
-			if (item == null)
+			int auctionId;
+			try
+			{
+				auctionId = Integer.parseInt(command.substring(4));
+			}
+			catch (Exception e)
 			{
 				showChatWindow(player);
-				player.sendMessage("Invalid choice. Please try again.");
+				player.sendMessage("Invalid input. Please try again.");
 				return;
 			}
 			
-			if (player.getInventory().getItemByItemId(item.getCostId()) == null || player.getInventory().getItemByItemId(item.getCostId()).getCount() < item.getCostCount())
+			final AuctionItem purchased;
+			synchronized (AuctionTable.getInstance())
 			{
-				showChatWindow(player);
-				player.sendMessage("Incorrect item count.");
-				return;
+				AuctionItem item = AuctionTable.getInstance().getItem(auctionId);
+				if (item == null)
+				{
+					showChatWindow(player);
+					player.sendMessage("Invalid choice. Please try again.");
+					return;
+				}
+				
+				ItemInstance costItem = player.getInventory().getItemByItemId(item.getCostId());
+				if (item.getCostCount() <= 0 || costItem == null || costItem.getCount() < item.getCostCount())
+				{
+					showChatWindow(player);
+					player.sendMessage("Incorrect item count.");
+					return;
+				}
+				
+				if (!player.destroyItemByItemId("auction", item.getCostId(), item.getCostCount(), this, true))
+				{
+					showChatWindow(player);
+					player.sendMessage("Incorrect item count.");
+					return;
+				}
+				
+				purchased = AuctionTable.getInstance().removeItemIfPresent(auctionId, 0);
+				if (purchased == null)
+				{
+					player.addItem("auction_refund", item.getCostId(), item.getCostCount(), this, true);
+					showChatWindow(player);
+					player.sendMessage("Invalid choice. Please try again.");
+					return;
+				}
 			}
 			
-			player.destroyItemByItemId("auction", item.getCostId(), item.getCostCount(), this, true);
-			
-			Player owner = World.getInstance().getPlayer(item.getOwnerId());
+			Player owner = World.getInstance().getPlayer(purchased.getOwnerId());
 			if (owner != null && owner.isOnline())
 			{
-				owner.addItem("auction", item.getCostId(), item.getCostCount(), null, true);
+				owner.addItem("auction", purchased.getCostId(), purchased.getCostCount(), null, true);
 				owner.sendMessage("You have sold an item in the Auction Shop.");
 			}
 			else
 			{
-				addItemToOffline(item.getOwnerId(), item.getCostId(), item.getCostCount());
+				addItemToOffline(purchased.getOwnerId(), purchased.getCostId(), purchased.getCostCount());
 			}
 			
-			ItemInstance i = player.addItem("auction", item.getItemId(), item.getCount(), this, true);
-			i.setEnchantLevel(item.getEnchant());
-			
-			// Restaura o augmentation ao comprar
-			if (item.getAugmentationId() > 0)
+			ItemInstance i = player.addItem("auction", purchased.getItemId(), purchased.getCount(), this, true);
+			if (i != null)
 			{
-			    // Usa o construtor que tenta carregar skill por ID/level derivado
-			    // No L2J Mega, o skill ID e level são extraídos do augmentationId
-			    int skillId = (item.getAugmentationId() >> 16) & 0xFFFF;
-			    int skillLevel = (item.getAugmentationId() >> 32) & 0xFFFF;
-			    
-			    i.setAugmentation(new com.l2jmega.gameserver.model.L2Augmentation(item.getAugmentationId(), skillId, skillLevel));
+				i.setEnchantLevel(purchased.getEnchant());
+				
+				// Restaura o augmentation ao comprar
+				if (purchased.getAugmentationId() > 0)
+				{
+					int skillId = (purchased.getAugmentationId() >> 16) & 0xFFFF;
+					int skillLevel = (purchased.getAugmentationId() >> 32) & 0xFFFF;
+					
+					i.setAugmentation(new com.l2jmega.gameserver.model.L2Augmentation(purchased.getAugmentationId(), skillId, skillLevel));
+				}
 			}
 			
 			player.sendPacket(new InventoryUpdate());
 			player.sendMessage("You have purchased an item from the Auction Shop.");
-			
-			AuctionTable.getInstance().deleteItem(item);
-			
 			showChatWindow(player);
 		}
 		else if (command.startsWith("addpanel"))
@@ -142,23 +169,16 @@ public class AuctionManager extends Folk
 				int costCount = Integer.parseInt(data[2]);
 				int itemAmount = Integer.parseInt(data[3]);
 				
+				if (costCount <= 0 || itemAmount <= 0)
+				{
+					showChatWindow(player);
+					player.sendMessage("Invalid quantity or price.");
+					return;
+				}
+				
 				ItemInstance sellItem = player.getInventory().getItemByObjectId(itemId);
 				
-				if (sellItem == null)
-				{
-					showChatWindow(player);
-					player.sendMessage("Invalid item. Please try again.");
-					return;
-				}
-				if (sellItem.getCount() < itemAmount)
-				{
-					showChatWindow(player);
-					player.sendMessage("Invalid item. Please try again.");
-					return;
-				}
-				
-				// Permite itens com augmentation mesmo se isTradable() = false
-				if (!sellItem.isTradable() && sellItem.getAugmentation() == null)
+				if (sellItem == null || sellItem.getCount() < itemAmount || sellItem.isEquipped() || sellItem.isQuestItem() || !sellItem.isTradable())
 				{
 					showChatWindow(player);
 					player.sendMessage("Invalid item. Please try again.");
@@ -178,20 +198,28 @@ public class AuctionManager extends Folk
 				    return;
 				}
 				
+				int sellItemId = sellItem.getItemId();
+				int sellEnchant = sellItem.getEnchantLevel();
 				int augId = (sellItem.getAugmentation() != null) ? sellItem.getAugmentation().getAugmentationId() : 0;
+				
+				if (!player.destroyItem("auction", itemId, itemAmount, this, true))
+				{
+					showChatWindow(player);
+					player.sendMessage("Invalid item. Please try again.");
+					return;
+				}
 				
 				AuctionTable.getInstance().addItem(new AuctionItem(
 					AuctionTable.getInstance().getNextAuctionId(),
 					player.getObjectId(),
-					sellItem.getItemId(),
+					sellItemId,
 					itemAmount,
-					sellItem.getEnchantLevel(),
+					sellEnchant,
 					costId,
 					costCount,
 					augId
 				));
 				
-				player.destroyItem("auction", itemId, itemAmount, this, true);
 				player.sendPacket(new InventoryUpdate());
 				player.sendMessage("You have added an item for sale in the Auction Shop.");
 				showChatWindow(player);
@@ -210,28 +238,44 @@ public class AuctionManager extends Folk
 		}
 		else if (command.startsWith("remove"))
 		{
-			int auctionId = Integer.parseInt(command.substring(7));
-			AuctionItem item = AuctionTable.getInstance().getItem(auctionId);
+			int auctionId;
+			try
+			{
+				auctionId = Integer.parseInt(command.substring(7));
+			}
+			catch (Exception e)
+			{
+				showChatWindow(player);
+				player.sendMessage("Invalid input. Please try again.");
+				return;
+			}
 			
-			if (item == null)
+			final AuctionItem removed;
+			synchronized (AuctionTable.getInstance())
+			{
+				removed = AuctionTable.getInstance().removeItemIfPresent(auctionId, player.getObjectId());
+			}
+			
+			if (removed == null)
 			{
 				showChatWindow(player);
 				player.sendMessage("Invalid choice. Please try again.");
 				return;
 			}
 			
-			AuctionTable.getInstance().deleteItem(item);
-			
-			ItemInstance i = player.addItem("auction", item.getItemId(), item.getCount(), this, true);
-			i.setEnchantLevel(item.getEnchant());
-			
-			// Restaura augmentation ao remover
-			if (item.getAugmentationId() > 0)
+			ItemInstance i = player.addItem("auction", removed.getItemId(), removed.getCount(), this, true);
+			if (i != null)
 			{
-			    int skillId = (item.getAugmentationId() >> 16) & 0xFFFF;
-			    int skillLevel = (item.getAugmentationId() >> 32) & 0xFFFF;
-			    
-			    i.setAugmentation(new com.l2jmega.gameserver.model.L2Augmentation(item.getAugmentationId(), skillId, skillLevel));
+				i.setEnchantLevel(removed.getEnchant());
+				
+				// Restaura augmentation ao remover
+				if (removed.getAugmentationId() > 0)
+				{
+					int skillId = (removed.getAugmentationId() >> 16) & 0xFFFF;
+					int skillLevel = (removed.getAugmentationId() >> 32) & 0xFFFF;
+					
+					i.setAugmentation(new com.l2jmega.gameserver.model.L2Augmentation(removed.getAugmentationId(), skillId, skillLevel));
+				}
 			}
 			
 			player.sendPacket(new InventoryUpdate());

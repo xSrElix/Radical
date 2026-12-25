@@ -17,7 +17,9 @@ package com.l2jmega.gameserver.data;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Logger;
 
 import com.l2jmega.L2DatabaseFactory;
@@ -27,8 +29,8 @@ public class AuctionTable
 {
 	private static Logger log = Logger.getLogger(AuctionTable.class.getName());
 	
-	private ArrayList<AuctionItem> items;
-	private int maxId;
+	private final List<AuctionItem> items;
+	private final AtomicInteger maxId;
 	
 	public static AuctionTable getInstance()
 	{
@@ -37,8 +39,8 @@ public class AuctionTable
 	
 	protected AuctionTable()
 	{
-		items = new ArrayList<>();
-		maxId = 0;
+		items = new CopyOnWriteArrayList<>();
+		maxId = new AtomicInteger(0);
 		
 		load();
 	}
@@ -62,8 +64,8 @@ public class AuctionTable
 
 				items.add(new AuctionItem(auctionId, ownerId, itemId, count, enchant, costId, costCount, augmentationId));
 
-				if (auctionId > maxId)
-					maxId = auctionId;
+				if (auctionId > maxId.get())
+					maxId.set(auctionId);
 			}
 		}
 		catch (Exception e)
@@ -114,6 +116,31 @@ public class AuctionTable
 		}
 	}
 
+	public synchronized AuctionItem removeItemIfPresent(int auctionId, int expectedOwnerId)
+	{
+		for (AuctionItem item : items)
+		{
+			if (item.getAuctionId() == auctionId)
+			{
+				if (expectedOwnerId > 0 && item.getOwnerId() != expectedOwnerId)
+					return null;
+				items.remove(item);
+				try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+				     PreparedStatement stm = con.prepareStatement("DELETE FROM auction_table WHERE auctionid=?"))
+				{
+					stm.setInt(1, item.getAuctionId());
+					stm.execute();
+				}
+				catch (Exception e)
+				{
+					e.printStackTrace();
+				}
+				return item;
+			}
+		}
+		return null;
+	}
+	
 	public AuctionItem getItem(int auctionId)
 	{
 		for (AuctionItem item : items)
@@ -124,15 +151,14 @@ public class AuctionTable
 		return null;
 	}
 	
-	public ArrayList<AuctionItem> getItems()
+	public List<AuctionItem> getItems()
 	{
 		return items;
 	}
 	
 	public int getNextAuctionId()
 	{
-		maxId++;
-		return maxId;
+		return maxId.incrementAndGet();
 	}
 	
 	private static class SingletonHolder

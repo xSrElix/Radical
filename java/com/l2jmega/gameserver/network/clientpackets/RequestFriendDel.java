@@ -26,7 +26,7 @@ public final class RequestFriendDel extends L2GameClientPacket
 	protected void runImpl()
 	{
 		final Player activeChar = getClient().getActiveChar();
-		if (activeChar == null)
+		if (activeChar == null || _name == null || _name.isEmpty())
 			return;
 		
 		int id = PlayerNameTable.getInstance().getPlayerObjectId(_name);
@@ -37,15 +37,14 @@ public final class RequestFriendDel extends L2GameClientPacket
 			return;
 		}
 		
-		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+			PreparedStatement statement = con.prepareStatement("DELETE FROM character_friends WHERE (char_id = ? AND friend_id = ?) OR (char_id = ? AND friend_id = ?)"))
 		{
-			PreparedStatement statement = con.prepareStatement("DELETE FROM character_friends WHERE (char_id = ? AND friend_id = ?) OR (char_id = ? AND friend_id = ?)");
 			statement.setInt(1, activeChar.getObjectId());
 			statement.setInt(2, id);
 			statement.setInt(3, id);
 			statement.setInt(4, activeChar.getObjectId());
 			statement.execute();
-			statement.close();
 			
 			// Player deleted from your friendlist
 			activeChar.sendPacket(SystemMessage.getSystemMessage(SystemMessageId.S1_HAS_BEEN_DELETED_FROM_YOUR_FRIENDS_LIST).addString(_name));

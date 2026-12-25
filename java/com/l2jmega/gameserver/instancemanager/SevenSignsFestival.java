@@ -3243,51 +3243,47 @@ public class SevenSignsFestival
 	{
 		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
 		{
-			PreparedStatement st = con.prepareStatement(RESTORE_FESTIVAL);
-			ResultSet rset = st.executeQuery();
-			
-			while (rset.next())
+			try (PreparedStatement st = con.prepareStatement(RESTORE_FESTIVAL);
+				ResultSet rset = st.executeQuery())
 			{
-				int festivalCycle = rset.getInt("cycle");
-				int festivalId = rset.getInt("festivalId");
-				final String cabal = rset.getString("cabal");
-				
-				final StatsSet set = new StatsSet();
-				set.set("festivalId", festivalId);
-				set.set("cabal", Enum.valueOf(CabalType.class, cabal));
-				set.set("cycle", festivalCycle);
-				set.set("date", rset.getString("date"));
-				set.set("score", rset.getInt("score"));
-				set.set("members", rset.getString("members"));
-				
-				if (cabal.equalsIgnoreCase("dawn"))
-					festivalId += FESTIVAL_COUNT;
-				
-				Map<Integer, StatsSet> map = _festivalData.get(festivalCycle);
-				if (map == null)
-					map = new HashMap<>();
-				
-				map.put(festivalId, set);
-				
-				_festivalData.put(festivalCycle, map);
+				while (rset.next())
+				{
+					int festivalCycle = rset.getInt("cycle");
+					int festivalId = rset.getInt("festivalId");
+					final String cabal = rset.getString("cabal");
+					
+					final StatsSet set = new StatsSet();
+					set.set("festivalId", festivalId);
+					set.set("cabal", Enum.valueOf(CabalType.class, cabal));
+					set.set("cycle", festivalCycle);
+					set.set("date", rset.getString("date"));
+					set.set("score", rset.getInt("score"));
+					set.set("members", rset.getString("members"));
+					
+					if (cabal.equalsIgnoreCase("dawn"))
+						festivalId += FESTIVAL_COUNT;
+					
+					Map<Integer, StatsSet> map = _festivalData.get(festivalCycle);
+					if (map == null)
+						map = new HashMap<>();
+					
+					map.put(festivalId, set);
+					
+					_festivalData.put(festivalCycle, map);
+				}
 			}
 			
-			rset.close();
-			st.close();
-			
-			st = con.prepareStatement(RESTORE_FESTIVAL_2);
-			rset = st.executeQuery();
-			
-			while (rset.next())
+			try (PreparedStatement st = con.prepareStatement(RESTORE_FESTIVAL_2);
+				ResultSet rset = st.executeQuery())
 			{
-				_festivalCycle = rset.getInt("festival_cycle");
-				
-				for (int i = 0; i < FESTIVAL_COUNT; i++)
-					_accumulatedBonuses.add(i, rset.getInt("accumulated_bonus" + String.valueOf(i)));
+				while (rset.next())
+				{
+					_festivalCycle = rset.getInt("festival_cycle");
+					
+					for (int i = 0; i < FESTIVAL_COUNT; i++)
+						_accumulatedBonuses.add(i, rset.getInt("accumulated_bonus" + String.valueOf(i)));
+				}
 			}
-			
-			rset.close();
-			st.close();
 		}
 		catch (SQLException e)
 		{
@@ -3303,11 +3299,10 @@ public class SevenSignsFestival
 	 */
 	public void saveFestivalData(boolean updateSettings)
 	{
-		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
-		{
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
 			PreparedStatement statementUpdate = con.prepareStatement(UPDATE);
-			PreparedStatement statementInsert = con.prepareStatement(INSERT);
-			
+			PreparedStatement statementInsert = con.prepareStatement(INSERT))
+		{
 			for (Map<Integer, StatsSet> map : _festivalData.values())
 			{
 				for (StatsSet set : map.values())
@@ -3338,8 +3333,6 @@ public class SevenSignsFestival
 					statementInsert.clearParameters();
 				}
 			}
-			statementUpdate.close();
-			statementInsert.close();
 			
 			// Updates Seven Signs DB data also, so call only if really necessary.
 			if (updateSettings)

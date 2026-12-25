@@ -19,6 +19,7 @@ import java.util.StringTokenizer;
 import com.l2jmega.gameserver.data.SkillTable;
 import com.l2jmega.gameserver.instancemanager.CastleManager;
 import com.l2jmega.gameserver.instancemanager.ClanHallManager;
+import com.l2jmega.gameserver.model.L2Skill;
 import com.l2jmega.gameserver.model.actor.Npc;
 import com.l2jmega.gameserver.model.actor.ai.CtrlIntention;
 import com.l2jmega.gameserver.model.actor.template.NpcTemplate;
@@ -47,21 +48,31 @@ public final class CustomBuffer
 public void onBypassFeedback(Player player, String command)
   {
     StringTokenizer st = new StringTokenizer(command, " ");
+    if (!st.hasMoreTokens())
+      return;
     String actualCommand = st.nextToken();
     
     int buffid = 0;
     int bufflevel = 1;
     String nextWindow = null;
-    if (st.countTokens() == 3)
+    try
     {
-      buffid = Integer.valueOf(st.nextToken()).intValue();
-      bufflevel = Integer.valueOf(st.nextToken()).intValue();
-      nextWindow = st.nextToken();
+      if (st.countTokens() == 3)
+      {
+        buffid = Integer.parseInt(st.nextToken());
+        bufflevel = Integer.parseInt(st.nextToken());
+        nextWindow = st.nextToken();
+      }
+      else if (st.countTokens() == 1)
+      {
+        buffid = Integer.parseInt(st.nextToken());
+      }
     }
-    else if (st.countTokens() == 1)
+    catch (NumberFormatException e)
     {
-      buffid = Integer.valueOf(st.nextToken()).intValue();
+      return;
     }
+    final L2Skill buffSkill = (buffid > 0) ? SkillTable.getInstance().getInfo(buffid, bufflevel) : null;
     if (actualCommand.equalsIgnoreCase("clanleader"))
     {
       Clan clan = player.getClan();
@@ -70,10 +81,12 @@ public void onBypassFeedback(Player player, String command)
         ClanHall clanHall = ClanHallManager.getInstance().getClanHallByOwner(clan);
         if (clanHall != null)
         {
-          if (buffid != 0) {}
-          player.broadcastPacket(new MagicSkillUse(this, player, buffid, bufflevel, 5, 0));
-          SkillTable.getInstance().getInfo(buffid, bufflevel).getEffects(this, player);
-          player.sendPacket(new SystemMessage(SystemMessageId.YOU_FEEL_S1_EFFECT).addSkillName(buffid, bufflevel));
+          if (buffSkill != null)
+          {
+            player.broadcastPacket(new MagicSkillUse(this, player, buffid, bufflevel, 5, 0));
+            buffSkill.getEffects(this, player);
+            player.sendPacket(new SystemMessage(SystemMessageId.YOU_FEEL_S1_EFFECT).addSkillName(buffid, bufflevel));
+          }
           
           showMessageWindow(player);
           showChatWindow(player, nextWindow);
@@ -97,10 +110,12 @@ public void onBypassFeedback(Player player, String command)
       Clan activeCharClan = player.getClan();
       if (activeCharClan != null)
       {
-        if (buffid != 0) {}
-        player.broadcastPacket(new MagicSkillUse(this, player, buffid, bufflevel, 5, 0));
-        SkillTable.getInstance().getInfo(buffid, bufflevel).getEffects(this, player);
-        player.sendPacket(new SystemMessage(SystemMessageId.YOU_FEEL_S1_EFFECT).addSkillName(buffid, bufflevel));
+        if (buffSkill != null)
+        {
+          player.broadcastPacket(new MagicSkillUse(this, player, buffid, bufflevel, 5, 0));
+          buffSkill.getEffects(this, player);
+          player.sendPacket(new SystemMessage(SystemMessageId.YOU_FEEL_S1_EFFECT).addSkillName(buffid, bufflevel));
+        }
         
         showMessageWindow(player);
         showChatWindow(player, nextWindow);
@@ -116,10 +131,12 @@ public void onBypassFeedback(Player player, String command)
       {
         if ((CastleManager.getInstance().getCastleByOwner(player.getClan()) != null) && (player.isClanLeader()))
         {
-          if (buffid != 0) {}
-          player.broadcastPacket(new MagicSkillUse(this, player, buffid, bufflevel, 5, 0));
-          SkillTable.getInstance().getInfo(buffid, bufflevel).getEffects(this, player);
-          player.sendPacket(new SystemMessage(SystemMessageId.YOU_FEEL_S1_EFFECT).addSkillName(buffid, bufflevel));
+          if (buffSkill != null)
+          {
+            player.broadcastPacket(new MagicSkillUse(this, player, buffid, bufflevel, 5, 0));
+            buffSkill.getEffects(this, player);
+            player.sendPacket(new SystemMessage(SystemMessageId.YOU_FEEL_S1_EFFECT).addSkillName(buffid, bufflevel));
+          }
           
           showMessageWindow(player);
           showChatWindow(player, nextWindow);
@@ -143,10 +160,12 @@ public void onBypassFeedback(Player player, String command)
       {
         if (CastleManager.getInstance().getCastleByOwner(player.getClan()) != null)
         {
-          if (buffid != 0) {}
-          player.broadcastPacket(new MagicSkillUse(this, player, buffid, bufflevel, 5, 0));
-          SkillTable.getInstance().getInfo(buffid, bufflevel).getEffects(this, player);
-          player.sendPacket(new SystemMessage(SystemMessageId.YOU_FEEL_S1_EFFECT).addSkillName(buffid, bufflevel));
+          if (buffSkill != null)
+          {
+            player.broadcastPacket(new MagicSkillUse(this, player, buffid, bufflevel, 5, 0));
+            buffSkill.getEffects(this, player);
+            player.sendPacket(new SystemMessage(SystemMessageId.YOU_FEEL_S1_EFFECT).addSkillName(buffid, bufflevel));
+          }
           
           showMessageWindow(player);
           showChatWindow(player, nextWindow);

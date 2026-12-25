@@ -635,60 +635,56 @@ public class SevenSigns
 	{
 		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
 		{
-			PreparedStatement st = con.prepareStatement(LOAD_DATA);
-			ResultSet rset = st.executeQuery();
-			
-			while (rset.next())
+			try (PreparedStatement st = con.prepareStatement(LOAD_DATA);
+				ResultSet rset = st.executeQuery())
 			{
-				final int objectId = rset.getInt("char_obj_id");
-				
-				final StatsSet set = new StatsSet();
-				set.set("char_obj_id", objectId);
-				set.set("cabal", Enum.valueOf(CabalType.class, rset.getString("cabal")));
-				set.set("seal", Enum.valueOf(SealType.class, rset.getString("seal")));
-				set.set("red_stones", rset.getInt("red_stones"));
-				set.set("green_stones", rset.getInt("green_stones"));
-				set.set("blue_stones", rset.getInt("blue_stones"));
-				set.set("ancient_adena_amount", rset.getDouble("ancient_adena_amount"));
-				set.set("contribution_score", rset.getDouble("contribution_score"));
-				
-				_playersData.put(objectId, set);
+				while (rset.next())
+				{
+					final int objectId = rset.getInt("char_obj_id");
+					
+					final StatsSet set = new StatsSet();
+					set.set("char_obj_id", objectId);
+					set.set("cabal", Enum.valueOf(CabalType.class, rset.getString("cabal")));
+					set.set("seal", Enum.valueOf(SealType.class, rset.getString("seal")));
+					set.set("red_stones", rset.getInt("red_stones"));
+					set.set("green_stones", rset.getInt("green_stones"));
+					set.set("blue_stones", rset.getInt("blue_stones"));
+					set.set("ancient_adena_amount", rset.getDouble("ancient_adena_amount"));
+					set.set("contribution_score", rset.getDouble("contribution_score"));
+					
+					_playersData.put(objectId, set);
+				}
 			}
 			
-			rset.close();
-			st.close();
-			
-			st = con.prepareStatement(LOAD_STATUS);
-			rset = st.executeQuery();
-			
-			while (rset.next())
+			try (PreparedStatement st = con.prepareStatement(LOAD_STATUS);
+				ResultSet rset = st.executeQuery())
 			{
-				_currentCycle = rset.getInt("current_cycle");
-				_activePeriod = Enum.valueOf(PeriodType.class, rset.getString("active_period"));
-				_previousWinner = Enum.valueOf(CabalType.class, rset.getString("previous_winner"));
-				
-				_dawnStoneScore = rset.getDouble("dawn_stone_score");
-				_dawnFestivalScore = rset.getInt("dawn_festival_score");
-				_duskStoneScore = rset.getDouble("dusk_stone_score");
-				_duskFestivalScore = rset.getInt("dusk_festival_score");
-				
-				_sealOwners.put(SealType.AVARICE, Enum.valueOf(CabalType.class, rset.getString("avarice_owner")));
-				_sealOwners.put(SealType.GNOSIS, Enum.valueOf(CabalType.class, rset.getString("gnosis_owner")));
-				_sealOwners.put(SealType.STRIFE, Enum.valueOf(CabalType.class, rset.getString("strife_owner")));
-				
-				_dawnScores.put(SealType.AVARICE, rset.getInt("avarice_dawn_score"));
-				_dawnScores.put(SealType.GNOSIS, rset.getInt("gnosis_dawn_score"));
-				_dawnScores.put(SealType.STRIFE, rset.getInt("strife_dawn_score"));
-				
-				_duskScores.put(SealType.AVARICE, rset.getInt("avarice_dusk_score"));
-				_duskScores.put(SealType.GNOSIS, rset.getInt("gnosis_dusk_score"));
-				_duskScores.put(SealType.STRIFE, rset.getInt("strife_dusk_score"));
-				
-				_lastSave.setTimeInMillis(rset.getLong("date"));
+				while (rset.next())
+				{
+					_currentCycle = rset.getInt("current_cycle");
+					_activePeriod = Enum.valueOf(PeriodType.class, rset.getString("active_period"));
+					_previousWinner = Enum.valueOf(CabalType.class, rset.getString("previous_winner"));
+					
+					_dawnStoneScore = rset.getDouble("dawn_stone_score");
+					_dawnFestivalScore = rset.getInt("dawn_festival_score");
+					_duskStoneScore = rset.getDouble("dusk_stone_score");
+					_duskFestivalScore = rset.getInt("dusk_festival_score");
+					
+					_sealOwners.put(SealType.AVARICE, Enum.valueOf(CabalType.class, rset.getString("avarice_owner")));
+					_sealOwners.put(SealType.GNOSIS, Enum.valueOf(CabalType.class, rset.getString("gnosis_owner")));
+					_sealOwners.put(SealType.STRIFE, Enum.valueOf(CabalType.class, rset.getString("strife_owner")));
+					
+					_dawnScores.put(SealType.AVARICE, rset.getInt("avarice_dawn_score"));
+					_dawnScores.put(SealType.GNOSIS, rset.getInt("gnosis_dawn_score"));
+					_dawnScores.put(SealType.STRIFE, rset.getInt("strife_dawn_score"));
+					
+					_duskScores.put(SealType.AVARICE, rset.getInt("avarice_dusk_score"));
+					_duskScores.put(SealType.GNOSIS, rset.getInt("gnosis_dusk_score"));
+					_duskScores.put(SealType.STRIFE, rset.getInt("strife_dusk_score"));
+					
+					_lastSave.setTimeInMillis(rset.getLong("date"));
+				}
 			}
-			
-			rset.close();
-			st.close();
 		}
 		catch (SQLException e)
 		{

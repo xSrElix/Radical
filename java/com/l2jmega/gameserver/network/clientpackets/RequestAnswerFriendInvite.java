@@ -35,15 +35,14 @@ public final class RequestAnswerFriendInvite extends L2GameClientPacket
 		
 		if (_response == 1)
 		{
-			try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+			try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+				PreparedStatement statement = con.prepareStatement("INSERT INTO character_friends (char_id, friend_id) VALUES (?,?), (?,?)"))
 			{
-				PreparedStatement statement = con.prepareStatement("INSERT INTO character_friends (char_id, friend_id) VALUES (?,?), (?,?)");
 				statement.setInt(1, requestor.getObjectId());
 				statement.setInt(2, player.getObjectId());
 				statement.setInt(3, player.getObjectId());
 				statement.setInt(4, requestor.getObjectId());
 				statement.execute();
-				statement.close();
 				
 				requestor.sendPacket(SystemMessageId.YOU_HAVE_SUCCEEDED_INVITING_FRIEND);
 				
