@@ -329,20 +329,16 @@ public class VipManager
         removeVipPrivileges(objectId, false);
 
         // Não deletar a entrada do banco para manter is_free_vip_used
-        ThreadPool.execute(() ->
+        try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+             PreparedStatement statement = con.prepareStatement("UPDATE character_vip SET duration = 0 WHERE objectId = ?"))
         {
-            try (Connection con = L2DatabaseFactory.getInstance().getConnection())
-            {
-                PreparedStatement statement = con.prepareStatement("UPDATE character_vip SET duration = 0 WHERE objectId = ?");
-                statement.setInt(1, objectId);
-                statement.execute();
-                statement.close();
-            }
-            catch (Exception e)
-            {
-                _log.log(java.util.logging.Level.SEVERE, "Exception: VipManager removeVip: " + e.getMessage(), e);
-            }
-        });
+            statement.setInt(1, objectId);
+            statement.execute();
+        }
+        catch (Exception e)
+        {
+            _log.log(java.util.logging.Level.SEVERE, "Exception: VipManager removeVip: " + e.getMessage(), e);
+        }
     }
 
     public void setEternalVip(int objectId, boolean enabled)

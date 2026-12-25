@@ -277,7 +277,7 @@ public class Attackable extends Npc
 		}
 		
 		// Manage Base, Quests and Sweep drops of the L2Attackable.
-		doItemDrop(maxDealer != null && maxDealer.isOnline() ? maxDealer : lastAttacker);
+		doItemDrop(maxDealer != null && (maxDealer.isOnline() || maxDealer.isInOfflineMode()) ? maxDealer : lastAttacker);
 		
 		for (RewardInfo reward : rewards.values())
 		{

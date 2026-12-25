@@ -953,7 +953,6 @@ public final class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> i
 	    _offlineStartTime = mode ? System.currentTimeMillis() : 0;
 
 	    saveOfflineStatusToDB(mode, _offlineCharName);
-	    updateOfflineFarmStatusInDB(mode);
 	}
 
     public boolean isAccountInOfflineMode()

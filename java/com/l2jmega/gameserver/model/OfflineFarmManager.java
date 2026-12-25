@@ -206,6 +206,7 @@ public class OfflineFarmManager
     {
         unregisterOfflinePlayer(player);
         player.restoreOriginalAppearance();
+        player.setIsInvul(false);
         player.setIsInOfflineMode(false);
         player.setOffline(false);
         player.setAutoFarm(false);

@@ -511,7 +511,7 @@ public class Player extends Playable
 	
 	private boolean _isNoble;
 	private boolean _isHero;
-	private boolean _isVip;
+	private volatile boolean _isVip;
 	
 	private Npc _currentFolkNpc;
 	
@@ -14705,7 +14705,7 @@ public class Player extends Playable
    // Autofarm
    // ------------
 
-   private boolean _autoFarm;
+   private volatile boolean _autoFarm;
    
    public void setAutoFarm(boolean comm)
    {
@@ -14984,8 +14984,8 @@ public class Player extends Playable
 	}
    
 // ====================== OFFLINE FARM ======================
-	private boolean _isOffline = false;
-	private boolean _isInOfflineMode = false;
+	private volatile boolean _isOffline = false;
+	private volatile boolean _isInOfflineMode = false;
 	private volatile boolean _offlineFarmPending = false;
 
 	public boolean isOfflineFarmPending()
