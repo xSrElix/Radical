@@ -39,6 +39,7 @@ import com.l2jmega.gameserver.model.holder.IntIntHolder;
 import com.l2jmega.gameserver.model.item.DropCategory;
 import com.l2jmega.gameserver.model.item.DropData;
 import com.l2jmega.gameserver.model.item.instance.ItemInstance;
+import com.l2jmega.gameserver.model.item.kind.Item;
 import com.l2jmega.gameserver.model.manor.Seed;
 import com.l2jmega.gameserver.network.SystemMessageId;
 import com.l2jmega.gameserver.network.clientpackets.Say2;
@@ -760,16 +761,15 @@ public class Attackable extends Npc
 		
 		// Applies Drop rates
 		
-		if (Config.DROP_LIST_VIP.contains(drop.getItemId()) && lastAttacker.isVip() && Config.ENABLE_DROP_VIP)
-			dropChance *= Config.RATE_DROP_VIP;
-		else if (drop.getItemId() == 57 && lastAttacker.isVip() && Config.ENABLE_DROP_VIP)
-			dropChance *= (Config.RATE_DROP_ADENA * Config.RATE_DROP_VIP);
-		else if (drop.getItemId() == 57)
+		if (drop.getItemId() == 57)
 			dropChance *= Config.RATE_DROP_ADENA;
 		else if (isSweep)
 			dropChance *= Config.RATE_DROP_SPOIL;
 		else
 			dropChance *= isRaid() && !isRaidMinion() ? Config.RATE_DROP_ITEMS_BY_RAID : Config.RATE_DROP_ITEMS;
+		
+		if (lastAttacker != null && lastAttacker.isVip() && Config.ENABLE_DROP_VIP)
+			dropChance *= Config.RATE_DROP_VIP;
 		
 		if (isChampion())
 			dropChance *= Config.CHAMPION_REWARDS;
@@ -872,14 +872,13 @@ public class Attackable extends Npc
 			
 			double dropChance = drop.getChance();
 			
-			if (Config.DROP_LIST_VIP.contains(drop.getItemId()) && lastAttacker.isVip() && Config.ENABLE_DROP_VIP)
-				dropChance *= Config.RATE_DROP_VIP;
-			else if (drop.getItemId() == 57 && lastAttacker.isVip() && Config.ENABLE_DROP_VIP)
-				dropChance *= (Config.RATE_DROP_ADENA * Config.RATE_DROP_VIP);
-			else if (drop.getItemId() == 57)
+			if (drop.getItemId() == 57)
 				dropChance *= Config.RATE_DROP_ADENA;
 			else
 				dropChance *= isRaid() && !isRaidMinion() ? Config.RATE_DROP_ITEMS_BY_RAID : Config.RATE_DROP_ITEMS;
+			
+			if (lastAttacker != null && lastAttacker.isVip() && Config.ENABLE_DROP_VIP)
+				dropChance *= Config.RATE_DROP_VIP;
 			
 			if (isChampion())
 				dropChance *= Config.CHAMPION_REWARDS;
@@ -1102,28 +1101,23 @@ public class Attackable extends Npc
 			return;
 		
 		
-		if (Config.CUSTOM_DROP && Config.LIST_NPC_CUSTOM_MONSTER.contains(Integer.valueOf(npcTemplate.getNpcId()))) {
-			if (player.getParty() != null) {
-				for (int[] reward : Config.CUSTOM_MONSTER_DROP) {
-					if (ItemTable.getInstance().createDummyItem(reward[0]).isStackable()) {
-						if (player.isVip()) {
-							distribute(player, Rnd.get(reward[1], reward[1] * 2) * Config.RATE_DROP_VIP, player, reward[0]);
-							continue;
-						} 
-						distribute(player, Rnd.get(reward[1], reward[1] * 2), player, reward[0]);
-					} 
-				} 
-			} else {
-				for (int[] reward : Config.CUSTOM_MONSTER_DROP) {
-					if (ItemTable.getInstance().createDummyItem(reward[0]).isStackable()) {
-						if (player.isVip()) {
-							player.addItem("l2jmega", reward[0], Rnd.get(reward[1], reward[1] * 2) * Config.RATE_DROP_VIP, player, true);
-							continue;
-						} 
-						player.addItem("l2jmega", reward[0], Rnd.get(reward[1], reward[1] * 2), player, true);
-					} 
-				} 
-			} 
+		if (Config.CUSTOM_DROP && Config.LIST_NPC_CUSTOM_MONSTER.contains(Integer.valueOf(npcTemplate.getNpcId())))
+		{
+			for (int[] reward : Config.CUSTOM_MONSTER_DROP)
+			{
+				final Item template = ItemTable.getInstance().getTemplate(reward[0]);
+				if (template == null || !template.isStackable())
+					continue;
+				
+				final int count = (player.isVip() && Config.ENABLE_DROP_VIP)
+					? Rnd.get(reward[1], reward[1] * 2) * Config.RATE_DROP_VIP
+					: Rnd.get(reward[1], reward[1] * 2);
+				
+				if (player.getParty() != null)
+					distribute(player, count, player, reward[0]);
+				else
+					player.addItem("l2jmega", reward[0], count, player, true);
+			}
 			return;
 		}
 		

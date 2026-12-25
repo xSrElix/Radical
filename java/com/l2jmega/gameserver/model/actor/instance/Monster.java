@@ -144,7 +144,7 @@ public class Monster extends Attackable
 								{
 									if (Rnd.get(100) <= reward.getRewardChance())
 									{
-										if (member.isVip())
+										if (member.isVip() && Config.ENABLE_DROP_VIP)
 										{
 											member.addItem("Random Reward", reward.getRewardId(), Rnd.get(reward.getMin(), reward.getMax()) * Config.RATE_DROP_VIP, member, true);
 										}
@@ -159,7 +159,7 @@ public class Monster extends Attackable
 						}
 						else if (Rnd.get(100) <= reward.getRewardChance())
 						{
-							if (player.isVip())
+							if (player.isVip() && Config.ENABLE_DROP_VIP)
 							{
 								player.addItem("Random Reward", reward.getRewardId(), Rnd.get(reward.getMin(), reward.getMax()) * Config.RATE_DROP_VIP, player, true);
 							}
@@ -181,7 +181,7 @@ public class Monster extends Attackable
 								{
 									if (Rnd.get(100) <= reward.getRewardChance())
 									{
-										if (member.isVip())
+										if (member.isVip() && Config.ENABLE_DROP_VIP)
 										{
 											member.addItem("Random Reward", reward.getRewardId(), Rnd.get(reward.getMin(), reward.getMax()) * Config.RATE_DROP_VIP, member, true);
 										}
@@ -195,7 +195,7 @@ public class Monster extends Attackable
 						}
 						else if (Rnd.get(100) <= reward.getRewardChance())
 						{
-							if (player.isVip())
+							if (player.isVip() && Config.ENABLE_DROP_VIP)
 							{
 								player.addItem("Random Reward", reward.getRewardId(), Rnd.get(reward.getMin(), reward.getMax()) * Config.RATE_DROP_VIP, player, true);
 							}
