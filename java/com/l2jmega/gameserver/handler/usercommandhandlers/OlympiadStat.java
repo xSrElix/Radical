@@ -53,22 +53,19 @@ public class OlympiadStat implements IUserCommandHandler
 		int win = 0;
 		int lost = 0;
 		
-		Connection con = null;
-		
-		try
-		{			
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement statement = con.prepareStatement(OLYMPIAD_POINTS);
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+			PreparedStatement statement = con.prepareStatement(OLYMPIAD_POINTS))
+		{
 			statement.setInt(1, activeChar.getObjectId());
-			
-			ResultSet rset = statement.executeQuery();
-			
-			while (rset.next())
+			try (ResultSet rset = statement.executeQuery())
 			{
-				points = rset.getInt("olympiad_points");
-				done = rset.getInt("competitions_done");
-				win = rset.getInt("competitions_won");
-				lost = rset.getInt("competitions_lost");
+				while (rset.next())
+				{
+					points = rset.getInt("olympiad_points");
+					done = rset.getInt("competitions_done");
+					win = rset.getInt("competitions_won");
+					lost = rset.getInt("competitions_lost");
+				}
 			}
 			
 			activeChar.sendMessage("========<Olympiad>========");
@@ -81,20 +78,10 @@ public class OlympiadStat implements IUserCommandHandler
 			activeChar.sendMessage("=======================");
 			
 			Olympiad.getInstance().announcePeriod(activeChar);
-			
-			rset.close();
-			statement.close();
-			statement = null;
-			rset = null;
-			
 		}
 		catch (final Exception e)
 		{
-			e.printStackTrace();			
-		}
-		finally
-		{
-			CloseUtil.close(con);
+			e.printStackTrace();
 		}
 		
 	}

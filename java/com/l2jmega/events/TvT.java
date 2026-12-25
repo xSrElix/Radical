@@ -1096,49 +1096,44 @@ public class TvT implements EventTask
 					
 					sit();
 					
-					for (Player player : _players)
+					try (java.sql.Connection con = L2DatabaseFactory.getInstance().getConnection();
+						PreparedStatement statement = con.prepareStatement("UPDATE characters SET x=?, y=?, z=? WHERE char_name=?"))
 					{
-						if (player != null)
+						boolean hasBatch = false;
+						for (Player player : _players)
 						{
-							if (player.isOnline())
+							if (player != null)
 							{
-								if (player.isPhantom())
-									player.teleToLocation(0, 0, 0, 50);
-								else
-									player.teleToLocation(player.getLastX(), player.getLastY(), player.getLastZ(), 50);
-								
-								if (player.isPhantom())
+								if (player.isOnline())
 								{
-									PhantomOld fakePlayer = (PhantomOld) player;
-									fakePlayer.despawnPlayer();
-								}
-							}
-							else
-							{
-								java.sql.Connection con = null;
-								try
-								{
-									con = L2DatabaseFactory.getInstance().getConnection();
+									if (player.isPhantom())
+										player.teleToLocation(0, 0, 0, 50);
+									else
+										player.teleToLocation(player.getLastX(), player.getLastY(), player.getLastZ(), 50);
 									
-									PreparedStatement statement = con.prepareStatement("UPDATE characters SET x=?, y=?, z=? WHERE char_name=?");
+									if (player.isPhantom())
+									{
+										PhantomOld fakePlayer = (PhantomOld) player;
+										fakePlayer.despawnPlayer();
+									}
+								}
+								else
+								{
 									statement.setInt(1, player.getLastX());
 									statement.setInt(2, player.getLastY());
 									statement.setInt(3, player.getLastZ());
 									statement.setString(4, player.getName());
-									statement.execute();
-									statement.close();
-								}
-								catch (Exception e)
-								{
-									_log.info("teleportFinish() =  " + e);
-								}
-								finally
-								{
-									CloseUtil.close(con);
-									con = null;
+									statement.addBatch();
+									hasBatch = true;
 								}
 							}
 						}
+						if (hasBatch)
+							statement.executeBatch();
+					}
+					catch (Exception e)
+					{
+						_log.info("teleportFinish() =  " + e);
 					}
 				}
 				

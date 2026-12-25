@@ -5,6 +5,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.Calendar;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import java.util.logging.Logger;
@@ -24,6 +25,7 @@ public class VipManager
 
     private final Map<Integer, Long> _vips;
     protected final Map<Integer, Long> _vipsTask;
+    private final Set<Integer> _eternalVips;
     private ScheduledFuture<?> _scheduler;
 
     public static VipManager getInstance()
@@ -35,6 +37,7 @@ public class VipManager
     {
         _vips = new ConcurrentHashMap<>();
         _vipsTask = new ConcurrentHashMap<>();
+        _eternalVips = ConcurrentHashMap.newKeySet();
         _scheduler = ThreadPool.scheduleAtFixedRate(new VipTask(), 1000, 1000);
         load();
     }
@@ -43,6 +46,7 @@ public class VipManager
     {
         _vips.clear();
         _vipsTask.clear();
+        _eternalVips.clear();
         if (_scheduler != null)
             _scheduler.cancel(true);
         _scheduler = ThreadPool.scheduleAtFixedRate(new VipTask(), 1000, 1000);
@@ -53,21 +57,26 @@ public class VipManager
     {
         try (Connection con = L2DatabaseFactory.getInstance().getConnection())
         {
-            PreparedStatement statement = con.prepareStatement("SELECT objectId, duration, is_free_vip_used FROM character_vip ORDER BY objectId");
-            ResultSet rs = statement.executeQuery();
-            while (rs.next())
+            try (PreparedStatement statement = con.prepareStatement("SELECT objectId, duration, is_free_vip_used FROM character_vip ORDER BY objectId");
+                 ResultSet rs = statement.executeQuery())
             {
-                _vips.put(rs.getInt("objectId"), rs.getLong("duration"));
+                while (rs.next())
+                    _vips.put(rs.getInt("objectId"), rs.getLong("duration"));
             }
-            rs.close();
-            statement.close();
+
+            try (PreparedStatement statement = con.prepareStatement("SELECT obj_Id FROM characters_vip_eterno WHERE vip = 1");
+                 ResultSet rs = statement.executeQuery())
+            {
+                while (rs.next())
+                    _eternalVips.add(rs.getInt("obj_Id"));
+            }
         }
         catch (Exception e)
         {
             _log.warning("Exception: VipManager load: " + e.getMessage());
         }
 
-        _log.info("VipManager: Loaded " + _vips.size() + " characters with vip privileges.");
+        _log.info("VipManager: Loaded " + _vips.size() + " temporary VIPs and " + _eternalVips.size() + " eternal VIPs.");
     }
 
     public boolean hasUsedFreeVip(int objectId)
@@ -206,23 +215,17 @@ public class VipManager
         });
     }
 
+    public void setEternalVip(int objectId, boolean enabled)
+    {
+        if (enabled)
+            _eternalVips.add(objectId);
+        else
+            _eternalVips.remove(objectId);
+    }
+
     public boolean hasEternalVip(int objectId)
     {
-        try (Connection con = L2DatabaseFactory.getInstance().getConnection();
-             PreparedStatement ps = con.prepareStatement("SELECT vip FROM characters_vip_eterno WHERE obj_Id = ?"))
-        {
-            ps.setInt(1, objectId);
-            try (ResultSet rs = ps.executeQuery())
-            {
-                if (rs.next() && rs.getInt("vip") == 1)
-                    return true;
-            }
-        }
-        catch (Exception e)
-        {
-            _log.warning("Erro ao verificar VIP eterno para objId " + objectId + ": " + e);
-        }
-        return false;
+        return _eternalVips.contains(objectId);
     }
 
     public boolean hasVipPrivileges(int objectId)

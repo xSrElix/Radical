@@ -127,42 +127,25 @@ public class AdminVip implements IAdminCommandHandler
 		if (player == null)
 			return;
 		
-		Connection con = null;
-		try
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+			PreparedStatement stmt = con.prepareStatement(newVip ? INSERT_DATA : DEL_DATA))
 		{
-			// Database Connection
-			// --------------------------------
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement stmt = con.prepareStatement(newVip ? INSERT_DATA : DEL_DATA);
-			
-			// if it is a new donator insert proper data
-			// --------------------------------------------
 			if (newVip)
 			{
-				
 				stmt.setInt(1, player.getObjectId());
 				stmt.setString(2, player.getName());
 				stmt.setInt(3, 1);
-				stmt.execute();
-				stmt.close();
-				stmt = null;
 			}
 			else
-			// deletes from database
 			{
 				stmt.setInt(1, player.getObjectId());
-				stmt.execute();
-				stmt.close();
-				stmt = null;
 			}
+			stmt.execute();
+			VipManager.getInstance().setEternalVip(player.getObjectId(), newVip);
 		}
 		catch (Exception e)
 		{
 			e.printStackTrace();
-		}
-		finally
-		{
-			CloseUtil.close(con);
 		}
 	}
 

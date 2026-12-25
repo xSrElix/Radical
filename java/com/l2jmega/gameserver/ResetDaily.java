@@ -106,23 +106,15 @@ public class ResetDaily
 			@Override
 			public void run()
 			{
-				Connection con = null;
-				try
+				try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+					PreparedStatement stmt = con.prepareStatement("UPDATE characters SET second_log=? WHERE second_log like '0'"))
 				{
-					con = L2DatabaseFactory.getInstance().getConnection();
-					PreparedStatement stmt = con.prepareStatement("UPDATE characters SET second_log=? WHERE second_log like '0'");
 					stmt.setInt(1, 1);
 					stmt.execute();
-					stmt.close();
-					stmt = null;
 				}
 				catch (Exception e)
 				{
 					_log.log(Level.SEVERE, "[Reset_Daily]:  ", e);
-				}
-				finally
-				{
-					CloseUtil.close(con);
 				}
 				
 				_log.info("----------------------------------------------------------------------------");

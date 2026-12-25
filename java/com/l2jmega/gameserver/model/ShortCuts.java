@@ -4,7 +4,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.Map;
-import java.util.TreeMap;
+import java.util.concurrent.ConcurrentSkipListMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -21,7 +21,7 @@ public class ShortCuts
 	
 	private static final int MAX_SHORTCUTS_PER_BAR = 12;
 	private final Player _owner;
-	private final Map<Integer, L2ShortCut> _shortCuts = new TreeMap<>();
+	private final Map<Integer, L2ShortCut> _shortCuts = new ConcurrentSkipListMap<>();
 	
 	public ShortCuts(Player owner)
 	{

@@ -128,6 +128,9 @@ public class AutofarmPlayerRoutine
 				return;
 			}
 
+			if (player.isTeleporting())
+				return;
+
 			if (player.isNoBuffProtected() && player.getAllEffects().length <= 8)
 			{
 				stop();
@@ -144,6 +147,8 @@ public class AutofarmPlayerRoutine
 			calculatePotions();
 			checkSpoil();
 			targetEligibleCreature();
+			if (player.isCastingNow())
+				return;
 			if (player.isMageClass())
 			{
 				useAppropriateSpell();
@@ -194,9 +199,10 @@ public class AutofarmPlayerRoutine
 	public L2Skill nextAvailableSkill(List<Integer> slots, AutofarmSpellType spellType)
 	{
 		final int page = player.getPage();
-		for (L2ShortCut shortcut : player.getAllShortCuts())
+		for (int slot : slots)
 		{
-			if (shortcut.getPage() != page || shortcut.getType() != L2ShortCut.TYPE_SKILL || !slots.contains(shortcut.getSlot()))
+			final L2ShortCut shortcut = player.getShortCut(slot, page);
+			if (shortcut == null || shortcut.getType() != L2ShortCut.TYPE_SKILL)
 				continue;
 
 			final int skillId = shortcut.getId();
@@ -274,9 +280,10 @@ public class AutofarmPlayerRoutine
 	{
 		final int page = player.getPage();
 		final boolean summonAttack = player.isSummonAttack();
-		for (L2ShortCut shortcut : player.getAllShortCuts())
+		for (int slot = 0; slot < 12; slot++)
 		{
-			if (shortcut.getPage() == page && shortcut.getType() == L2ShortCut.TYPE_ACTION && (shortcut.getId() == 2 || (summonAttack && shortcut.getId() == 22)))
+			final L2ShortCut shortcut = player.getShortCut(slot, page);
+			if (shortcut != null && shortcut.getType() == L2ShortCut.TYPE_ACTION && (shortcut.getId() == 2 || (summonAttack && shortcut.getId() == 22)))
 				return true;
 		}
 		return false;

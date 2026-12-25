@@ -73,146 +73,103 @@ public abstract class AbstractOlympiadGame
 	static String OLYMPIAD_UPDATE_WIN = "UPDATE olympiad_nobles SET olympiad_points=?,competitions_done=?,competitions_won=?  WHERE char_Id=?";
 	static String OLYMPIAD_UPDATE_LOST = "UPDATE olympiad_nobles SET olympiad_points=?,competitions_done=?,competitions_lost=?  WHERE char_Id=?";
 	
-	@SuppressWarnings("resource")
 	protected final void addPointsToParticipant(Participant par, int points)
 	{
 		final SystemMessage sm = SystemMessage.getSystemMessage(SystemMessageId.S1_HAS_GAINED_S2_OLYMPIAD_POINTS);
 		sm.addString(par.name);
 		sm.addNumber(points);
 		broadcastPacket(sm);
-	
+		
 		int oldpoints = 0;
 		int done = 0;
 		int win = 0;
-	
-		Connection con = null;		
-		try
+		
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
 		{
-
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement statement = con.prepareStatement(OLYMPIAD_POINTS_WIN);
-			statement.setInt(1, par.objectId);
-
-			ResultSet rset = statement.executeQuery();
-
-			while (rset.next())
+			try (PreparedStatement statement = con.prepareStatement(OLYMPIAD_POINTS_WIN))
 			{
-				oldpoints = rset.getInt("olympiad_points");
-				done = rset.getInt("competitions_done");
-				win = rset.getInt("competitions_won");
+				statement.setInt(1, par.objectId);
+				try (ResultSet rset = statement.executeQuery())
+				{
+					while (rset.next())
+					{
+						oldpoints = rset.getInt("olympiad_points");
+						done = rset.getInt("competitions_done");
+						win = rset.getInt("competitions_won");
+					}
+				}
 			}
-			rset.close();
-			statement.close();
-			statement = null;
-			rset = null;
-
+			catch (Exception e)
+			{
+				_log.warning("[FASE 1]: ERRO AO ADICIONAR PONTOS: " + e);
+			}
+			
+			try (PreparedStatement stmt = con.prepareStatement(OLYMPIAD_UPDATE_WIN))
+			{
+				stmt.setInt(1, oldpoints + points);
+				stmt.setInt(2, done + 1);
+				stmt.setInt(3, win + 1);
+				stmt.setInt(4, par.objectId);
+				stmt.execute();
+			}
+			catch (Exception e)
+			{
+				_log.warning("[FASE 2]: ERRO AO ADICIONAR PONTOS: " + e);
+			}
 		}
 		catch (Exception e)
 		{
 			_log.warning("[FASE 1]: ERRO AO ADICIONAR PONTOS: " + e);
 		}
-		finally
-		{
-			CloseUtil.close(con);
-		}
-
-		try
-		{
-			// Database Connection
-			//--------------------------------
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement stmt = con.prepareStatement(OLYMPIAD_UPDATE_WIN);
-		
-			int newpoints = oldpoints + points;
-			int newdone = done + 1;
-			int newwin = win + 1;
-
-			stmt.setInt(1, newpoints);
-			stmt.setInt(2, newdone);
-			stmt.setInt(3, newwin);
-			stmt.setInt(4, par.objectId);
-			stmt.execute();
-			stmt.close();
-			stmt = null;
-		}
-		catch(Exception e)
-		{
-			_log.warning("[FASE 2]: ERRO AO ADICIONAR PONTOS: " + e);
-		}
-		finally
-		{
-			CloseUtil.close(con);
-		}
 	}
 	
-	@SuppressWarnings("resource")
 	protected final void removePointsFromParticipant(Participant par, int points)
 	{
 		final SystemMessage sm = SystemMessage.getSystemMessage(SystemMessageId.S1_HAS_LOST_S2_OLYMPIAD_POINTS);
 		sm.addString(par.name);
 		sm.addNumber(points);
 		broadcastPacket(sm);
+		
 		int oldpoints = 0;
 		int done = 0;
 		int lost = 0;
-	
-		Connection con = null;		
-		try
+		
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
 		{
-
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement statement = con.prepareStatement(OLYMPIAD_POINTS_LOST);
-			statement.setInt(1, par.objectId);
-
-			ResultSet rset = statement.executeQuery();
-
-			while (rset.next())
+			try (PreparedStatement statement = con.prepareStatement(OLYMPIAD_POINTS_LOST))
 			{
-				oldpoints = rset.getInt("olympiad_points");
-				done = rset.getInt("competitions_done");
-				lost = rset.getInt("competitions_lost");
+				statement.setInt(1, par.objectId);
+				try (ResultSet rset = statement.executeQuery())
+				{
+					while (rset.next())
+					{
+						oldpoints = rset.getInt("olympiad_points");
+						done = rset.getInt("competitions_done");
+						lost = rset.getInt("competitions_lost");
+					}
+				}
 			}
-			rset.close();
-			statement.close();
-			statement = null;
-			rset = null;
-
+			catch (Exception e)
+			{
+				_log.warning("[FASE 1]: ERRO AO REMOVER PONTOS: " + e);
+			}
+			
+			try (PreparedStatement stmt = con.prepareStatement(OLYMPIAD_UPDATE_LOST))
+			{
+				stmt.setInt(1, oldpoints - points);
+				stmt.setInt(2, done + 1);
+				stmt.setInt(3, lost + 1);
+				stmt.setInt(4, par.objectId);
+				stmt.execute();
+			}
+			catch (Exception e)
+			{
+				_log.warning("[FASE 2]: ERRO AO REMOVER PONTOS: " + e);
+			}
 		}
 		catch (Exception e)
 		{
 			_log.warning("[FASE 1]: ERRO AO REMOVER PONTOS: " + e);
-		}
-		finally
-		{
-			CloseUtil.close(con);
-		}
-
-		try
-		{
-			// Database Connection
-			//--------------------------------
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement stmt = con.prepareStatement(OLYMPIAD_UPDATE_LOST);
-		
-			int newpoints = oldpoints - points;
-			int newdone = done + 1;
-			int newlost = lost + 1;
-
-			stmt.setInt(1, newpoints);
-			stmt.setInt(2, newdone);
-			stmt.setInt(3, newlost);
-			stmt.setInt(4, par.objectId);
-			stmt.execute();
-			stmt.close();
-			stmt = null;
-		}
-		catch(Exception e)
-		{
-			_log.warning("[FASE 2]: ERRO AO REMOVER PONTOS: " + e);
-		}
-		finally
-		{
-			CloseUtil.close(con);
 		}
 	}
 	

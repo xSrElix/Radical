@@ -10618,10 +10618,10 @@ public class Player extends Playable
 	@Override
 	public void deleteMe()
 	{
-		if (_bot != null)
+		if (_autofarmRoutine != null)
 		{
-			_bot.stop();
-			_bot = null;
+			_autofarmRoutine.stop();
+			_autofarmRoutine = null;
 		}
 		
 		final boolean wasOffline = isInOfflineMode();
@@ -10694,10 +10694,10 @@ public class Player extends Playable
 			// Remove the Player from the world
 			decayMe();
 			
-			if (_bot != null)
+			if (_autofarmRoutine != null)
 			{
-				_bot.stop();
-				_bot = null;
+				_autofarmRoutine.stop();
+				_autofarmRoutine = null;
 			}
 			
 			// If a party is in progress, leave it
@@ -14842,17 +14842,17 @@ public class Player extends Playable
        return mpPotionPercent;
    }
 
-   private List<Integer> _ignoredMonster = new ArrayList<>();
+   private final java.util.Set<Integer> _ignoredMonster = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
    public void ignoredMonster(Integer npcId)
    {
-       if (npcId != null && npcId > 0 && !_ignoredMonster.contains(npcId))
+       if (npcId != null && npcId > 0)
            _ignoredMonster.add(npcId);
    }
 
    public void activeMonster(Integer npcId)
    {
-       if (_ignoredMonster.contains(npcId))
+       if (npcId != null)
            _ignoredMonster.remove(npcId);
    }
 
@@ -14861,14 +14861,12 @@ public class Player extends Playable
        return _ignoredMonster.contains(npcId);
    }
 
-   private AutofarmPlayerRoutine _bot = new AutofarmPlayerRoutine(this);
-   
    public AutofarmPlayerRoutine getBot()
    {
-       if (_bot == null)
-           _bot = new AutofarmPlayerRoutine(this);
+       if (_autofarmRoutine == null)
+           _autofarmRoutine = new AutofarmPlayerRoutine(this);
        
-       return _bot;
+       return _autofarmRoutine;
    }
    
    private int bossEventDamage = 0;

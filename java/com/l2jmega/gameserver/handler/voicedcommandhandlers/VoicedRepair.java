@@ -95,90 +95,48 @@ public class VoicedRepair implements IVoicedCommandHandler
 	{
 		String result = "";
 		String repCharAcc = activeChar.getAccountName();
-		Connection con = null;
-		try
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+			PreparedStatement statement = con.prepareStatement("SELECT char_name FROM characters WHERE account_name=?"))
 		{
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement statement = con.prepareStatement("SELECT char_name FROM characters WHERE account_name=?");
 			statement.setString(1, repCharAcc);
-			ResultSet rset = statement.executeQuery();
-			while (rset.next())
+			try (ResultSet rset = statement.executeQuery())
 			{
-				if (activeChar.getName().compareTo(rset.getString(1)) != 0)
+				while (rset.next())
 				{
-					result = result + rset.getString(1) + ";";
+					if (activeChar.getName().compareTo(rset.getString(1)) != 0)
+						result = result + rset.getString(1) + ";";
 				}
 			}
-			rset.close();
-			statement.close();
 		}
 		catch (SQLException e)
 		{
 			e.printStackTrace();
 			return result;
-		}
-		finally
-		{
-			L2DatabaseFactory.close(con);
 		}
 		return result;
 	}
 	
-	@SuppressWarnings("null")
 	private static boolean checkAcc(Player activeChar, String repairChar)
 	{
-		boolean result = false;
 		String repCharAcc = "";
-		Connection con = null;
-		try
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+			PreparedStatement statement = con.prepareStatement("SELECT account_name FROM characters WHERE char_name=?"))
 		{
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement statement = con.prepareStatement("SELECT account_name FROM characters WHERE char_name=?");
 			statement.setString(1, repairChar);
-			ResultSet rset = statement.executeQuery();
-			if (rset.next())
+			try (ResultSet rset = statement.executeQuery())
 			{
-				repCharAcc = rset.getString(1);
-			}
-			rset.close();
-			statement.close();
-			try
-			{
-				if (con != null)
-				{
-					con.close();
-				}
-			}
-			catch (SQLException e)
-			{
-				e.printStackTrace();
+				if (rset.next())
+					repCharAcc = rset.getString(1);
 			}
 			if (activeChar.getAccountName().compareTo(repCharAcc) != 0)
-			{
-				return result;
-			}
+				return false;
 		}
 		catch (SQLException e)
 		{
 			e.printStackTrace();
-			return result;
+			return false;
 		}
-		finally
-		{
-			try
-			{
-				if (con != null)
-				{
-					con.close();
-				}
-			}
-			catch (SQLException e)
-			{
-				e.printStackTrace();
-			}
-		}
-		result = true;
-		return result;
+		return true;
 	}
 	
 	private static boolean checkChar(Player activeChar, String repairChar)
@@ -193,56 +151,35 @@ public class VoicedRepair implements IVoicedCommandHandler
 	
 	private static void repairBadCharacter(String charName)
 	{
-		Connection con = null;
-		try
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
 		{
-			con = L2DatabaseFactory.getInstance().getConnection();
-			
-			PreparedStatement statement = con.prepareStatement("SELECT obj_Id FROM characters WHERE char_name=?");
-			statement.setString(1, charName);
-			ResultSet rset = statement.executeQuery();
-			
 			int objId = 0;
-			if (rset.next())
+			try (PreparedStatement statement = con.prepareStatement("SELECT obj_Id FROM characters WHERE char_name=?"))
 			{
-				objId = rset.getInt(1);
+				statement.setString(1, charName);
+				try (ResultSet rset = statement.executeQuery())
+				{
+					if (rset.next())
+						objId = rset.getInt(1);
+				}
 			}
-			rset.close();
-			statement.close();
 			if (objId == 0)
-			{
-				con.close();
 				return;
-			}
 			
-			statement = con.prepareStatement("UPDATE characters SET x=-114356, y=-249645, z=-2984, punish_level=2, punish_timer=15000, curHp=3500 WHERE obj_Id=?");
-			statement.setInt(1, objId);
-			statement.execute();
-			statement.close();
-			statement = con.prepareStatement("UPDATE items SET loc=\"INVENTORY\" WHERE owner_id=? AND loc=\"PAPERDOLL\"");
-			statement.setInt(1, objId);
-			statement.execute();
-			statement.close();
-			return;
+			try (PreparedStatement statement = con.prepareStatement("UPDATE characters SET x=-114356, y=-249645, z=-2984, punish_level=2, punish_timer=15000, curHp=3500 WHERE obj_Id=?"))
+			{
+				statement.setInt(1, objId);
+				statement.execute();
+			}
+			try (PreparedStatement statement = con.prepareStatement("UPDATE items SET loc=\"INVENTORY\" WHERE owner_id=? AND loc=\"PAPERDOLL\""))
+			{
+				statement.setInt(1, objId);
+				statement.execute();
+			}
 		}
 		catch (Exception e)
 		{
 			System.out.println("GameServer: could not repair character:" + e);
-		}
-		finally
-		{
-			
-			try
-			{
-				if (con != null)
-				{
-					con.close();
-				}
-			}
-			catch (SQLException e)
-			{
-				e.printStackTrace();
-			}
 		}
 	}
 	

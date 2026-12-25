@@ -2,6 +2,7 @@ package com.l2jmega.gameserver.instancemanager.bossInstancedEvent;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.Map;
 import java.util.concurrent.ScheduledFuture;
 import java.util.logging.Logger;
@@ -33,7 +34,7 @@ public class BossEvent
 
     public L2Spawn bossSpawn;
     public L2Spawn eventNpc;
-    public List<Player> eventPlayers = new ArrayList<>();
+    public List<Player> eventPlayers = new CopyOnWriteArrayList<>();
     public Location loc;
     public int bossId, objectId;
     public boolean started = false, aborted = false, bossKilled = false;

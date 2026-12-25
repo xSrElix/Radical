@@ -46,7 +46,7 @@ public class L2DatabaseFactory
 			_source.setIdleConnectionTestPeriod(60); // test idle connection every 60 sec
 			_source.setMaxIdleTime(0); // idle connections never expire
 			_source.setUnreturnedConnectionTimeout(60);
-			_source.setDebugUnreturnedConnectionStackTraces(true);
+			_source.setDebugUnreturnedConnectionStackTraces(false);
 			
 			// enables statement caching, there is a "semi-bug" in c3p0 0.9.0 but in 0.9.0.2 and later it's fixed
 			_source.setMaxStatementsPerConnection(100);
@@ -134,7 +134,7 @@ public class L2DatabaseFactory
 			{
 				attempts++;
 				_log.warning("L2DatabaseFactory: getConnection() failed (attempt " + attempts + "): " + e.getMessage());
-				if (attempts >= 5)
+				if (attempts >= 2)
 					throw new RuntimeException("L2DatabaseFactory: Unable to acquire database connection after " + attempts + " attempts.", e);
 				
 				try

@@ -391,35 +391,20 @@ public class OlympiadManager
 		
 		int points = 0;
 		
-		Connection con = null;
-		try
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+			PreparedStatement statement = con.prepareStatement(OLYMPIAD_POINTS_WIN))
 		{
-			
-			con = L2DatabaseFactory.getInstance().getConnection();
-			PreparedStatement statement = con.prepareStatement(OLYMPIAD_POINTS_WIN);
 			statement.setInt(1, player.getObjectId());
-			
-			ResultSet rset = statement.executeQuery();
-			
-			while (rset.next())
+			try (ResultSet rset = statement.executeQuery())
 			{
-				points = rset.getInt("olympiad_points");
+				while (rset.next())
+					points = rset.getInt("olympiad_points");
 			}
-			
-			rset.close();
-			statement.close();
-			statement = null;
-			rset = null;
-			
 		}
 		catch (Exception e)
 		{
 			if (Config.DEBUG)
 				e.printStackTrace();
-		}
-		finally
-		{
-			CloseUtil.close(con);
 		}
 		
 		if (points <= 0)
