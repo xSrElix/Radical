@@ -99,6 +99,9 @@ public abstract class Inventory extends ItemContainer
 		
 		static void checkItemAndRemoveSkill(ItemInstance item, Playable player)
 		{
+			if (item == null || player == null)
+				return;
+			
 			if (item.getItemType() == WeaponType.BOW)
 			{
 				// Remove Sniper

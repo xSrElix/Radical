@@ -249,7 +249,8 @@ public class L2Party
 	 */
 	public boolean isLeader(Player player)
 	{
-		return (getLeader().equals(player));
+		final Player leader = getLeader();
+		return leader != null && leader.equals(player);
 	}
 	
 	/**
@@ -257,7 +258,8 @@ public class L2Party
 	 */
 	public int getPartyLeaderOID()
 	{
-		return getLeader().getObjectId();
+		final Player leader = getLeader();
+		return leader != null ? leader.getObjectId() : 0;
 	}
 	
 	/**
@@ -479,7 +481,8 @@ public class L2Party
 			if (isInCommandChannel())
 			{
 				// delete the whole command channel when the party who opened the channel is disbanded
-				if (_commandChannel.getChannelLeader().equals(getLeader()))
+				final Player ccLeader = _commandChannel.getChannelLeader();
+				if (ccLeader != null && ccLeader.equals(getLeader()))
 					_commandChannel.disbandChannel();
 				else
 					_commandChannel.removeParty(this);

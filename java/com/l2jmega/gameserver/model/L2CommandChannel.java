@@ -106,9 +106,13 @@ public class L2CommandChannel
 		for (L2Party party : _partys)
 		{
 			if (party != null)
-				removeParty(party);
+			{
+				party.setCommandChannel(null);
+				party.broadcastToPartyMembers(ExCloseMPCC.STATIC_PACKET);
+			}
 		}
 		_partys.clear();
+		_channelLvl = 0;
 	}
 	
 	/**

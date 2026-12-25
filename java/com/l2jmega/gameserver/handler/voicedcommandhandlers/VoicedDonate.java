@@ -1735,13 +1735,11 @@ public class VoicedDonate implements IVoicedCommandHandler
 			StatsSet playerStat = Olympiad.getNobleStats(activeChar.getObjectId());
 			if (playerStat != null)
 			{
-				try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+				try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+					PreparedStatement statement = con.prepareStatement("DELETE FROM olympiad_nobles WHERE char_id=?"))
 				{
-					PreparedStatement statement;
-					statement = con.prepareStatement("DELETE FROM olympiad_nobles WHERE char_id=?");
 					statement.setInt(1, activeChar.getObjectId());
 					statement.execute();
-					statement.close();
 				}
 				catch (Exception e)
 				{
@@ -1754,14 +1752,13 @@ public class VoicedDonate implements IVoicedCommandHandler
 			}
 		}
 		
-		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
-		{
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection();
 			// Remove all henna info stored for this sub-class.
-			PreparedStatement statement = con.prepareStatement("DELETE FROM character_hennas WHERE char_obj_id=? AND class_index=?");
+			PreparedStatement statement = con.prepareStatement("DELETE FROM character_hennas WHERE char_obj_id=? AND class_index=?"))
+		{
 			statement.setInt(1, activeChar.getObjectId());
 			statement.setInt(2, 0);
 			statement.execute();
-			statement.close();
 		}
 		catch (Exception e)
 		{

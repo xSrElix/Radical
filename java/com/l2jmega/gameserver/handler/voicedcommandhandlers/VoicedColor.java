@@ -94,14 +94,13 @@ public class VoicedColor implements IVoicedCommandHandler
 			
 			color_html(player);
 			
-			try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+			try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+				PreparedStatement statement = con.prepareStatement(NAME_UPDATE))
 			{
-				PreparedStatement statement = con.prepareStatement(NAME_UPDATE);
 				statement.setString(1, nameColor);
 				statement.setString(2, player.getName());
 				statement.setInt(3, player.getObjectId());
 				statement.executeUpdate();
-				statement.close();
 			}
 			catch (Exception e)
 			{
@@ -109,8 +108,9 @@ public class VoicedColor implements IVoicedCommandHandler
 			}
 			
 		}
-		catch (IndexOutOfBoundsException e)
+		catch (IndexOutOfBoundsException | NumberFormatException e)
 		{
+			player.sendMessage("Cor invalida.");
 		}
 	}
 	
@@ -126,14 +126,13 @@ public class VoicedColor implements IVoicedCommandHandler
 			
 			color_html(player);
 			
-			try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+			try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+				PreparedStatement statement = con.prepareStatement(TITLE_UPDATE))
 			{
-				PreparedStatement statement = con.prepareStatement(TITLE_UPDATE);
 				statement.setString(1, titleColor);
 				statement.setString(2, player.getName());
 				statement.setInt(3, player.getObjectId());
 				statement.executeUpdate();
-				statement.close();
 			}
 			catch (Exception e)
 			{
@@ -141,8 +140,9 @@ public class VoicedColor implements IVoicedCommandHandler
 			}
 			
 		}
-		catch (IndexOutOfBoundsException e)
+		catch (IndexOutOfBoundsException | NumberFormatException e)
 		{
+			player.sendMessage("Cor invalida.");
 		}
 	}
 	

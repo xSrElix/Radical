@@ -109,9 +109,6 @@ public class Shutdown extends Thread
 			{
 			}
 						
-			// stop all threadpolls
-			ThreadPool.shutdown();
-			
 			try
 			{
 				LoginServerThread.getInstance().interrupt();
@@ -176,6 +173,16 @@ public class Shutdown extends Thread
 			
 			// Save items on ground before closing
 			ItemsOnGroundTaskManager.getInstance().save();
+			
+			// stop all threadpools after synchronous saves complete
+			try
+			{
+				ThreadPool.shutdown();
+			}
+			catch (Throwable t)
+			{
+				_log.log(Level.WARNING, "Failed to shutdown ThreadPool cleanly.", t);
+			}
 			
 			try
 			{

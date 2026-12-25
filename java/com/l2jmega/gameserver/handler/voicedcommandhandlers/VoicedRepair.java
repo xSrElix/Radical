@@ -22,6 +22,7 @@ import java.util.StringTokenizer;
 
 import com.l2jmega.L2DatabaseFactory;
 import com.l2jmega.gameserver.handler.IVoicedCommandHandler;
+import com.l2jmega.gameserver.model.World;
 import com.l2jmega.gameserver.model.actor.instance.Player;
 import com.l2jmega.gameserver.network.serverpackets.NpcHtmlMessage;
 
@@ -50,6 +51,11 @@ public class VoicedRepair implements IVoicedCommandHandler
 			
 			StringTokenizer st = new StringTokenizer(command);
 			st.nextToken();
+			if (!st.hasMoreTokens())
+			{
+				activeChar.sendMessage("Please first select character to be repaired.");
+				return false;
+			}
 			String repairChar = st.nextToken();
 			if (repairChar == null || repairChar.equals(""))
 			{
@@ -64,8 +70,17 @@ public class VoicedRepair implements IVoicedCommandHandler
 					activeChar.sendMessage("You cannot repair your self.");
 					return false;
 				}
+				if (World.getInstance().getPlayer(repairChar) != null)
+				{
+					activeChar.sendMessage("You cannot repair an online character.");
+					return false;
+				}
 				
-				repairBadCharacter(repairChar);
+				if (!repairBadCharacter(repairChar))
+				{
+					activeChar.sendMessage("Character cannot be repaired while jailed/punished or not found.");
+					return false;
+				}
 				
 				NpcHtmlMessage html = new NpcHtmlMessage(0);
 				html.setFile("data/html/mods/menu/repaired.htm");
@@ -149,24 +164,28 @@ public class VoicedRepair implements IVoicedCommandHandler
 		return result;
 	}
 	
-	private static void repairBadCharacter(String charName)
+	private static boolean repairBadCharacter(String charName)
 	{
 		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
 		{
 			int objId = 0;
-			try (PreparedStatement statement = con.prepareStatement("SELECT obj_Id FROM characters WHERE char_name=?"))
+			int punishLevel = 0;
+			try (PreparedStatement statement = con.prepareStatement("SELECT obj_Id, punish_level FROM characters WHERE char_name=?"))
 			{
 				statement.setString(1, charName);
 				try (ResultSet rset = statement.executeQuery())
 				{
 					if (rset.next())
+					{
 						objId = rset.getInt(1);
+						punishLevel = rset.getInt(2);
+					}
 				}
 			}
-			if (objId == 0)
-				return;
+			if (objId == 0 || punishLevel > 0)
+				return false;
 			
-			try (PreparedStatement statement = con.prepareStatement("UPDATE characters SET x=-114356, y=-249645, z=-2984, punish_level=2, punish_timer=15000, curHp=3500 WHERE obj_Id=?"))
+			try (PreparedStatement statement = con.prepareStatement("UPDATE characters SET x=83374, y=148081, z=-3407, curHp=3500 WHERE obj_Id=?"))
 			{
 				statement.setInt(1, objId);
 				statement.execute();
@@ -176,10 +195,12 @@ public class VoicedRepair implements IVoicedCommandHandler
 				statement.setInt(1, objId);
 				statement.execute();
 			}
+			return true;
 		}
 		catch (Exception e)
 		{
 			System.out.println("GameServer: could not repair character:" + e);
+			return false;
 		}
 	}
 	
