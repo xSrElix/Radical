@@ -151,8 +151,11 @@ public class AioManager {
     if (player != null) {
       player.setAio(false);
       player.broadcastUserInfo();
-      player.getWarehouse().destroyItemByItemId("", Config.AIO_ITEMID, 1, player, null);
-      ItemInstance item = player.getInventory().destroyItemByItemId("", Config.AIO_ITEMID, 1, player, null);
+      ItemInstance item = null;
+      if (Config.ALLOW_AIO_ITEM) {
+        player.getWarehouse().destroyItemByItemId("", Config.AIO_ITEMID, 1, player, null);
+        item = player.getInventory().destroyItemByItemId("", Config.AIO_ITEMID, 1, player, null);
+      }
       player.sendPacket(new ItemList(player, true));
       player.getInventory().reloadEquippedItems();
       InventoryUpdate iu = new InventoryUpdate();
@@ -189,10 +192,13 @@ public class AioManager {
   }
   
   public static void giveAioItems(Player activeChar) {
+    if (!Config.ALLOW_AIOX_SET_ITEM)
+      return;
     for (int[] reward : Config.AIO_CHAR_ITENS) {
       ItemInstance PhewPew1 = activeChar.getInventory().addItem("Aiox Items", reward[0], reward[1], activeChar, null);
-      activeChar.getInventory().equipItemAndRecord(PhewPew1);
-    } 
+      if (PhewPew1 != null)
+        activeChar.getInventory().equipItemAndRecord(PhewPew1);
+    }
   }
   
   private static class SingletonHolder {

@@ -1,11 +1,13 @@
 package com.l2jmega.gameserver.model.zone.type;
 
 import com.l2jmega.Config;
+import com.l2jmega.commons.concurrent.ThreadPool;
 import com.l2jmega.gameserver.instancemanager.AioManager;
 import com.l2jmega.gameserver.model.actor.Creature;
 import com.l2jmega.gameserver.model.actor.instance.Player;
 import com.l2jmega.gameserver.model.zone.L2SpawnZone;
 import com.l2jmega.gameserver.model.zone.ZoneId;
+import com.l2jmega.gameserver.network.AioProtection;
 import com.l2jmega.gameserver.network.SystemMessageId;
 import com.l2jmega.gameserver.network.serverpackets.EtcStatusUpdate;
 
@@ -76,17 +78,17 @@ public class L2TownZone extends L2SpawnZone
 		
 		character.setInsideZone(ZoneId.TOWN, false);
 		
-		/*  if (character instanceof Player) {
-	    	Player player = (Player)character;
-	    	
-	       if (player.isAio() || AioManager.getInstance().hasAioPrivileges(player.getObjectId())) {
-	          ThreadPool.schedule(new AioProtection(player), 7000L);
-	          player.sendPacket(new EtcStatusUpdate(player));
-	          player.sendSkillList();
-	          player.broadcastUserInfo();
-	        } 
-	       
-	      }  */
+		if (character instanceof Player)
+		{
+			Player player = (Player) character;
+			if (player.isAio() || AioManager.getInstance().hasAioPrivileges(player.getObjectId()))
+			{
+				ThreadPool.schedule(new AioProtection(player), 7000L);
+				player.sendPacket(new EtcStatusUpdate(player));
+				player.sendSkillList();
+				player.broadcastUserInfo();
+			}
+		}
 	}
 	
 	@Override

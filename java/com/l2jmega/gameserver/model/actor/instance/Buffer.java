@@ -109,7 +109,7 @@ public final class Buffer extends Folk
 			{
 				L2Skill skill = SkillTable.getInstance().getInfo(skillid, SkillTable.getInstance().getMaxLevel(skillid));
 				if (skill != null)
-					skill.getEffects(player, player);
+					skill.getEffects(this, player);
 			}
 			
 		}
@@ -121,7 +121,7 @@ public final class Buffer extends Folk
 			{
 				L2Skill skill = SkillTable.getInstance().getInfo(skillid, SkillTable.getInstance().getMaxLevel(skillid));
 				if (skill != null)
-					skill.getEffects(player, player);
+					skill.getEffects(this, player);
 			}
 			
 		}

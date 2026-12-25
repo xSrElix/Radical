@@ -82,7 +82,9 @@ public class AdminAiox implements IAdminCommandHandler
 		            giveAioItems(targetPlayer); 
 		          if (Config.ALLOW_AIO_ITEM) {
 		            targetPlayer.addItem("", Config.AIO_ITEMID, 1, targetPlayer, true);
-		            targetPlayer.getInventory().equipItem(targetPlayer.getInventory().getItemByItemId(Config.AIO_ITEMID));
+		            ItemInstance aioItem = targetPlayer.getInventory().getItemByItemId(Config.AIO_ITEMID);
+		            if (aioItem != null)
+		              targetPlayer.getInventory().equipItem(aioItem);
 		          } 
 		          targetPlayer.sendPacket(new InventoryUpdate());
 		          targetPlayer.sendPacket(new ItemList(targetPlayer, true));
@@ -142,34 +144,38 @@ public class AdminAiox implements IAdminCommandHandler
 		
 	}
 	
-	  public static void nameaio(String ReplaceName, Player player) {
-		    if (ReplaceName == null || ReplaceName == "" || player == null)
-		      return; 
-		    String nameaio = player.getName();
-		    if (nameaio.length() > 0)
-		      nameaio = nameaio.substring(5, nameaio.length()); 
-		    player.setName(nameaio);
-		    player.broadcastUserInfo();
-		    if (player.getClan() != null)
-		      player.getClan().broadcastClanStatus(); 
+	  public static void nameaio(String replaceName, Player player) {
+		    if (replaceName == null || replaceName.isEmpty() || player == null)
+		      return;
+		    String currentName = player.getName();
+		    if (currentName != null && currentName.startsWith(replaceName))
+		    {
+		      player.setName(currentName.substring(replaceName.length()));
+		      player.broadcastUserInfo();
+		      if (player.getClan() != null)
+		        player.getClan().broadcastClanStatus();
+		    }
 		  }
 		  
-		  public static void nameChanger(String ReplaceName, Player player) {
-		    if (ReplaceName == null || ReplaceName == "" || player == null)
-		      return; 
-		    String BitchName = player.getName();
-		    String DaBitchRenamed = ReplaceName + BitchName;
-		    player.setName(DaBitchRenamed);
-		    player.broadcastUserInfo();
-		    if (player.getClan() != null)
-		      player.getClan().broadcastClanStatus(); 
+		  public static void nameChanger(String replaceName, Player player) {
+		    if (replaceName == null || replaceName.isEmpty() || player == null)
+		      return;
+		    String currentName = player.getName();
+		    if (currentName != null && !currentName.startsWith(replaceName))
+		    {
+		      player.setName(replaceName + currentName);
+		      player.broadcastUserInfo();
+		      if (player.getClan() != null)
+		        player.getClan().broadcastClanStatus();
+		    }
 		  }
 		  
 		  public static void giveAioItems(Player activeChar) {
 		    for (int[] reward : Config.AIO_CHAR_ITENS) {
 		      ItemInstance PhewPew1 = activeChar.getInventory().addItem("Aiox Items", reward[0], reward[1], activeChar, null);
-		      activeChar.getInventory().equipItemAndRecord(PhewPew1);
-		    } 
+		      if (PhewPew1 != null)
+		        activeChar.getInventory().equipItemAndRecord(PhewPew1);
+		    }
 		  }
 	
 			/**

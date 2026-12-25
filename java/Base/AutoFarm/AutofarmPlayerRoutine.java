@@ -112,6 +112,8 @@ public class AutofarmPlayerRoutine
 				|| player.isCrafting()
 				|| player.isProcessingTransaction()
 				|| player.isInOlympiadMode()
+				|| player.isAio()
+				|| player.isAioEterno()
 				|| player.isInJail()
 				|| player._inEventTvT
 				|| player._inEventCTF

@@ -8,10 +8,15 @@ import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import com.l2jmega.Config;
 import com.l2jmega.commons.concurrent.ThreadPool;
 
+import com.l2jmega.gameserver.instancemanager.AioManager;
 import com.l2jmega.gameserver.model.actor.Creature;
+import com.l2jmega.gameserver.model.actor.instance.Buffer;
+import com.l2jmega.gameserver.model.actor.instance.CustomBuffer;
 import com.l2jmega.gameserver.model.actor.instance.Player;
+import com.l2jmega.gameserver.model.actor.instance.SchemeBuffer;
 import com.l2jmega.gameserver.model.actor.instance.Servitor;
 import com.l2jmega.gameserver.network.SystemMessageId;
 import com.l2jmega.gameserver.network.serverpackets.AbnormalStatusUpdate;
@@ -117,6 +122,23 @@ public abstract class L2Effect
 		
 		// Support for retail herbs duration when _effected has a Summon
 		int temp = template.period;
+		if (!_skill.isOffensive() && !_skill.isDebuff() && !_skill.isToggle() && env.getCharacter() != null)
+		{
+			final Creature effector = env.getCharacter();
+			if (effector instanceof Player)
+			{
+				final Player effPlayer = (Player) effector;
+				if ((effPlayer.isAio() || AioManager.getInstance().hasAioPrivileges(effPlayer.getObjectId()))
+					&& Config.AIO_SKILLS != null && Config.AIO_SKILLS.containsKey(_skill.getId()))
+				{
+					temp = 7200; // 2 horas (AIO)
+				}
+			}
+			else if (effector instanceof Buffer || effector instanceof SchemeBuffer || effector instanceof CustomBuffer)
+			{
+				temp = 3600; // 1 hora (NPC Buffer)
+			}
+		}
 		
 		if (_skill.getId() > 2277 && _skill.getId() < 2286)
 		{

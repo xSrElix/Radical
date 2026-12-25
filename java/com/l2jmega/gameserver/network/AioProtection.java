@@ -13,7 +13,7 @@ public class AioProtection implements Runnable {
   
   @Override
 public void run() {
-    if (this._activeChar.isOnline() && !this._activeChar.isInsideZone(ZoneId.PEACE)) {
+    if (this._activeChar != null && this._activeChar.isOnline() && !this._activeChar.isInsideZone(ZoneId.PEACE)) {
       this._activeChar.sendPacket(new ExShowScreenMessage("Aio Buffer not allowed outside the peace zone ..", 6000, 2, true));
       this._activeChar.teleToLocation(82849, 147948, -3470, 0);
     } 

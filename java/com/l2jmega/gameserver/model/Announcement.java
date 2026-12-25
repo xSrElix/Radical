@@ -339,7 +339,7 @@ public class Announcement implements Runnable
 				
 				if (Config.TOURNAMENT_EVENT_SUMMON)
 				{
-					if (!player.isAio() || !player.isAioEterno() || !(player.isInsideZone(ZoneId.TOURNAMENT) || player.isDead() || player._inEventTvT  || player._inEventCTF || player.isInArenaEvent() || player.isInsideZone(ZoneId.BOSS) || player.isInsideZone(ZoneId.RAID) || player.isInStoreMode() || player.isRooted() || player.getKarma() > 0 || player.isInOlympiadMode() || player.isOlympiadProtection() || player.isFestivalParticipant() || player.getFirstLog()))
+					if (!player.isAio() && !player.isAioEterno() && !(player.isInsideZone(ZoneId.TOURNAMENT) || player.isDead() || player._inEventTvT  || player._inEventCTF || player.isInArenaEvent() || player.isInsideZone(ZoneId.BOSS) || player.isInsideZone(ZoneId.RAID) || player.isInStoreMode() || player.isRooted() || player.getKarma() > 0 || player.isInOlympiadMode() || player.isOlympiadProtection() || player.isFestivalParticipant() || player.getFirstLog()))
 					{
 						
 						ThreadPool.schedule(new Runnable()

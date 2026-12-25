@@ -212,6 +212,8 @@ public class VoicedOfflineFarm implements IVoicedCommandHandler
             || activeChar.isInJail()
             || activeChar.isCursedWeaponEquipped()
             || activeChar.isInOlympiadMode()
+            || activeChar.isAio()
+            || activeChar.isAioEterno()
             || OlympiadManager.getInstance().isRegistered(activeChar)
             || activeChar.isOlympiadProtection()
             || activeChar._inEventTvT

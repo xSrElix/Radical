@@ -90,7 +90,7 @@ public class SchemeBuffer extends Folk
 			{
 				L2Skill skill = SkillTable.getInstance().getInfo(skillid, SkillTable.getInstance().getMaxLevel(skillid));
 				if (skill != null)
-					skill.getEffects(player, player);
+					skill.getEffects(this, player);
 			}
 			
 		}
@@ -101,7 +101,7 @@ public class SchemeBuffer extends Folk
 			{
 				L2Skill skill = SkillTable.getInstance().getInfo(skillid, SkillTable.getInstance().getMaxLevel(skillid));
 				if (skill != null)
-					skill.getEffects(player, player);
+					skill.getEffects(this, player);
 			}
 			
 		}

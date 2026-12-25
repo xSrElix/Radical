@@ -9391,8 +9391,8 @@ public class Player extends Playable
 		this._AioEternoItemId = itemId;
 	}
 	
-	private boolean _isAioeterno = false;  
-	private boolean _isAio = false;
+	private volatile boolean _isAioeterno = false;
+	private volatile boolean _isAio = false;
 	private int _AioCoinItemId;
 	
 	private int _AioMensalItemId;
@@ -9421,8 +9421,9 @@ public class Player extends Playable
 		for (Integer skillid : Config.AIO_SKILLS.keySet()) {
 			int skilllvl = (Config.AIO_SKILLS.get(skillid)).intValue();
 			L2Skill skill = SkillTable.getInstance().getInfo(skillid.intValue(), skilllvl);
-			removeSkill(skill);
-		} 
+			if (skill != null)
+				removeSkill(skill);
+		}
 	}
 	
 	public boolean isOlympiadStart()
@@ -9660,13 +9661,12 @@ public class Player extends Playable
 			if (isWearingFormalWear)
 				isDisabled = true;
 			
-			if (isAio() || AioManager.getInstance().hasAioPrivileges(getObjectId())){
-				if (Config.USE_AIOX_OUTSIDE_PEACEZONE && !isInsideZone(ZoneId.PEACE)) {
+			if (isAio() || AioManager.getInstance().hasAioPrivileges(getObjectId()))
+			{
+				if (Config.USE_AIOX_OUTSIDE_PEACEZONE && !isInsideZone(ZoneId.PEACE))
 					isDisabled = true;
-				} else 
-					if(isInsideZone(ZoneId.CUSTOM)) {
-						isDisabled = true;
-					} 
+				else if (Config.BLOCK_AIOX_PVPZONE && isInsideZone(ZoneId.CUSTOM))
+					isDisabled = true;
 			}
 			if (getClassId() == ClassId.BISHOP || getClassId() == ClassId.CARDINAL || getClassId() == ClassId.SHILLIEN_ELDER || getClassId() == ClassId.SHILLIEN_SAINT || getClassId() == ClassId.EVAS_SAINT || getClassId() == ClassId.ELVEN_ELDER || getClassId() == ClassId.PROPHET || getClassId() == ClassId.HIEROPHANT)
 				if (isInsideZone(ZoneId.NO_BISHOP))
@@ -12807,7 +12807,10 @@ public class Player extends Playable
 		}
 		
 		if (Aio > 0)
+		{
 			setAio(true);
+			setAioEterno(true);
+		}
 	}
 	
 	/**

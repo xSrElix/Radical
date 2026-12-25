@@ -178,6 +178,8 @@ public class VoicedAutoFarm implements IVoicedCommandHandler
                    || activeChar.isCrafting()
                    || activeChar.isProcessingTransaction()
                    || activeChar.isInOlympiadMode()
+                   || activeChar.isAio()
+                   || activeChar.isAioEterno()
                    || OlympiadManager.getInstance().isRegistered(activeChar)
                    || activeChar.isInJail()
                    || activeChar._inEventTvT
