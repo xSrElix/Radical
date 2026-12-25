@@ -1837,9 +1837,7 @@ public final class Config
 	public static boolean VIP_SKINS;	
 	public static boolean VIP_SKILL;
 	public static boolean VIP_EFFECT;	
-	public static boolean ENABLE_DROP_VIP;
-	public static int VIP_XP_SP_RATES;
-	public static int RATE_DROP_VIP;	
+	public static boolean ENABLE_DROP_VIP;	
 	public static int VIP_30_DAYS_PRICE;
 	public static int VIP_60_DAYS_PRICE;
 	public static int VIP_90_DAYS_PRICE;
@@ -4647,9 +4645,7 @@ public final class Config
 		VIP_SKINS = l2jmega.getProperty("SkinsVIP", false);
 		VIP_SKILL = Boolean.parseBoolean(l2jmega.getProperty("Vip_Skill", "False"));
 		VIP_EFFECT = Boolean.parseBoolean(l2jmega.getProperty("Vip_Effect", "False"));
-		VIP_XP_SP_RATES = l2jmega.getProperty("VipExp/SpRates", 1000);
 		ENABLE_DROP_VIP = Boolean.parseBoolean(l2jmega.getProperty("EnableDropVIP", "False"));
-		RATE_DROP_VIP = l2jmega.getProperty("RateDropVIP", 1);
 		
 		VIP_30_DAYS_PRICE = Integer.parseInt(l2jmega.getProperty("Vip_30_Days_Price", "30"));
 		VIP_60_DAYS_PRICE = Integer.parseInt(l2jmega.getProperty("Vip_60_Days_Price", "60"));

@@ -2341,7 +2341,7 @@ public class TvT implements EventTask
 						player.addItem("Event:", Config.TVT_TOP_KILLER_REWARD, Config.TVT_TOP_KILLER_QTY, player, true);
 						
 						if (player.isVip())
-							player.addItem(_eventName + " Event: " + _eventName, _rewardId, _rewardAmount * Config.RATE_DROP_VIP, player, true);
+							player.addItem(_eventName + " Event: " + _eventName, _rewardId, _rewardAmount * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), player, true);
 						else
 							player.addItem(_eventName + " Event: " + _eventName, _rewardId, _rewardAmount, player, true);
 						
@@ -2356,7 +2356,7 @@ public class TvT implements EventTask
 					else if (teamName != null && (player._teamNameTvT.equals(teamName)))
 					{
 						if (player.isVip())
-							player.addItem(_eventName + " Event: " + _eventName, _rewardId, _rewardAmount * Config.RATE_DROP_VIP, player, true);
+							player.addItem(_eventName + " Event: " + _eventName, _rewardId, _rewardAmount * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), player, true);
 						else
 							player.addItem(_eventName + " Event: " + _eventName, _rewardId, _rewardAmount, player, true);
 						
@@ -2387,7 +2387,7 @@ public class TvT implements EventTask
 							minus_reward = _rewardAmount / 4;
 						
 						if (player.isVip())
-							player.addItem(_eventName + " Event: " + _eventName, _rewardId, minus_reward * Config.RATE_DROP_VIP, player, true);
+							player.addItem(_eventName + " Event: " + _eventName, _rewardId, minus_reward * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), player, true);
 						else
 							player.addItem(_eventName + " Event: " + _eventName, _rewardId, minus_reward, player, true);
 						

@@ -144,14 +144,8 @@ public class Monster extends Attackable
 								{
 									if (Rnd.get(100) <= reward.getRewardChance())
 									{
-										if (member.isVip() && Config.ENABLE_DROP_VIP)
-										{
-											member.addItem("Random Reward", reward.getRewardId(), Rnd.get(reward.getMin(), reward.getMax()) * Config.RATE_DROP_VIP, member, true);
-										}
-										else
-										{
-											member.addItem("item", reward.getRewardId(), Rnd.get(reward.getMin(), reward.getMax()), member, true);
-										}
+										final int count = Math.max(1, (int) Math.round(Rnd.get(reward.getMin(), reward.getMax()) * member.getDropRateMultiplier()));
+										member.addItem("Random Reward", reward.getRewardId(), count, member, true);
 									}
 								}
 								
@@ -159,14 +153,8 @@ public class Monster extends Attackable
 						}
 						else if (Rnd.get(100) <= reward.getRewardChance())
 						{
-							if (player.isVip() && Config.ENABLE_DROP_VIP)
-							{
-								player.addItem("Random Reward", reward.getRewardId(), Rnd.get(reward.getMin(), reward.getMax()) * Config.RATE_DROP_VIP, player, true);
-							}
-							else
-							{
-								player.addItem("item", reward.getRewardId(), Rnd.get(reward.getMin(), reward.getMax()), player, true);
-							}
+							final int count = Math.max(1, (int) Math.round(Rnd.get(reward.getMin(), reward.getMax()) * player.getDropRateMultiplier()));
+							player.addItem("Random Reward", reward.getRewardId(), count, player, true);
 						}
 					}
 				}else if (getNpcId() == Config.monsterId && PartyZoneTask.is_started())
@@ -181,28 +169,16 @@ public class Monster extends Attackable
 								{
 									if (Rnd.get(100) <= reward.getRewardChance())
 									{
-										if (member.isVip() && Config.ENABLE_DROP_VIP)
-										{
-											member.addItem("Random Reward", reward.getRewardId(), Rnd.get(reward.getMin(), reward.getMax()) * Config.RATE_DROP_VIP, member, true);
-										}
-										else
-										{
-											member.addItem("item", reward.getRewardId(), Rnd.get(reward.getMin(), reward.getMax()), member, true);
-										}
+										final int count = Math.max(1, (int) Math.round(Rnd.get(reward.getMin(), reward.getMax()) * member.getDropRateMultiplier()));
+										member.addItem("Random Reward", reward.getRewardId(), count, member, true);
 									}
 								}
 							}
 						}
 						else if (Rnd.get(100) <= reward.getRewardChance())
 						{
-							if (player.isVip() && Config.ENABLE_DROP_VIP)
-							{
-								player.addItem("Random Reward", reward.getRewardId(), Rnd.get(reward.getMin(), reward.getMax()) * Config.RATE_DROP_VIP, player, true);
-							}
-							else
-							{
-								player.addItem("item", reward.getRewardId(), Rnd.get(reward.getMin(), reward.getMax()), player, true);
-							}
+							final int count = Math.max(1, (int) Math.round(Rnd.get(reward.getMin(), reward.getMax()) * player.getDropRateMultiplier()));
+							player.addItem("Random Reward", reward.getRewardId(), count, player, true);
 						}
 					}
 				}

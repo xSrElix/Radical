@@ -358,7 +358,7 @@ public class Arena2x2 implements Runnable
 			if (leader != null && leader.isOnline())
 			{
 				if (leader.isVip())
-					leader.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT * Config.RATE_DROP_VIP, leader, true);
+					leader.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), leader, true);
 				else
 					leader.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT, leader, true);
 				
@@ -373,7 +373,7 @@ public class Arena2x2 implements Runnable
 			if (assist != null && assist.isOnline())
 			{
 				if (assist.isVip())
-					assist.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT * Config.RATE_DROP_VIP, assist, true);
+					assist.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), assist, true);
 				else
 					assist.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT, assist, true);
 				

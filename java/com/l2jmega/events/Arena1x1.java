@@ -294,7 +294,7 @@ public class Arena1x1 implements Runnable
 			if (leader != null && leader.isOnline())
 			{
 				if (leader.isVip())
-					leader.addItem("Arena_Event", Config.ARENA_REWARD_ID_1X1, Config.ARENA_WIN_REWARD_COUNT_1X1 * Config.RATE_DROP_VIP, leader, true);
+					leader.addItem("Arena_Event", Config.ARENA_REWARD_ID_1X1, Config.ARENA_WIN_REWARD_COUNT_1X1 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), leader, true);
 				else
 					leader.addItem("Arena_Event", Config.ARENA_REWARD_ID_1X1, Config.ARENA_WIN_REWARD_COUNT_1X1, leader, true);
 				

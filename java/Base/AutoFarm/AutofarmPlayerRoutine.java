@@ -144,6 +144,7 @@ public class AutofarmPlayerRoutine
 				return;
 			}
 
+			player.updateLastAutoFarmTime();
 			calculatePotions();
 			checkSpoil();
 			targetEligibleCreature();

@@ -544,7 +544,7 @@ public class Arena5x5 implements Runnable
 			if (leader != null && leader.isOnline())
 			{
 				if (leader.isVip())
-					leader.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_5X5 * Config.RATE_DROP_VIP, leader, true);
+					leader.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_5X5 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), leader, true);
 				else
 					leader.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_5X5, leader, true);
 				
@@ -562,7 +562,7 @@ public class Arena5x5 implements Runnable
 			if (assist != null && assist.isOnline())
 			{
 				if (assist.isVip())
-					assist.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_5X5 * Config.RATE_DROP_VIP, assist, true);
+					assist.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_5X5 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), assist, true);
 				else
 					assist.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_5X5, assist, true);
 		
@@ -580,7 +580,7 @@ public class Arena5x5 implements Runnable
 			if (assist2 != null && assist2.isOnline())
 			{
 				if (assist2.isVip())
-					assist2.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_5X5 * Config.RATE_DROP_VIP, assist2, true);
+					assist2.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_5X5 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), assist2, true);
 				else
 					assist2.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_5X5, assist2, true);
 			
@@ -598,7 +598,7 @@ public class Arena5x5 implements Runnable
 			if (assist3 != null && assist3.isOnline())
 			{
 				if (assist3.isVip())
-					assist3.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_5X5 * Config.RATE_DROP_VIP, assist3, true);
+					assist3.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_5X5 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), assist3, true);
 				else
 					assist3.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_5X5, assist3, true);
 		
@@ -616,7 +616,7 @@ public class Arena5x5 implements Runnable
 			if (assist4 != null && assist4.isOnline())
 			{
 				if (assist4.isVip())
-					assist4.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_5X5 * Config.RATE_DROP_VIP, assist4, true);
+					assist4.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_5X5 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), assist4, true);
 				else
 					assist4.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_5X5, assist4, true);
 		
@@ -643,31 +643,31 @@ public class Arena5x5 implements Runnable
 		{
 			if (leader != null && leader.isOnline())
 				if (leader.isVip())
-					leader.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_5X5 * Config.RATE_DROP_VIP, leader, true);
+					leader.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_5X5 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), leader, true);
 				else
 					leader.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_5X5, leader, true);
 			
 			if (assist != null && assist.isOnline())
 				if (assist.isVip())
-					assist.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_5X5 * Config.RATE_DROP_VIP, assist, true);
+					assist.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_5X5 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), assist, true);
 				else
 					assist.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_5X5, assist, true);
 			
 			if (assist2 != null && assist2.isOnline())
 				if (assist2.isVip())
-					assist2.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_5X5 * Config.RATE_DROP_VIP, assist2, true);
+					assist2.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_5X5 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), assist2, true);
 				else
 					assist2.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_5X5, assist2, true);
 			
 			if (assist3 != null && assist3.isOnline())
 				if (assist3.isVip())
-					assist3.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_5X5 * Config.RATE_DROP_VIP, assist3, true);
+					assist3.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_5X5 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), assist3, true);
 				else
 					assist3.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_5X5, assist3, true);
 			
 			if (assist4 != null && assist4.isOnline())
 				if (assist4.isVip())
-					assist4.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_5X5 * Config.RATE_DROP_VIP, assist4, true);
+					assist4.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_5X5 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), assist4, true);
 				else
 					assist4.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_5X5, assist4, true);
 	

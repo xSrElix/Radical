@@ -762,7 +762,7 @@ public class Arena9x9 implements Runnable
 			if (leader != null && leader.isOnline())
 			{
 				if (leader.isVip())
-					leader.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_9X9 * Config.RATE_DROP_VIP, leader, true);
+					leader.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_9X9 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), leader, true);
 				else
 					leader.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_9X9, leader, true);
 			
@@ -780,7 +780,7 @@ public class Arena9x9 implements Runnable
 			if (assist != null && assist.isOnline())
 			{
 				if (assist.isVip())
-					assist.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_9X9 * Config.RATE_DROP_VIP, assist, true);
+					assist.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_9X9 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), assist, true);
 				else
 					assist.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_9X9, assist, true);
 			
@@ -798,7 +798,7 @@ public class Arena9x9 implements Runnable
 			if (assist2 != null && assist2.isOnline())
 			{
 				if (assist2.isVip())
-					assist2.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_9X9 * Config.RATE_DROP_VIP, assist2, true);
+					assist2.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_9X9 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), assist2, true);
 				else
 					assist2.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_9X9, assist2, true);
 			
@@ -816,7 +816,7 @@ public class Arena9x9 implements Runnable
 			if (assist3 != null && assist3.isOnline())
 			{
 				if (assist3.isVip())
-					assist3.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_9X9 * Config.RATE_DROP_VIP, assist3, true);
+					assist3.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_9X9 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), assist3, true);
 				else
 					assist3.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_9X9, assist3, true);
 			
@@ -834,7 +834,7 @@ public class Arena9x9 implements Runnable
 			if (assist4 != null && assist4.isOnline())
 			{
 				if (assist4.isVip())
-					assist4.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_9X9 * Config.RATE_DROP_VIP, assist4, true);
+					assist4.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_9X9 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), assist4, true);
 				else
 					assist4.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_9X9, assist4, true);
 		      
@@ -853,7 +853,7 @@ public class Arena9x9 implements Runnable
 			if (assist5 != null && assist5.isOnline())
 			{
 				if (assist5.isVip())
-					assist5.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_9X9 * Config.RATE_DROP_VIP, assist5, true);
+					assist5.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_9X9 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), assist5, true);
 				else
 					assist5.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_9X9, assist5, true);
 			
@@ -871,7 +871,7 @@ public class Arena9x9 implements Runnable
 			if (assist6 != null && assist6.isOnline())
 			{
 				if (assist6.isVip())
-					assist6.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_9X9 * Config.RATE_DROP_VIP, assist6, true);
+					assist6.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_9X9 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), assist6, true);
 				else
 					assist6.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_9X9, assist6, true);
 			
@@ -889,7 +889,7 @@ public class Arena9x9 implements Runnable
 			if (assist7 != null && assist7.isOnline())
 			{
 				if (assist7.isVip())
-					assist7.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_9X9 * Config.RATE_DROP_VIP, assist7, true);
+					assist7.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_9X9 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), assist7, true);
 				else
 					assist7.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_9X9, assist7, true);
 			
@@ -907,7 +907,7 @@ public class Arena9x9 implements Runnable
 			if (assist8 != null && assist8.isOnline())
 			{
 				if (assist8.isVip())
-					assist8.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_9X9 * Config.RATE_DROP_VIP, assist8, true);
+					assist8.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_9X9 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), assist8, true);
 				else
 					assist8.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_WIN_REWARD_COUNT_9X9, assist8, true);
 			
@@ -939,7 +939,7 @@ public class Arena9x9 implements Runnable
 			if (leader != null && leader.isOnline())
 			{
 				if (leader.isVip())
-					leader.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_9X9 * Config.RATE_DROP_VIP, leader, true);
+					leader.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_9X9 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), leader, true);
 				else
 					leader.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_9X9, leader, true);
 			}
@@ -947,21 +947,21 @@ public class Arena9x9 implements Runnable
 			if (assist != null && assist.isOnline())
 			{
 				if (assist.isVip())
-					assist.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_9X9 * Config.RATE_DROP_VIP, assist, true);
+					assist.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_9X9 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), assist, true);
 				else
 					assist.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_9X9, assist, true);
 			}
 			if (assist2 != null && assist2.isOnline())
 			{
 				if (assist2.isVip())
-					assist2.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_9X9 * Config.RATE_DROP_VIP, assist2, true);
+					assist2.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_9X9 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), assist2, true);
 				else
 					assist2.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_9X9, assist2, true);
 			}
 			if (assist3 != null && assist3.isOnline())
 			{
 				if (assist3.isVip())
-					assist3.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_9X9 * Config.RATE_DROP_VIP, assist3, true);
+					assist3.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_9X9 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), assist3, true);
 				else
 					assist3.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_9X9, assist3, true);
 			}
@@ -969,7 +969,7 @@ public class Arena9x9 implements Runnable
 			if (assist4 != null && assist4.isOnline())
 			{
 				if (assist4.isVip())
-					assist4.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_9X9 * Config.RATE_DROP_VIP, assist4, true);
+					assist4.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_9X9 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), assist4, true);
 				else
 					assist4.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_9X9, assist4, true);
 			}
@@ -977,7 +977,7 @@ public class Arena9x9 implements Runnable
 			if (assist5 != null && assist5.isOnline())
 			{
 				if (assist5.isVip())
-					assist5.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_9X9 * Config.RATE_DROP_VIP, assist5, true);
+					assist5.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_9X9 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), assist5, true);
 				else
 					assist5.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_9X9, assist5, true);
 			}
@@ -985,7 +985,7 @@ public class Arena9x9 implements Runnable
 			if (assist6 != null && assist6.isOnline())
 			{
 				if (assist6.isVip())
-					assist6.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_9X9 * Config.RATE_DROP_VIP, assist6, true);
+					assist6.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_9X9 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), assist6, true);
 				else
 					assist6.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_9X9, assist6, true);
 			}
@@ -993,7 +993,7 @@ public class Arena9x9 implements Runnable
 			if (assist7 != null && assist7.isOnline())
 			{
 				if (assist7.isVip())
-					assist7.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_9X9 * Config.RATE_DROP_VIP, assist7, true);
+					assist7.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_9X9 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), assist7, true);
 				else
 					assist7.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_9X9, assist7, true);
 			}
@@ -1001,7 +1001,7 @@ public class Arena9x9 implements Runnable
 			if (assist8 != null && assist8.isOnline())
 			{
 				if (assist8.isVip())
-					assist8.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_9X9 * Config.RATE_DROP_VIP, assist8, true);
+					assist8.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_9X9 * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), assist8, true);
 				else
 					assist8.addItem("Arena_Event", Config.ARENA_REWARD_ID, Config.ARENA_LOST_REWARD_COUNT_9X9, assist8, true);
 			}

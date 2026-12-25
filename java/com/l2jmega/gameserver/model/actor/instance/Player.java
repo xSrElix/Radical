@@ -14706,6 +14706,34 @@ public class Player extends Playable
    // ------------
 
    private volatile boolean _autoFarm;
+   private volatile long _lastAutoFarmTime = 0L;
+   
+   public void updateLastAutoFarmTime()
+   {
+       _lastAutoFarmTime = System.currentTimeMillis();
+   }
+   
+   public double getFarmRateMultiplier()
+   {
+       if (isInOfflineMode())
+           return isVip() ? Config.VIP_OFFLINE_FARM_RATE : Config.FREE_OFFLINE_FARM_RATE;
+       
+       final boolean autoPenaltyActive = isAutoFarm()
+           || (System.currentTimeMillis() - _lastAutoFarmTime) < (Config.AUTO_FARM_PENALTY_DURATION * 1000L);
+       
+       if (autoPenaltyActive)
+           return isVip() ? Config.VIP_AUTO_FARM_RATE : Config.FREE_AUTO_FARM_RATE;
+       
+       return isVip() ? Config.VIP_MANUAL_FARM_RATE : Config.FREE_MANUAL_FARM_RATE;
+   }
+   
+   public double getDropRateMultiplier()
+   {
+       final double mult = getFarmRateMultiplier();
+       if (!Config.ENABLE_DROP_VIP && isVip() && mult > 1.0)
+           return 1.0;
+       return mult;
+   }
    
    public void setAutoFarm(boolean comm)
    {

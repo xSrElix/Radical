@@ -2442,7 +2442,7 @@ public class CTF implements EventTask
 					{
 						
 						if (player.isVip())
-							player.addItem(_eventName + " Event: " + _eventName, _rewardId, _rewardAmount * Config.RATE_DROP_VIP, player, true);
+							player.addItem(_eventName + " Event: " + _eventName, _rewardId, _rewardAmount * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), player, true);
 						else
 							player.addItem(_eventName + " Event: " + _eventName, _rewardId, _rewardAmount, player, true);
 						
@@ -2464,7 +2464,7 @@ public class CTF implements EventTask
 					{ // TIE
 					
 						if (player.isVip())
-							player.addItem(_eventName + " Event: " + _eventName, _rewardId, _rewardAmount * Config.RATE_DROP_VIP, player, true);
+							player.addItem(_eventName + " Event: " + _eventName, _rewardId, _rewardAmount * (int) Math.round(Config.VIP_MANUAL_FARM_RATE), player, true);
 						else
 							player.addItem(_eventName + " Event: " + _eventName, _rewardId, _rewardAmount, player, true);
 						

@@ -315,11 +315,9 @@ public class Attackable extends Npc
 						sp *= Config.CHAMPION_REWARDS;
 					}
 					
-					if (attacker.isVip())
-					{
-						exp *= Config.VIP_XP_SP_RATES;
-						sp *= Config.VIP_XP_SP_RATES;
-					}
+					final double farmMultiplier = attacker.getFarmRateMultiplier();
+					exp = Math.round(exp * farmMultiplier);
+					sp = (int) Math.round(sp * farmMultiplier);
 					
 					exp *= 1 - penalty;
 					
@@ -768,8 +766,8 @@ public class Attackable extends Npc
 		else
 			dropChance *= isRaid() && !isRaidMinion() ? Config.RATE_DROP_ITEMS_BY_RAID : Config.RATE_DROP_ITEMS;
 		
-		if (lastAttacker != null && lastAttacker.isVip() && Config.ENABLE_DROP_VIP)
-			dropChance *= Config.RATE_DROP_VIP;
+		if (lastAttacker != null)
+			dropChance *= lastAttacker.getDropRateMultiplier();
 		
 		if (isChampion())
 			dropChance *= Config.CHAMPION_REWARDS;
@@ -877,8 +875,8 @@ public class Attackable extends Npc
 			else
 				dropChance *= isRaid() && !isRaidMinion() ? Config.RATE_DROP_ITEMS_BY_RAID : Config.RATE_DROP_ITEMS;
 			
-			if (lastAttacker != null && lastAttacker.isVip() && Config.ENABLE_DROP_VIP)
-				dropChance *= Config.RATE_DROP_VIP;
+			if (lastAttacker != null)
+				dropChance *= lastAttacker.getDropRateMultiplier();
 			
 			if (isChampion())
 				dropChance *= Config.CHAMPION_REWARDS;
@@ -1109,9 +1107,8 @@ public class Attackable extends Npc
 				if (template == null || !template.isStackable())
 					continue;
 				
-				final int count = (player.isVip() && Config.ENABLE_DROP_VIP)
-					? Rnd.get(reward[1], reward[1] * 2) * Config.RATE_DROP_VIP
-					: Rnd.get(reward[1], reward[1] * 2);
+				final int baseCount = Rnd.get(reward[1], reward[1] * 2);
+				final int count = Math.max(1, (int) Math.round(baseCount * player.getDropRateMultiplier()));
 				
 				if (player.getParty() != null)
 					distribute(player, count, player, reward[0]);

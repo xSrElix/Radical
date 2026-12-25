@@ -701,13 +701,15 @@ public class L2Party
 				final double sqLevel = member.getLevel() * member.getLevel();
 				final double preCalculation = (sqLevel / sqLevelSum) * (1 - penalty);
 				
-				final long xp = Math.round(xpReward * preCalculation);
+				final double farmMultiplier = member.getFarmRateMultiplier();
+				final long xp = Math.round(xpReward * preCalculation * farmMultiplier);
+				final int sp = (int) Math.round(spReward * preCalculation * farmMultiplier);
 				
 				// Set new karma.
 				member.updateKarmaLoss(xp);
 				
 				// Add the XP/SP points to the requested party member
-				member.addExpAndSp(xp, (int)(spReward * preCalculation));
+				member.addExpAndSp(xp, sp);
 			}
 			else
 				member.addExpAndSp(0, 0);
