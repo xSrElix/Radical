@@ -44,36 +44,12 @@ public class Frintezza extends L2AttackableAIScript
 	
 	private static final int[][] _invadeLoc =
 	{
-		{
-			174984,
-			-75160,
-			-5104
-		},
-		{
-			174984,
-			-75160,
-			-5104
-		},
-		{
-			173160,
-			-75208,
-			-5104
-		},
-		{
-			173032,
-			-76808,
-			-5104
-		},
-		{
-			175000,
-			-77144,
-			-5104
-		},
-		{
-			175464,
-			-76104,
-			-5104
-		}
+		{ 174102, -76039, -5105 },
+		{ 173235, -76884, -5105 },
+		{ 175003, -76933, -5105 },
+		{ 174196, -76190, -5105 },
+		{ 174013, -76120, -5105 },
+		{ 173263, -75161, -5105 }
 	};
 	
 	private static final int[][] _skill =
@@ -1084,6 +1060,7 @@ public class Frintezza extends L2AttackableAIScript
 	private static int _OnSong = 0;
 	private static int _Abnormal = 0;
 	private static int _OnMorph = 0;
+	private static int _DeathHandled = 0;
 	private static int _Scarlet_x = 0;
 	private static int _Scarlet_y = 0;
 	private static int _Scarlet_z = 0;
@@ -1205,6 +1182,9 @@ public class Frintezza extends L2AttackableAIScript
 				Npc mob = addSpawn(_mobLoc[i][0], _mobLoc[i][1], _mobLoc[i][2], _mobLoc[i][3], _mobLoc[i][4], false, 0L, false);
 				_Room1Mobs.add(mob);
 			}
+			startQuestTimer("room1_spawn2", 1000L, npc, null, false);
+			startQuestTimer("room1_spawn3", 2000L, npc, null, false);
+			startQuestTimer("room1_spawn4", 3000L, npc, null, false);
 		}
 		else if (event.equalsIgnoreCase("room1_spawn2"))
 		{
@@ -1293,6 +1273,17 @@ public class Frintezza extends L2AttackableAIScript
 			if (strongScarlet != null)
 				strongScarlet.deleteMe();
 			
+			if (_frintezzaDummy != null)
+				_frintezzaDummy.deleteMe();
+			if (_overheadDummy != null)
+				_overheadDummy.deleteMe();
+			if (_portraitDummy1 != null)
+				_portraitDummy1.deleteMe();
+			if (_portraitDummy3 != null)
+				_portraitDummy3.deleteMe();
+			if (_scarletDummy != null)
+				_scarletDummy.deleteMe();
+			
 			demon1 = null;
 			demon2 = null;
 			demon3 = null;
@@ -1305,6 +1296,11 @@ public class Frintezza extends L2AttackableAIScript
 			weakScarlet = null;
 			strongScarlet = null;
 			activeScarlet = null;
+			_frintezzaDummy = null;
+			_overheadDummy = null;
+			_portraitDummy1 = null;
+			_portraitDummy3 = null;
+			_scarletDummy = null;
 		}
 		else if (event.equalsIgnoreCase("room3_del"))
 		{
@@ -1318,6 +1314,7 @@ public class Frintezza extends L2AttackableAIScript
 			_OnCheck = 0;
 			_Abnormal = 0;
 			_OnMorph = 0;
+			_DeathHandled = 0;
 			_SecondMorph = 0;
 			_ThirdMorph = 0;
 			_KillHallAlarmDevice = 0;
@@ -1327,17 +1324,20 @@ public class Frintezza extends L2AttackableAIScript
 		}
 		else if (event.equalsIgnoreCase("close"))
 		{
-			// [CUSTOM PvP] Portas permanecem abertas.
+			for (int i = 25150051; i <= 25150058; i++)
+				closeDoor(i);
+			for (int i = 25150061; i <= 25150070; i++)
+				closeDoor(i);
+			closeDoor(25150042);
+			closeDoor(25150043);
+			closeDoor(25150045);
+			closeDoor(25150046);
 		}
 		else if (event.equalsIgnoreCase("loc_check"))
 		{
-			if (GrandBossManager.getInstance().getBossStatus(FRINTEZZA) == FIGHTING)
+			if (npc != null && GrandBossManager.getInstance().getBossStatus(FRINTEZZA) == FIGHTING)
 			{
-				if (!_Zone.isInsideZone(npc))
-				{
-					npc.teleToLocation(174232, -88020, -5116, 0);
-				}
-				if ((npc.getX() < 176532) || (npc.getX() > 176532) || (npc.getY() < -90320) || (npc.getY() > -85720) || (npc.getZ() < -5130))
+				if (!_Zone.isInsideZone(npc) || (npc.getX() < 171932) || (npc.getX() > 176532) || (npc.getY() < -90320) || (npc.getY() > -85720) || (npc.getZ() < -5130))
 				{
 					npc.teleToLocation(174232, -88020, -5116, 0);
 				}
@@ -1419,16 +1419,24 @@ public class Frintezza extends L2AttackableAIScript
 		}
 		else if (event.equalsIgnoreCase("camera_2"))
 		{
-			_Zone.broadcastPacket(new SpecialCamera(_overheadDummy.getObjectId(), 0, 75, -89, 0, 100, 0, 0, 1, 0));
-			startQuestTimer("camera_2b", 0L, _overheadDummy, null, false);
+			if (_overheadDummy != null)
+			{
+				_Zone.broadcastPacket(new SpecialCamera(_overheadDummy.getObjectId(), 0, 75, -89, 0, 100, 0, 0, 1, 0));
+				startQuestTimer("camera_2b", 0L, _overheadDummy, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("camera_2b"))
 		{
-			_Zone.broadcastPacket(new SpecialCamera(_overheadDummy.getObjectId(), 0, 75, -89, 0, 100, 0, 0, 1, 0));
-			startQuestTimer("camera_3", 0L, _overheadDummy, null, false);
+			if (_overheadDummy != null)
+			{
+				_Zone.broadcastPacket(new SpecialCamera(_overheadDummy.getObjectId(), 0, 75, -89, 0, 100, 0, 0, 1, 0));
+				startQuestTimer("camera_3", 0L, _overheadDummy, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("camera_3"))
 		{
+			if (_overheadDummy == null)
+				return null;
 			_Zone.broadcastPacket(new SpecialCamera(_overheadDummy.getObjectId(), 300, 90, -10, 6500, 7000, 0, 0, 1, 0));
 			frintezza = ((GrandBoss) addSpawn(FRINTEZZA, 174240, -89805, -5022, 16048, false, 0L, false));
 			GrandBossManager.getInstance().addBoss(frintezza);
@@ -1456,123 +1464,187 @@ public class Frintezza extends L2AttackableAIScript
 		}
 		else if (event.equalsIgnoreCase("camera_4"))
 		{
-			_Zone.broadcastPacket(new SpecialCamera(_frintezzaDummy.getObjectId(), 1800, 90, 8, 6500, 7000, 0, 0, 1, 0));
-			startQuestTimer("camera_5", 900L, _frintezzaDummy, null, false);
+			if (_frintezzaDummy != null)
+			{
+				_Zone.broadcastPacket(new SpecialCamera(_frintezzaDummy.getObjectId(), 1800, 90, 8, 6500, 7000, 0, 0, 1, 0));
+				startQuestTimer("camera_5", 900L, _frintezzaDummy, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("camera_5"))
 		{
-			_Zone.broadcastPacket(new SpecialCamera(_frintezzaDummy.getObjectId(), 140, 90, 10, 2500, 4500, 0, 0, 1, 0));
-			startQuestTimer("camera_5b", 4000L, _frintezzaDummy, null, false);
+			if (_frintezzaDummy != null)
+			{
+				_Zone.broadcastPacket(new SpecialCamera(_frintezzaDummy.getObjectId(), 140, 90, 10, 2500, 4500, 0, 0, 1, 0));
+				startQuestTimer("camera_5b", 4000L, _frintezzaDummy, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("camera_5b"))
 		{
-			_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 40, 75, -10, 0, 1000, 0, 0, 1, 0));
-			startQuestTimer("camera_6", 0L, frintezza, null, false);
+			if (frintezza != null)
+			{
+				_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 40, 75, -10, 0, 1000, 0, 0, 1, 0));
+				startQuestTimer("camera_6", 0L, frintezza, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("camera_6"))
 		{
-			_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 40, 75, -10, 0, 12000, 0, 0, 1, 0));
-			startQuestTimer("camera_7", 1350L, frintezza, null, false);
+			if (frintezza != null)
+			{
+				_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 40, 75, -10, 0, 12000, 0, 0, 1, 0));
+				startQuestTimer("camera_7", 1350L, frintezza, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("camera_7"))
 		{
-			_Zone.broadcastPacket(new SocialAction(frintezza, 2));
-			startQuestTimer("camera_8", 7000L, frintezza, null, false);
+			if (frintezza != null)
+			{
+				_Zone.broadcastPacket(new SocialAction(frintezza, 2));
+				startQuestTimer("camera_8", 7000L, frintezza, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("camera_8"))
 		{
-			startQuestTimer("camera_9", 1000L, frintezza, null, false);
-			_frintezzaDummy.deleteMe();
-			_frintezzaDummy = null;
+			if (frintezza != null)
+				startQuestTimer("camera_9", 1000L, frintezza, null, false);
+			if (_frintezzaDummy != null)
+			{
+				_frintezzaDummy.deleteMe();
+				_frintezzaDummy = null;
+			}
 		}
 		else if (event.equalsIgnoreCase("camera_9"))
 		{
-			_Zone.broadcastPacket(new SocialAction(demon2, 1));
-			_Zone.broadcastPacket(new SocialAction(demon3, 1));
-			startQuestTimer("camera_9b", 400L, frintezza, null, false);
+			if (demon2 != null)
+				_Zone.broadcastPacket(new SocialAction(demon2, 1));
+			if (demon3 != null)
+				_Zone.broadcastPacket(new SocialAction(demon3, 1));
+			if (frintezza != null)
+				startQuestTimer("camera_9b", 400L, frintezza, null, false);
 		}
 		else if (event.equalsIgnoreCase("camera_9b"))
 		{
-			_Zone.broadcastPacket(new SocialAction(demon1, 1));
-			_Zone.broadcastPacket(new SocialAction(demon4, 1));
-			for (Creature pc : _Zone.getCharactersInside())
+			if (demon1 != null)
+				_Zone.broadcastPacket(new SocialAction(demon1, 1));
+			if (demon4 != null)
+				_Zone.broadcastPacket(new SocialAction(demon4, 1));
+			if (_portraitDummy1 != null && _portraitDummy3 != null)
 			{
-				if (pc instanceof Player)
+				for (Creature pc : _Zone.getCharactersInside())
 				{
-					if (pc.getX() < 174232)
-						pc.broadcastPacket(new SpecialCamera(_portraitDummy1.getObjectId(), 1000, 118, 0, 0, 1000, 0, 0, 1, 0));
-					else
-						pc.broadcastPacket(new SpecialCamera(_portraitDummy3.getObjectId(), 1000, 62, 0, 0, 1000, 0, 0, 1, 0));
+					if (pc instanceof Player)
+					{
+						if (pc.getX() < 174232)
+							pc.broadcastPacket(new SpecialCamera(_portraitDummy1.getObjectId(), 1000, 118, 0, 0, 1000, 0, 0, 1, 0));
+						else
+							pc.broadcastPacket(new SpecialCamera(_portraitDummy3.getObjectId(), 1000, 62, 0, 0, 1000, 0, 0, 1, 0));
+					}
 				}
 			}
-			startQuestTimer("camera_9c", 0L, frintezza, null, false);
+			if (frintezza != null)
+				startQuestTimer("camera_9c", 0L, frintezza, null, false);
 		}
 		else if (event.equalsIgnoreCase("camera_9c"))
 		{
-			for (Creature pc : _Zone.getCharactersInside())
+			if (_portraitDummy1 != null && _portraitDummy3 != null)
 			{
-				if (pc instanceof Player)
+				for (Creature pc : _Zone.getCharactersInside())
 				{
-					if (pc.getX() < 174232)
-						pc.broadcastPacket(new SpecialCamera(_portraitDummy1.getObjectId(), 1000, 118, 0, 0, 10000, 0, 0, 1, 0));
-					else
-						pc.broadcastPacket(new SpecialCamera(_portraitDummy3.getObjectId(), 1000, 62, 0, 0, 10000, 0, 0, 1, 0));
+					if (pc instanceof Player)
+					{
+						if (pc.getX() < 174232)
+							pc.broadcastPacket(new SpecialCamera(_portraitDummy1.getObjectId(), 1000, 118, 0, 0, 10000, 0, 0, 1, 0));
+						else
+							pc.broadcastPacket(new SpecialCamera(_portraitDummy3.getObjectId(), 1000, 62, 0, 0, 10000, 0, 0, 1, 0));
+					}
 				}
 			}
-			startQuestTimer("camera_10", 2000L, frintezza, null, false);
+			if (frintezza != null)
+				startQuestTimer("camera_10", 2000L, frintezza, null, false);
 		}
 		else if (event.equalsIgnoreCase("camera_10"))
 		{
-			_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 240, 90, 0, 0, 1000, 0, 0, 1, 0));
-			startQuestTimer("camera_11", 0L, frintezza, null, false);
+			if (frintezza != null)
+			{
+				_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 240, 90, 0, 0, 1000, 0, 0, 1, 0));
+				startQuestTimer("camera_11", 0L, frintezza, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("camera_11"))
 		{
-			_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 240, 90, 25, 5500, 10000, 0, 0, 1, 0));
-			_Zone.broadcastPacket(new SocialAction(frintezza, 3));
-			_portraitDummy1.deleteMe();
-			_portraitDummy3.deleteMe();
-			_portraitDummy1 = null;
-			_portraitDummy3 = null;
-			startQuestTimer("camera_12", 4500L, frintezza, null, false);
+			if (frintezza != null)
+			{
+				_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 240, 90, 25, 5500, 10000, 0, 0, 1, 0));
+				_Zone.broadcastPacket(new SocialAction(frintezza, 3));
+				startQuestTimer("camera_12", 4500L, frintezza, null, false);
+			}
+			if (_portraitDummy1 != null)
+			{
+				_portraitDummy1.deleteMe();
+				_portraitDummy1 = null;
+			}
+			if (_portraitDummy3 != null)
+			{
+				_portraitDummy3.deleteMe();
+				_portraitDummy3 = null;
+			}
 		}
 		else if (event.equalsIgnoreCase("camera_12"))
 		{
-			_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 100, 195, 35, 0, 10000, 0, 0, 1, 0));
-			startQuestTimer("camera_13", 700L, frintezza, null, false);
+			if (frintezza != null)
+			{
+				_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 100, 195, 35, 0, 10000, 0, 0, 1, 0));
+				startQuestTimer("camera_13", 700L, frintezza, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("camera_13"))
 		{
-			_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 100, 195, 35, 0, 10000, 0, 0, 1, 0));
-			startQuestTimer("camera_14", 1300L, frintezza, null, false);
+			if (frintezza != null)
+			{
+				_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 100, 195, 35, 0, 10000, 0, 0, 1, 0));
+				startQuestTimer("camera_14", 1300L, frintezza, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("camera_14"))
 		{
 			if (frintezza != null)
+			{
 				_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 120, 180, 45, 1500, 10000, 0, 0, 1, 0));
-			_Zone.broadcastPacket(new MagicSkillUse(frintezza, frintezza, 5006, 1, 34000, 0));
-			startQuestTimer("camera_16", 1500L, frintezza, null, false);
+				_Zone.broadcastPacket(new MagicSkillUse(frintezza, frintezza, 5006, 1, 34000, 0));
+				startQuestTimer("camera_16", 1500L, frintezza, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("camera_16"))
 		{
-			_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 520, 135, 45, 8000, 10000, 0, 0, 1, 0));
-			startQuestTimer("camera_17", 7500L, frintezza, null, false);
+			if (frintezza != null)
+			{
+				_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 520, 135, 45, 8000, 10000, 0, 0, 1, 0));
+				startQuestTimer("camera_17", 7500L, frintezza, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("camera_17"))
 		{
-			_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 1500, 110, 25, 10000, 13000, 0, 0, 1, 0));
-			startQuestTimer("camera_18", 9500L, frintezza, null, false);
+			if (frintezza != null)
+			{
+				_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 1500, 110, 25, 10000, 13000, 0, 0, 1, 0));
+				startQuestTimer("camera_18", 9500L, frintezza, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("camera_18"))
 		{
-			_Zone.broadcastPacket(new SpecialCamera(_overheadDummy.getObjectId(), 930, 160, -20, 0, 1000, 0, 0, 1, 0));
-			startQuestTimer("camera_18b", 0L, _overheadDummy, null, false);
+			if (_overheadDummy != null)
+			{
+				_Zone.broadcastPacket(new SpecialCamera(_overheadDummy.getObjectId(), 930, 160, -20, 0, 1000, 0, 0, 1, 0));
+				startQuestTimer("camera_18b", 0L, _overheadDummy, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("camera_18b"))
 		{
+			if (_overheadDummy == null || _scarletDummy == null)
+				return null;
 			_Zone.broadcastPacket(new SpecialCamera(_overheadDummy.getObjectId(), 600, 180, -25, 0, 10000, 0, 0, 1, 0));
 			_Zone.broadcastPacket(new MagicSkillUse(_scarletDummy, _overheadDummy, 5004, 1, 5800, 0));
 			weakScarlet = ((GrandBoss) addSpawn(SCARLET1, 174232, -88020, -5110, 16384, false, 0L, true));
+			GrandBossManager.getInstance().addBoss(weakScarlet);
 			weakScarlet.setIsInvul(true);
 			weakScarlet.setIsImmobilized(true);
 			weakScarlet.disableAllSkills();
@@ -1582,22 +1654,32 @@ public class Frintezza extends L2AttackableAIScript
 		}
 		else if (event.equalsIgnoreCase("camera_19"))
 		{
-			weakScarlet.teleToLocation(174232, -88020, -5110, 0);
+			if (weakScarlet != null)
+				weakScarlet.teleToLocation(174232, -88020, -5110, 0);
 		}
 		else if (event.equalsIgnoreCase("camera_19b"))
 		{
-			_Zone.broadcastPacket(new SpecialCamera(_scarletDummy.getObjectId(), 800, 180, 10, 1000, 10000, 0, 0, 1, 0));
-			startQuestTimer("camera_20", 2100L, _scarletDummy, null, false);
+			if (_scarletDummy != null)
+			{
+				_Zone.broadcastPacket(new SpecialCamera(_scarletDummy.getObjectId(), 800, 180, 10, 1000, 10000, 0, 0, 1, 0));
+				startQuestTimer("camera_20", 2100L, _scarletDummy, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("camera_20"))
 		{
-			_Zone.broadcastPacket(new SpecialCamera(weakScarlet.getObjectId(), 300, 60, 8, 0, 10000, 0, 0, 1, 0));
-			startQuestTimer("camera_21", 2000L, weakScarlet, null, false);
+			if (weakScarlet != null)
+			{
+				_Zone.broadcastPacket(new SpecialCamera(weakScarlet.getObjectId(), 300, 60, 8, 0, 10000, 0, 0, 1, 0));
+				startQuestTimer("camera_21", 2000L, weakScarlet, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("camera_21"))
 		{
-			_Zone.broadcastPacket(new SpecialCamera(weakScarlet.getObjectId(), 500, 90, 10, 3000, 5000, 0, 0, 1, 0));
-			startQuestTimer("camera_22", 3000L, weakScarlet, null, false);
+			if (weakScarlet != null)
+			{
+				_Zone.broadcastPacket(new SpecialCamera(weakScarlet.getObjectId(), 500, 90, 10, 3000, 5000, 0, 0, 1, 0));
+				startQuestTimer("camera_22", 3000L, weakScarlet, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("camera_22"))
 		{
@@ -1614,16 +1696,26 @@ public class Frintezza extends L2AttackableAIScript
 			portrait4.setIsImmobilized(true);
 			portrait4.disableAllSkills();
 			
-			_overheadDummy.deleteMe();
-			_scarletDummy.deleteMe();
-			_overheadDummy = null;
-			_scarletDummy = null;
+			if (_overheadDummy != null)
+			{
+				_overheadDummy.deleteMe();
+				_overheadDummy = null;
+			}
+			if (_scarletDummy != null)
+			{
+				_scarletDummy.deleteMe();
+				_scarletDummy = null;
+			}
 			
-			startQuestTimer("camera_23", 2000L, weakScarlet, null, false);
-			startQuestTimer("start_pc", 2000L, weakScarlet, null, false);
-			startQuestTimer("loc_check", 60000L, weakScarlet, null, true);
-			startQuestTimer("songs_play", 10000 + Rnd.get(10000), frintezza, null, false);
-			startQuestTimer("skill01", 10000 + Rnd.get(10000), weakScarlet, null, false);
+			if (weakScarlet != null)
+			{
+				startQuestTimer("camera_23", 2000L, weakScarlet, null, false);
+				startQuestTimer("start_pc", 2000L, weakScarlet, null, false);
+				startQuestTimer("loc_check", 60000L, weakScarlet, null, true);
+				startQuestTimer("skill01", 10000 + Rnd.get(10000), weakScarlet, null, false);
+			}
+			if (frintezza != null)
+				startQuestTimer("songs_play", 10000 + Rnd.get(10000), frintezza, null, false);
 		}
 		else if (event.equalsIgnoreCase("camera_23"))
 		{
@@ -1698,44 +1790,61 @@ public class Frintezza extends L2AttackableAIScript
 		}
 		else if (event.equalsIgnoreCase("morph_01"))
 		{
-			_Zone.broadcastPacket(new SpecialCamera(weakScarlet.getObjectId(), 250, _Angle, 12, 2000, 15000, 0, 0, 1, 0));
-			startQuestTimer("morph_02", 3000L, weakScarlet, null, false);
+			if (weakScarlet != null)
+			{
+				_Zone.broadcastPacket(new SpecialCamera(weakScarlet.getObjectId(), 250, _Angle, 12, 2000, 15000, 0, 0, 1, 0));
+				startQuestTimer("morph_02", 3000L, weakScarlet, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("morph_02"))
 		{
-			_Zone.broadcastPacket(new SocialAction(weakScarlet, 1));
-			weakScarlet.setRHandId(7903);
-			startQuestTimer("morph_03", 4000L, weakScarlet, null, false);
+			if (weakScarlet != null)
+			{
+				_Zone.broadcastPacket(new SocialAction(weakScarlet, 1));
+				weakScarlet.setRHandId(7903);
+				startQuestTimer("morph_03", 4000L, weakScarlet, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("morph_03"))
 		{
-			startQuestTimer("morph_04", 1500L, weakScarlet, null, false);
+			if (weakScarlet != null)
+				startQuestTimer("morph_04", 1500L, weakScarlet, null, false);
 		}
 		else if (event.equalsIgnoreCase("morph_04"))
 		{
-			_Zone.broadcastPacket(new SocialAction(weakScarlet, 4));
-			L2Skill skill = SkillTable.getInstance().getInfo(5017, 1);
-			if (skill != null)
+			if (weakScarlet != null)
 			{
-				skill.getEffects(weakScarlet, weakScarlet);
+				_Zone.broadcastPacket(new SocialAction(weakScarlet, 4));
+				L2Skill skill = SkillTable.getInstance().getInfo(5017, 1);
+				if (skill != null)
+				{
+					skill.getEffects(weakScarlet, weakScarlet);
+				}
+				startQuestTimer("morph_end", 6000L, weakScarlet, null, false);
+				startQuestTimer("start_pc", 3000L, weakScarlet, null, false);
+				startQuestTimer("start_npc", 3000L, weakScarlet, null, false);
+				startQuestTimer("skill02", 10000 + Rnd.get(10000), weakScarlet, null, false);
 			}
-			startQuestTimer("morph_end", 6000L, weakScarlet, null, false);
-			startQuestTimer("start_pc", 3000L, weakScarlet, null, false);
-			startQuestTimer("start_npc", 3000L, weakScarlet, null, false);
-			startQuestTimer("songs_play", 10000 + Rnd.get(10000), frintezza, null, false);
-			startQuestTimer("skill02", 10000 + Rnd.get(10000), weakScarlet, null, false);
+			if (frintezza != null)
+				startQuestTimer("songs_play", 10000 + Rnd.get(10000), frintezza, null, false);
 		}
 		else if (event.equalsIgnoreCase("morph_05a"))
 		{
-			_Zone.broadcastPacket(new SocialAction(frintezza, 4));
+			if (frintezza != null)
+				_Zone.broadcastPacket(new SocialAction(frintezza, 4));
 		}
 		else if (event.equalsIgnoreCase("morph_05"))
 		{
-			_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 250, 120, 15, 0, 1000, 0, 0, 1, 0));
-			startQuestTimer("morph_06", 0L, frintezza, null, false);
+			if (frintezza != null)
+			{
+				_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 250, 120, 15, 0, 1000, 0, 0, 1, 0));
+				startQuestTimer("morph_06", 0L, frintezza, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("morph_06"))
 		{
+			if (frintezza == null || weakScarlet == null)
+				return null;
 			_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 250, 120, 15, 0, 10000, 0, 0, 1, 0));
 			cancelQuestTimers("loc_check");
 			
@@ -1759,40 +1868,59 @@ public class Frintezza extends L2AttackableAIScript
 		}
 		else if (event.equalsIgnoreCase("morph_07"))
 		{
-			_Zone.broadcastPacket(new MagicSkillUse(frintezza, frintezza, 5006, 1, 34000, 0));
-			_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 500, 70, 15, 3000, 10000, 0, 0, 1, 0));
-			startQuestTimer("morph_08", 3000L, frintezza, null, false);
+			if (frintezza != null)
+			{
+				_Zone.broadcastPacket(new MagicSkillUse(frintezza, frintezza, 5006, 1, 34000, 0));
+				_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 500, 70, 15, 3000, 10000, 0, 0, 1, 0));
+				startQuestTimer("morph_08", 3000L, frintezza, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("morph_08"))
 		{
-			_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 2500, 90, 12, 6000, 10000, 0, 0, 1, 0));
-			startQuestTimer("morph_09", 3000L, frintezza, null, false);
+			if (frintezza != null)
+			{
+				_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 2500, 90, 12, 6000, 10000, 0, 0, 1, 0));
+				startQuestTimer("morph_09", 3000L, frintezza, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("morph_09"))
 		{
-			_Zone.broadcastPacket(new SpecialCamera(weakScarlet.getObjectId(), 250, _Angle, 12, 0, 1000, 0, 0, 1, 0));
-			startQuestTimer("morph_10", 0L, weakScarlet, null, false);
+			if (weakScarlet != null)
+			{
+				_Zone.broadcastPacket(new SpecialCamera(weakScarlet.getObjectId(), 250, _Angle, 12, 0, 1000, 0, 0, 1, 0));
+				startQuestTimer("morph_10", 0L, weakScarlet, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("morph_10"))
 		{
-			_Zone.broadcastPacket(new SpecialCamera(weakScarlet.getObjectId(), 250, _Angle, 12, 0, 10000, 0, 0, 1, 0));
-			startQuestTimer("morph_11", 500L, weakScarlet, null, false);
+			if (weakScarlet != null)
+			{
+				_Zone.broadcastPacket(new SpecialCamera(weakScarlet.getObjectId(), 250, _Angle, 12, 0, 10000, 0, 0, 1, 0));
+				startQuestTimer("morph_11", 500L, weakScarlet, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("morph_11"))
 		{
-			weakScarlet.doDie(weakScarlet);
-			_Zone.broadcastPacket(new SpecialCamera(weakScarlet.getObjectId(), 450, _Angle, 14, 8000, 8000, 0, 0, 1, 0));
-			startQuestTimer("morph_12", 6250L, weakScarlet, null, false);
-			startQuestTimer("morph_13", 7200L, weakScarlet, null, false);
+			if (weakScarlet != null)
+			{
+				weakScarlet.doDie(weakScarlet);
+				_Zone.broadcastPacket(new SpecialCamera(weakScarlet.getObjectId(), 450, _Angle, 14, 8000, 8000, 0, 0, 1, 0));
+				startQuestTimer("morph_12", 6250L, weakScarlet, null, false);
+				startQuestTimer("morph_13", 7200L, weakScarlet, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("morph_12"))
 		{
-			weakScarlet.deleteMe();
-			weakScarlet = null;
+			if (weakScarlet != null)
+			{
+				weakScarlet.deleteMe();
+				weakScarlet = null;
+			}
 		}
 		else if (event.equalsIgnoreCase("morph_13"))
 		{
 			strongScarlet = ((GrandBoss) addSpawn(SCARLET2, _Scarlet_x, _Scarlet_y, _Scarlet_z, _Scarlet_h, false, 0L, false));
+			GrandBossManager.getInstance().addBoss(strongScarlet);
 			strongScarlet.setIsInvul(true);
 			strongScarlet.setIsImmobilized(true);
 			strongScarlet.disableAllSkills();
@@ -1804,62 +1932,83 @@ public class Frintezza extends L2AttackableAIScript
 		}
 		else if (event.equalsIgnoreCase("morph_14"))
 		{
-			startQuestTimer("morph_15", 5100L, strongScarlet, null, false);
+			if (strongScarlet != null)
+				startQuestTimer("morph_15", 5100L, strongScarlet, null, false);
 		}
 		else if (event.equalsIgnoreCase("morph_15"))
 		{
-			_Zone.broadcastPacket(new SocialAction(strongScarlet, 2));
-			
-			_Zone.broadcastPacket(new NpcSay(strongScarlet.getObjectId(), Say2.SHOUT, strongScarlet.getNpcId(), "DIE MORTALS!"));
-			
-			L2Skill skill = SkillTable.getInstance().getInfo(5017, 1);
-			if (skill != null)
+			if (strongScarlet != null)
 			{
-				skill.getEffects(strongScarlet, strongScarlet);
+				_Zone.broadcastPacket(new SocialAction(strongScarlet, 2));
+				_Zone.broadcastPacket(new NpcSay(strongScarlet.getObjectId(), Say2.SHOUT, strongScarlet.getNpcId(), "DIE MORTALS!"));
+				
+				L2Skill skill = SkillTable.getInstance().getInfo(5017, 1);
+				if (skill != null)
+				{
+					skill.getEffects(strongScarlet, strongScarlet);
+				}
+				startQuestTimer("morph_end", 9000L, strongScarlet, null, false);
+				startQuestTimer("start_pc", 6000L, strongScarlet, null, false);
+				startQuestTimer("start_npc", 6000L, strongScarlet, null, false);
+				startQuestTimer("skill03", 10000 + Rnd.get(10000), strongScarlet, null, false);
 			}
-			startQuestTimer("morph_end", 9000L, strongScarlet, null, false);
-			startQuestTimer("start_pc", 6000L, strongScarlet, null, false);
-			startQuestTimer("start_npc", 6000L, strongScarlet, null, false);
-			startQuestTimer("songs_play", 10000 + Rnd.get(10000), frintezza, null, false);
-			startQuestTimer("skill03", 10000 + Rnd.get(10000), strongScarlet, null, false);
+			if (frintezza != null)
+				startQuestTimer("songs_play", 10000 + Rnd.get(10000), frintezza, null, false);
 		}
 		else if (event.equalsIgnoreCase("morph_16"))
 		{
-			_Zone.broadcastPacket(new SpecialCamera(strongScarlet.getObjectId(), 300, _Angle - 180, 5, 0, 7000, 0, 0, 1, 0));
-			startQuestTimer("morph_17", 0L, strongScarlet, null, false);
+			if (strongScarlet != null)
+			{
+				_Zone.broadcastPacket(new SpecialCamera(strongScarlet.getObjectId(), 300, _Angle - 180, 5, 0, 7000, 0, 0, 1, 0));
+				startQuestTimer("morph_17", 0L, strongScarlet, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("morph_17"))
 		{
-			_Zone.broadcastPacket(new SpecialCamera(strongScarlet.getObjectId(), 200, _Angle, 85, 4000, 10000, 0, 0, 1, 0));
-			startQuestTimer("morph_17b", 7400L, frintezza, null, false);
-			startQuestTimer("morph_18", 7500L, frintezza, null, false);
+			if (strongScarlet != null)
+				_Zone.broadcastPacket(new SpecialCamera(strongScarlet.getObjectId(), 200, _Angle, 85, 4000, 10000, 0, 0, 1, 0));
+			if (frintezza != null)
+			{
+				startQuestTimer("morph_17b", 7400L, frintezza, null, false);
+				startQuestTimer("morph_18", 7500L, frintezza, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("morph_17b"))
 		{
-			frintezza.doDie(frintezza);
+			if (frintezza != null)
+				frintezza.doDie(frintezza);
 		}
 		else if (event.equalsIgnoreCase("morph_18"))
 		{
-			_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 100, 120, 5, 0, 7000, 0, 0, 1, 0));
-			startQuestTimer("morph_19", 0L, frintezza, null, false);
+			if (frintezza != null)
+			{
+				_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 100, 120, 5, 0, 7000, 0, 0, 1, 0));
+				startQuestTimer("morph_19", 0L, frintezza, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("morph_19"))
 		{
-			_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 100, 90, 5, 5000, 15000, 0, 0, 1, 0));
-			startQuestTimer("morph_20", 7000L, frintezza, null, false);
-			startQuestTimer("spawn_cubes", 7000L, frintezza, null, false);
+			if (frintezza != null)
+			{
+				_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 100, 90, 5, 5000, 15000, 0, 0, 1, 0));
+				startQuestTimer("morph_20", 7000L, frintezza, null, false);
+				startQuestTimer("spawn_cubes", 7000L, frintezza, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("morph_20"))
 		{
-			_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 900, 90, 25, 7000, 10000, 0, 0, 1, 0));
-			startQuestTimer("start_pc", 7000L, frintezza, null, false);
+			if (frintezza != null)
+			{
+				_Zone.broadcastPacket(new SpecialCamera(frintezza.getObjectId(), 900, 90, 25, 7000, 10000, 0, 0, 1, 0));
+				startQuestTimer("start_pc", 7000L, frintezza, null, false);
+			}
 		}
 		else if (event.equalsIgnoreCase("songs_play"))
 		{
 			if ((frintezza != null) && (!frintezza.isDead()) && (_OnMorph == 0))
 			{
 				_OnSong = Rnd.get(1, 5);
-				if ((_OnSong == 1) && (_ThirdMorph == 1) && (strongScarlet.getCurrentHp() < strongScarlet.getMaxHp() * 0.6D) && (Rnd.get(100) < 80))
+				if ((_OnSong == 1) && (_ThirdMorph == 1) && (strongScarlet != null) && (!strongScarlet.isDead()) && (strongScarlet.getCurrentHp() < strongScarlet.getMaxHp() * 0.6D) && (Rnd.get(100) < 80))
 				{
 					_Zone.broadcastPacket(new MagicSkillUse(frintezza, frintezza, 5007, 1, 32000, 0));
 					startQuestTimer("songs_effect", 5000L, frintezza, null, false);
@@ -1961,17 +2110,21 @@ public class Frintezza extends L2AttackableAIScript
 		}
 		else if (event.equalsIgnoreCase("check_hp"))
 		{
-			if (npc.isDead())
+			if (npc != null && npc.isDead())
 			{
-				_OnMorph = 1;
-				_Zone.broadcastPacket(new PlaySound(1, "BS01_D", npc));
-				
-				startQuestTimer("attack_stop", 0L, frintezza, null, false);
-				startQuestTimer("stop_pc", 0L, npc, null, false);
-				startQuestTimer("stop_npc", 0L, npc, null, false);
-				startQuestTimer("morph_16", 0L, npc, null, false);
+				if (_DeathHandled == 0)
+				{
+					_DeathHandled = 1;
+					_OnMorph = 1;
+					_Zone.broadcastPacket(new PlaySound(1, "BS01_D", npc));
+					
+					startQuestTimer("attack_stop", 0L, frintezza, null, false);
+					startQuestTimer("stop_pc", 0L, npc, null, false);
+					startQuestTimer("stop_npc", 0L, npc, null, false);
+					startQuestTimer("morph_16", 0L, npc, null, false);
+				}
 			}
-			else
+			else if (_DeathHandled == 0)
 			{
 				_CheckDie += 10;
 				if (_CheckDie < 3000)
@@ -1992,10 +2145,9 @@ public class Frintezza extends L2AttackableAIScript
 				if (skill1 != null)
 				{
 					weakScarlet.stopMove(null);
-					weakScarlet.setIsCastingNow(true);
 					weakScarlet.doCast(skill1);
 				}
-				startQuestTimer("skill01", _skill[i][2] + 5000 + Rnd.get(10000), npc, null, false);
+				startQuestTimer("skill01", _skill[i][2] + 5000 + Rnd.get(10000), weakScarlet, null, false);
 			}
 		}
 		else if (event.equalsIgnoreCase("skill02"))
@@ -2012,10 +2164,9 @@ public class Frintezza extends L2AttackableAIScript
 				if (skill2 != null)
 				{
 					weakScarlet.stopMove(null);
-					weakScarlet.setIsCastingNow(true);
 					weakScarlet.doCast(skill2);
 				}
-				startQuestTimer("skill02", _skill[i][2] + 5000 + Rnd.get(10000), npc, null, false);
+				startQuestTimer("skill02", _skill[i][2] + 5000 + Rnd.get(10000), weakScarlet, null, false);
 				if (i == 5)
 					_Abnormal = 1;
 				startQuestTimer("float_effect", 4000L, weakScarlet, null, false);
@@ -2035,20 +2186,19 @@ public class Frintezza extends L2AttackableAIScript
 				if (skill3 != null)
 				{
 					strongScarlet.stopMove(null);
-					strongScarlet.setIsCastingNow(true);
 					strongScarlet.doCast(skill3);
 				}
-				startQuestTimer("skill03", _skill[i][2] + 5000 + Rnd.get(10000), npc, null, false);
+				startQuestTimer("skill03", _skill[i][2] + 5000 + Rnd.get(10000), strongScarlet, null, false);
 				if (i == 10)
 				{
 					_Abnormal = 1;
-					startQuestTimer("float_effect", 3000L, npc, null, false);
+					startQuestTimer("float_effect", 3000L, strongScarlet, null, false);
 				}
 			}
 		}
 		else if (event.equalsIgnoreCase("float_effect"))
 		{
-			if (npc.isCastingNow())
+			if (npc != null && npc.isCastingNow())
 			{
 				startQuestTimer("float_effect", 500L, npc, null, false);
 			}
@@ -2073,7 +2223,8 @@ public class Frintezza extends L2AttackableAIScript
 		}
 		else if (event.equalsIgnoreCase("action"))
 		{
-			_Zone.broadcastPacket(new SocialAction(npc, 1));
+			if (npc != null)
+				_Zone.broadcastPacket(new SocialAction(npc, 1));
 		}
 		else if (event.equalsIgnoreCase("bomber"))
 		{
@@ -2081,35 +2232,19 @@ public class Frintezza extends L2AttackableAIScript
 		}
 		else if (event.equalsIgnoreCase("room_final"))
 		{
-			_Zone.broadcastPacket(new NpcSay(npc.getObjectId(), 1, npc.getNpcId(), "Exceeded his time limit, challenge failed!"));
+			if (npc != null)
+				_Zone.broadcastPacket(new NpcSay(npc.getObjectId(), 1, npc.getNpcId(), "Exceeded his time limit, challenge failed!"));
+			else
+				announceGlobal("Frintezza challenge failed!");
 			
-			cancelQuestTimers("waiting");
-			cancelQuestTimers("frintezza_despawn");
-			startQuestTimer("clean", 1000L, npc, null, false);
-			startQuestTimer("close", 1000L, npc, null, false);
-			startQuestTimer("room1_del", 1000L, npc, null, false);
-			startQuestTimer("room2_del", 1000L, npc, null, false);
-			
-			GrandBossManager.getInstance().setBossStatus(FRINTEZZA, DORMANT);
+			resetInstance(npc);
 		}
 		else if (event.equalsIgnoreCase("frintezza_despawn"))
 		{
 			long temp = System.currentTimeMillis() - _LastAction;
 			if (temp > 900000L)
 			{
-				cancelQuestTimers("waiting");
-				cancelQuestTimers("loc_check");
-				cancelQuestTimers("room_final");
-				cancelQuestTimers("spawn_minion");
-				startQuestTimer("clean", 1000L, npc, null, false);
-				startQuestTimer("close", 1000L, npc, null, false);
-				startQuestTimer("attack_stop", 1000L, npc, null, false);
-				startQuestTimer("room1_del", 1000L, npc, null, false);
-				startQuestTimer("room2_del", 1000L, npc, null, false);
-				startQuestTimer("room3_del", 1000L, npc, null, false);
-				startQuestTimer("minions_despawn", 1000L, npc, null, false);
-				GrandBossManager.getInstance().setBossStatus(FRINTEZZA, DORMANT);
-				cancelQuestTimers("frintezza_despawn");
+				resetInstance(npc);
 			}
 		}
 		else if (event.equalsIgnoreCase("minions_despawn"))
@@ -2117,9 +2252,7 @@ public class Frintezza extends L2AttackableAIScript
 			for (Attackable mob : Minions)
 			{
 				if (mob != null)
-				{
-					mob.decayMe();
-				}
+					mob.deleteMe();
 			}
 			Minions.clear();
 		}
@@ -2127,10 +2260,14 @@ public class Frintezza extends L2AttackableAIScript
 		{
 			if ((npc != null) && (!npc.isDead()) && (frintezza != null) && (!frintezza.isDead()))
 			{
-				Npc mob = addSpawn(npc.getNpcId() + 2, npc.getX(), npc.getY(), npc.getZ(), npc.getHeading(), false, 0L, false);
-				((Attackable) mob).setIsRaidMinion(true);
-				Minions.add((Attackable) mob);
-				startQuestTimer("action", 200L, mob, null, false);
+				Minions.removeIf(m -> m == null || m.isDead());
+				if (Minions.size() < 16)
+				{
+					Npc mob = addSpawn(npc.getNpcId() + 2, npc.getX(), npc.getY(), npc.getZ(), npc.getHeading(), false, 0L, false);
+					((Attackable) mob).setIsRaidMinion(true);
+					Minions.add((Attackable) mob);
+					startQuestTimer("action", 200L, mob, null, false);
+				}
 				startQuestTimer("spawn_minion", 18000L, npc, null, false);
 			}
 		}
@@ -2175,6 +2312,7 @@ public class Frintezza extends L2AttackableAIScript
 		
 		if (status == DORMANT)
 		{
+			startQuestTimer("close", 0L, npc, null, false);
 			startQuestTimer("room1_spawn", 5000, npc, null, false);
 			startQuestTimer("room_final", 3600000, null, null, false);
 			startQuestTimer("frintezza_despawn", 60000, null, null, true);
@@ -2297,13 +2435,21 @@ public class Frintezza extends L2AttackableAIScript
 	{
 		if (npc.getNpcId() == SCARLET2)
 		{
-			_Zone.broadcastPacket(new PlaySound(1, "BS01_D", npc));
+			if (_DeathHandled == 0)
+			{
+				_DeathHandled = 1;
+				_OnMorph = 1;
+				_Zone.broadcastPacket(new PlaySound(1, "BS01_D", npc));
+				
+				startQuestTimer("attack_stop", 0L, frintezza, null, false);
+				startQuestTimer("stop_pc", 0L, npc, null, false);
+				startQuestTimer("stop_npc", 0L, npc, null, false);
+				startQuestTimer("morph_16", 0L, npc, null, false);
+			}
 			
 			announceGlobal("Scarlet van Halisha has fallen! Looting phase started (5 minutes).");
 			
-			startQuestTimer("stop_npc", 0L, npc, null, false);
-			startQuestTimer("morph_16", 0L, npc, null, false);
-			
+			GrandBossManager._announce = false;
 			GrandBossManager.getInstance().setBossStatus(FRINTEZZA, DEAD);
 			
 			long respawnTime;
@@ -2320,11 +2466,16 @@ public class Frintezza extends L2AttackableAIScript
 			cancelQuestTimers("spawn_minion");
 			cancelQuestTimers("frintezza_despawn");
 			cancelQuestTimers("monitor_activity");
+			cancelQuestTimers("loc_check");
+			cancelQuestTimers("room_final");
+			cancelQuestTimers("check_hp");
 			
+			startQuestTimer("stop_effect", 0L, npc, null, false);
 			startQuestTimer("close", 0L, null, null, false);
 			
 			startQuestTimer("rooms_del", 300000L, npc, null, false);
 			startQuestTimer("minions_despawn", 300000L, null, null, false);
+			startQuestTimer("clean", 300000L, null, null, false);
 			
 			startQuestTimer("frintezza_unlock", respawnTime, null, null, false);
 			
@@ -2332,15 +2483,21 @@ public class Frintezza extends L2AttackableAIScript
 			info.set("respawn_time", System.currentTimeMillis() + respawnTime);
 			GrandBossManager.getInstance().setStatsSet(FRINTEZZA, info);
 		}
+		else if (npc.getNpcId() == 29048 || npc.getNpcId() == 29049)
+		{
+			cancelQuestTimer("spawn_minion", npc, null);
+		}
+		else if (npc.getNpcId() == 29050 || npc.getNpcId() == 29051)
+		{
+			Minions.remove(npc);
+		}
 		else if (npc.getNpcId() == 18328)
 		{
 			_KillHallAlarmDevice += 1;
 			if (_KillHallAlarmDevice == 3)
 			{
 				for (int i = 25150051; i <= 25150058; i++)
-				{
-					DoorTable.getInstance().getDoor(i).openMe();
-				}
+					openDoor(i);
 				_Zone.broadcastPacket(new NpcSay(npc.getObjectId(), Say2.SHOUT, npc.getNpcId(), "Alarms destroyed! The path is clear!"));
 				announceGlobal("The Hall Alarms have been destroyed! The challengers advance!");
 			}
@@ -2348,8 +2505,8 @@ public class Frintezza extends L2AttackableAIScript
 			{
 				startQuestTimer("room1_del", 100L, npc, null, false);
 				startQuestTimer("room2_spawn", 100L, npc, null, false);
-				DoorTable.getInstance().getDoor(25150042).openMe();
-				DoorTable.getInstance().getDoor(25150043).openMe();
+				openDoor(25150042);
+				openDoor(25150043);
 			}
 		}
 		else if (npc.getNpcId() == 18339)
@@ -2357,10 +2514,10 @@ public class Frintezza extends L2AttackableAIScript
 			_KillDarkChoirPlayer += 1;
 			if (_KillDarkChoirPlayer == 2)
 			{
+				closeDoor(25150042);
+				closeDoor(25150043);
 				for (int i = 25150061; i <= 25150070; i++)
-				{
-					DoorTable.getInstance().getDoor(i).openMe();
-				}
+					openDoor(i);
 				startQuestTimer("room2_spawn2", 1000L, npc, null, false);
 			}
 		}
@@ -2370,13 +2527,12 @@ public class Frintezza extends L2AttackableAIScript
 			if (_KillDarkChoirCaptain == 8)
 			{
 				startQuestTimer("room2_del", 100L, npc, null, false);
-				DoorTable.getInstance().getDoor(25150045).openMe();
-				DoorTable.getInstance().getDoor(25150046).openMe();
+				openDoor(25150045);
+				openDoor(25150046);
 				
 				announceGlobal("The Dark Choir Captains have fallen! Frintezza awaits!");
 				
 				startQuestTimer("waiting", Config.WAIT_TIME_FRINTEZZA, npc, null, false);
-				waiter(Config.WAIT_TIME_FRINTEZZA);
 				if (GrandBossManager.getInstance().getBossStatus(FRINTEZZA) == WAITING)
 				{
 					GrandBossManager._announce = true;
@@ -2386,6 +2542,66 @@ public class Frintezza extends L2AttackableAIScript
 			}
 		}
 		return super.onKill(npc, killer, isPet);
+	}
+	
+	private static void openDoor(int doorId)
+	{
+		var door = DoorTable.getInstance().getDoor(doorId);
+		if (door != null)
+			door.openMe();
+	}
+	
+	private static void closeDoor(int doorId)
+	{
+		var door = DoorTable.getInstance().getDoor(doorId);
+		if (door != null)
+			door.closeMe();
+	}
+	
+	private void resetInstance(Npc npc)
+	{
+		GrandBossManager._announce = false;
+		
+		for (String timer : new String[]
+		{
+			"waiting", "loc_check", "room_final", "spawn_minion", "monitor_activity", "frintezza_despawn",
+			"attack_stop", "songs_play", "songs_effect", "stop_effect", "float_effect",
+			"skill01", "skill02", "skill03", "check_hp", "bomber", "action", "spawn_cubes",
+			"camera_1", "camera_2", "camera_2b", "camera_3", "camera_4", "camera_5", "camera_5b",
+			"camera_6", "camera_7", "camera_8", "camera_9", "camera_9b", "camera_9c", "camera_10",
+			"camera_11", "camera_12", "camera_13", "camera_14", "camera_16", "camera_17",
+			"camera_18", "camera_18b", "camera_19", "camera_19b", "camera_20", "camera_21", "camera_22", "camera_23",
+			"morph_01", "morph_02", "morph_03", "morph_04", "morph_05a", "morph_05", "morph_06",
+			"morph_07", "morph_08", "morph_09", "morph_10", "morph_11", "morph_12", "morph_13",
+			"morph_14", "morph_15", "morph_16", "morph_17", "morph_17b", "morph_18", "morph_19", "morph_20", "morph_end"
+		})
+		{
+			cancelQuestTimers(timer);
+		}
+		
+		for (Creature cha : _Zone.getCharactersInside())
+		{
+			if (cha instanceof Player)
+			{
+				cha.stopAbnormalEffect(AbnormalEffect.DANCE_STUNNED);
+				cha.stopAbnormalEffect(AbnormalEffect.FLOATING_ROOT);
+				cha.enableAllSkills();
+				cha.setIsImmobilized(false);
+				cha.setIsParalyzed(false);
+			}
+		}
+		_Abnormal = 0;
+		
+		_Zone.oustAllPlayers();
+		
+		startQuestTimer("close", 0L, npc, null, false);
+		startQuestTimer("room1_del", 0L, npc, null, false);
+		startQuestTimer("room2_del", 0L, npc, null, false);
+		startQuestTimer("rooms_del", 0L, npc, null, false);
+		startQuestTimer("minions_despawn", 0L, npc, null, false);
+		startQuestTimer("clean", 100L, npc, null, false);
+		
+		GrandBossManager.getInstance().setBossStatus(FRINTEZZA, DORMANT);
 	}
 	
 	public static void waiter(long interval)
