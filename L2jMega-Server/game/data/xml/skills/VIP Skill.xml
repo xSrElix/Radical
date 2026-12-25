@@ -9,12 +9,12 @@
 		<set name="is_oly_restricted" val="true" />
 		<for>
 			<effect count="0x7fffffff" name="VipBuff" time="3" val="0">
-			<mul order="0x30" stat="pAtk" val="1.05" />
-			<mul order="0x30" stat="mAtk" val="1.05" />
-			<mul order="0x30" stat="pDef" val="1.05" />
-			<mul order="0x30" stat="mDef" val="1.05" />
-			<mul order="0x30" stat="maxHp" val="1.05"/> 
-			<mul order="0x30" stat="maxCp" val="1.05"/> 			
+			<add order="0x40" stat="pAtk" val="200" />
+			<add order="0x40" stat="mAtk" val="200" />
+			<add order="0x40" stat="pDef" val="100" />
+			<add order="0x40" stat="mDef" val="100" />
+			<add order="0x40" stat="maxHp" val="500"/> 
+			<add order="0x40" stat="maxCp" val="200"/> 			
  			</effect>
 		</for>
 	</skill>

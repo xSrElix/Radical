@@ -952,7 +952,7 @@
 		<set name="nextActionAttack" val="true" />
 		<set name="weaponsAllowed" val="DAGGER"/>
 		<set name="magicLvl" val="76"/>
-		<set name="power" val="30000"/>
+		<set name="power" val="500"/>
 		<set name="target" val="TARGET_ONE"/>
 		<set name="skillType" val="BLOW"/>
 		<set name="operateType" val="OP_ACTIVE"/>
@@ -962,7 +962,7 @@
 		<set name="condition" val="16"/>
 		<set name="lethal1" val="2"/>
 		<set name="lethal2" val="1"/>
-		<set name="SSBoost" val="10.0" />
+		<set name="SSBoost" val="2.0" />
 		<set name="hitTime" val="1800"/>
 		<set name="baseCritRate" val="15"/>
 	</skill>
