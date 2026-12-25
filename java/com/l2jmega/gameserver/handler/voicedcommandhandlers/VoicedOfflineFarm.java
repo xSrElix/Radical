@@ -88,6 +88,11 @@ public class VoicedOfflineFarm implements IVoicedCommandHandler
 
         // ==================== VERIFICA LIMITE POR IP CORRETAMENTE ====================
         boolean isVip = VipManager.getInstance().hasVipPrivileges(activeChar.getObjectId());
+        if (Config.OFFLINE_FARM_ONLY_VIP && !isVip)
+        {
+            activeChar.sendMessage("O Offline Farm está disponível apenas para jogadores VIP.");
+            return true;
+        }
         int maxOfflineAllowed = isVip ? Config.OFFLINE_FARM_VIP_MAX_ACCOUNTS_PER_IP : Config.OFFLINE_FARM_FREE_MAX_ACCOUNTS_PER_IP;
         String myIp = client.getConnection().getInetAddress().getHostAddress();
 

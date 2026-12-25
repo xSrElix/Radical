@@ -184,6 +184,14 @@ public final class Config
 
 	public static boolean OFFLINE_FARM_ONLY_VIP;                      // Só VIP pode usar .offline
 	
+	public static double FREE_MANUAL_FARM_RATE;
+	public static double FREE_AUTO_FARM_RATE;
+	public static double FREE_OFFLINE_FARM_RATE;
+	public static double VIP_MANUAL_FARM_RATE;
+	public static double VIP_AUTO_FARM_RATE;
+	public static double VIP_OFFLINE_FARM_RATE;
+	public static int    AUTO_FARM_PENALTY_DURATION;
+	
 	// DUAL CLASSE
 	public static boolean KEEP_SUBCLASS_SKILLS;
 	
@@ -1831,8 +1839,6 @@ public final class Config
 	public static boolean VIP_EFFECT;	
 	public static boolean ENABLE_DROP_VIP;
 	public static int VIP_XP_SP_RATES;
-	public static String DROP_ITEM_VIP;
-	public static List<Integer> DROP_LIST_VIP;
 	public static int RATE_DROP_VIP;	
 	public static int VIP_30_DAYS_PRICE;
 	public static int VIP_60_DAYS_PRICE;
@@ -4531,7 +4537,7 @@ public final class Config
 	    ExProperties offlinefarm = initProperties("./config/custom/OfflineFarm.properties");
 
 	    OFFLINE_FARM_ENABLED                    = offlinefarm.getProperty("OfflineFarmEnabled", true);
-	    OFFLINE_FARM_REQUIRE_AUTOFARM           = offlinefarm.getProperty("RequireAutoFarm", false);
+	    OFFLINE_FARM_REQUIRE_AUTOFARM           = offlinefarm.getProperty("RequireAutoFarmActive", true);
 	    OFFLINE_FARM_ITEM_ID                    = offlinefarm.getProperty("OfflineFarmItemId", 4356);
 	    OFFLINE_FARM_ITEM_COUNT                 = offlinefarm.getProperty("OfflineFarmItemCount", 1);
 	    
@@ -4544,6 +4550,14 @@ public final class Config
 	    OFFLINE_FARM_TITLE_COLOR                = Integer.decode("0x" + offlinefarm.getProperty("OfflineFarmTitleColor", "00FF00"));
 
 	    OFFLINE_FARM_ONLY_VIP                   = offlinefarm.getProperty("OfflineFarmOnlyVip", true);
+	    
+	    FREE_MANUAL_FARM_RATE                   = offlinefarm.getProperty("FreeManualFarmRate", 1.0);
+	    FREE_AUTO_FARM_RATE                     = offlinefarm.getProperty("FreeAutoFarmRate", 0.7);
+	    FREE_OFFLINE_FARM_RATE                  = offlinefarm.getProperty("FreeOfflineFarmRate", 0.5);
+	    VIP_MANUAL_FARM_RATE                    = offlinefarm.getProperty("VipManualFarmRate", 2.0);
+	    VIP_AUTO_FARM_RATE                      = offlinefarm.getProperty("VipAutoFarmRate", 1.5);
+	    VIP_OFFLINE_FARM_RATE                   = offlinefarm.getProperty("VipOfflineFarmRate", 1.3);
+	    AUTO_FARM_PENALTY_DURATION              = offlinefarm.getProperty("AutoFarmPenaltyDuration", 15);
 	}
 	
 	/**
@@ -4635,10 +4649,6 @@ public final class Config
 		VIP_EFFECT = Boolean.parseBoolean(l2jmega.getProperty("Vip_Effect", "False"));
 		VIP_XP_SP_RATES = l2jmega.getProperty("VipExp/SpRates", 1000);
 		ENABLE_DROP_VIP = Boolean.parseBoolean(l2jmega.getProperty("EnableDropVIP", "False"));
-		DROP_ITEM_VIP = l2jmega.getProperty("ListDropVIPItens", "");
-		DROP_LIST_VIP = new ArrayList<>();
-		for (String itemId : DROP_ITEM_VIP.split(","))
-			DROP_LIST_VIP.add(Integer.parseInt(itemId));
 		RATE_DROP_VIP = l2jmega.getProperty("RateDropVIP", 1);
 		
 		VIP_30_DAYS_PRICE = Integer.parseInt(l2jmega.getProperty("Vip_30_Days_Price", "30"));
