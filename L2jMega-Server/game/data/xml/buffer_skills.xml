@@ -94,20 +94,4 @@
 		<buff id="1364" price="0" desc="Increases Critical power."/><!-- Eye of Pa'agrio -->
 		<buff id="1365" price="0" desc="Increases M. Atk."/><!-- The Soul of Pa'agrio -->
 	</category>
-		<category type="Special">
-		<buff id="1363" price="0" desc="Increases combat abilities."/><!-- Chant of Victory -->
-		<buff id="1413" price="0" desc="Increases mage abilities."/><!-- Magnus' Chant -->
-		<buff id="1355" price="0" desc="Increases mage abilities."/><!-- Prophecy of Water -->
-		<buff id="1356" price="0" desc="Increases fighter abilities."/><!-- Prophecy of Fire -->
-		<buff id="1357" price="0" desc="Increases dagger abilities."/><!-- Prophecy of Wind -->
-		<buff id="4700" price="0" desc="Increases P. Atk."/><!-- Gift of Queen -->
-		<buff id="4699" price="0" desc="Increases Critical Atk."/><!-- Blessing of Queen -->
-		<buff id="4703" price="0" desc="Reduces magic skill recovery."/><!-- Gift of Seraphim -->
-		<buff id="4702" price="0" desc="Increases MP Regenaration."/><!-- Blessing of Seraphim -->
-		<!--		<buff id="4552" price="0" desc="Increase Accuracy, decreased Evasion."/>Hot Springs Cholera -->
-		<!--		<buff id="4551" price="0" desc="Increase critical, decreased pDef."/> Hot Springs Rheumatism -->
-		<!--		<buff id="4553" price="0" desc="Increased AtkSpd, decreased pAtk."/> Hot Springs Flu -->
-		<!--		<buff id="4554" price="0" desc="Increase CastSpd, decreased MP."/>Hot Spring Malaria -->
-		<!--<buff id="1374" price="0" desc="Heroic Valor."/>Heroic Valor -->
-	</category>
 </list>
