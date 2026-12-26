@@ -9579,13 +9579,12 @@ public class Player extends Playable
 		
 		if (store)
 		{
-			try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+			try (Connection con = L2DatabaseFactory.getInstance().getConnection();
+				PreparedStatement statement = con.prepareStatement(UPDATE_NOBLESS))
 			{
-				PreparedStatement statement = con.prepareStatement(UPDATE_NOBLESS);
 				statement.setBoolean(1, val);
 				statement.setInt(2, getObjectId());
 				statement.executeUpdate();
-				statement.close();
 			}
 			catch (Exception e)
 			{
@@ -9593,7 +9592,7 @@ public class Player extends Playable
 			}
 		}
 		
-		int pledgeClass = 0;
+		int pledgeClass = getPledgeClass();
 		if (isNoble() && pledgeClass < 5)
 			pledgeClass = 5;
 		

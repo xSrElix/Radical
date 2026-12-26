@@ -69,128 +69,229 @@ public class Q241_PossessorOfAPreciousSoul extends Quest
 		// Talien
 		if (event.equalsIgnoreCase("31739-03.htm"))
 		{
-			st.setState(STATE_STARTED);
-			st.set("cond", "1");
-			st.playSound(QuestState.SOUND_ACCEPT);
-		}
-		else if (event.equalsIgnoreCase("31739-07.htm"))
-		{
-			st.set("cond", "5");
-			st.playSound(QuestState.SOUND_MIDDLE);
-			st.takeItems(LEGEND_OF_SEVENTEEN, 1);
-		}
-		else if (event.equalsIgnoreCase("31739-10.htm"))
-		{
-			st.set("cond", "9");
-			st.playSound(QuestState.SOUND_MIDDLE);
-			st.takeItems(ECHO_CRYSTAL, 1);
-		}
-		else if (event.equalsIgnoreCase("31739-13.htm"))
-		{
-			st.set("cond", "11");
-			st.playSound(QuestState.SOUND_MIDDLE);
-			st.takeItems(POETRY_BOOK, 1);
-		}
-		// Gabrielle
-		else if (event.equalsIgnoreCase("30753-02.htm"))
-		{
-			st.set("cond", "2");
-			st.playSound(QuestState.SOUND_MIDDLE);
-		}
-		// Gilmore
-		else if (event.equalsIgnoreCase("30754-02.htm"))
-		{
-			st.set("cond", "3");
-			st.playSound(QuestState.SOUND_MIDDLE);
-		}
-		// Kantabilon
-		else if (event.equalsIgnoreCase("31042-02.htm"))
-		{
-			st.set("cond", "6");
-			st.playSound(QuestState.SOUND_MIDDLE);
-		}
-		else if (event.equalsIgnoreCase("31042-05.htm"))
-		{
-			st.set("cond", "8");
-			st.playSound(QuestState.SOUND_MIDDLE);
-			st.takeItems(MALRUK_SUCCUBUS_CLAW, -1);
-			st.giveItems(ECHO_CRYSTAL, 1);
-		}
-		// Stedmiel
-		else if (event.equalsIgnoreCase("30692-02.htm"))
-		{
-			st.set("cond", "10");
-			st.playSound(QuestState.SOUND_MIDDLE);
-			st.giveItems(POETRY_BOOK, 1);
-		}
-		// Virgil
-		else if (event.equalsIgnoreCase("31742-02.htm"))
-		{
-			st.set("cond", "12");
-			st.playSound(QuestState.SOUND_MIDDLE);
-		}
-		else if (event.equalsIgnoreCase("31742-05.htm"))
-		{
-			st.set("cond", "18");
-			st.playSound(QuestState.SOUND_MIDDLE);
-		}
-		// Ogmar
-		else if (event.equalsIgnoreCase("31744-02.htm"))
-		{
-			st.set("cond", "13");
-			st.playSound(QuestState.SOUND_MIDDLE);
-		}
-		// Rahorakti
-		else if (event.equalsIgnoreCase("31336-02.htm"))
-		{
-			st.set("cond", "14");
-			st.playSound(QuestState.SOUND_MIDDLE);
-		}
-		else if (event.equalsIgnoreCase("31336-05.htm"))
-		{
-			st.set("cond", "16");
-			st.playSound(QuestState.SOUND_MIDDLE);
-			st.takeItems(CRIMSON_MOSS, -1);
-			st.giveItems(RAHORAKTI_MEDICINE, 1);
-		}
-		// Kassandra
-		else if (event.equalsIgnoreCase("31743-02.htm"))
-		{
-			st.set("cond", "17");
-			st.playSound(QuestState.SOUND_MIDDLE);
-			st.takeItems(RAHORAKTI_MEDICINE, 1);
-		}
-		// Caradine
-		else if (event.equalsIgnoreCase("31740-02.htm"))
-		{
-			st.set("cond", "19");
-			st.playSound(QuestState.SOUND_MIDDLE);
-		}
-		else if (event.equalsIgnoreCase("31740-05.htm"))
-		{
-			st.giveItems(VIRGIL_LETTER, 1);
-			st.rewardExpAndSp(263043, 0);
-			player.broadcastPacket(new SocialAction(player, 3));
-			st.playSound(QuestState.SOUND_FINISH);
-			st.exitQuest(false);
-		}
-		// Noel
-		else if (event.equalsIgnoreCase("31272-02.htm"))
-		{
-			st.set("cond", "20");
-			st.playSound(QuestState.SOUND_MIDDLE);
-		}
-		else if (event.equalsIgnoreCase("31272-05.htm"))
-		{
-			if (st.hasQuestItems(HELLFIRE_OIL) && st.getQuestItemsCount(LUNARGENT) >= 5)
+			if (st.getState() == STATE_CREATED && player.isSubClassActive() && player.getLevel() >= 50)
 			{
-				st.set("cond", "21");
-				st.playSound(QuestState.SOUND_MIDDLE);
-				st.takeItems(LUNARGENT, 5);
-				st.takeItems(HELLFIRE_OIL, 1);
+				st.setState(STATE_STARTED);
+				st.set("cond", "1");
+				st.playSound(QuestState.SOUND_ACCEPT);
 			}
 			else
-				htmltext = "31272-07.htm";
+				return getNoQuestMsg();
+		}
+		else
+		{
+			if (!st.isStarted() || !player.isSubClassActive())
+				return getNoQuestMsg();
+			
+			final int cond = st.getInt("cond");
+			
+			if (event.equalsIgnoreCase("31739-07.htm"))
+			{
+				if (cond == 4 && st.hasQuestItems(LEGEND_OF_SEVENTEEN))
+				{
+					st.set("cond", "5");
+					st.playSound(QuestState.SOUND_MIDDLE);
+					st.takeItems(LEGEND_OF_SEVENTEEN, 1);
+				}
+				else
+					return getNoQuestMsg();
+			}
+			else if (event.equalsIgnoreCase("31739-10.htm"))
+			{
+				if (cond == 8 && st.hasQuestItems(ECHO_CRYSTAL))
+				{
+					st.set("cond", "9");
+					st.playSound(QuestState.SOUND_MIDDLE);
+					st.takeItems(ECHO_CRYSTAL, 1);
+				}
+				else
+					return getNoQuestMsg();
+			}
+			else if (event.equalsIgnoreCase("31739-13.htm"))
+			{
+				if (cond == 10 && st.hasQuestItems(POETRY_BOOK))
+				{
+					st.set("cond", "11");
+					st.playSound(QuestState.SOUND_MIDDLE);
+					st.takeItems(POETRY_BOOK, 1);
+				}
+				else
+					return getNoQuestMsg();
+			}
+			// Gabrielle
+			else if (event.equalsIgnoreCase("30753-02.htm"))
+			{
+				if (cond == 1)
+				{
+					st.set("cond", "2");
+					st.playSound(QuestState.SOUND_MIDDLE);
+				}
+				else
+					return getNoQuestMsg();
+			}
+			// Gilmore
+			else if (event.equalsIgnoreCase("30754-02.htm"))
+			{
+				if (cond == 2)
+				{
+					st.set("cond", "3");
+					st.playSound(QuestState.SOUND_MIDDLE);
+				}
+				else
+					return getNoQuestMsg();
+			}
+			// Kantabilon
+			else if (event.equalsIgnoreCase("31042-02.htm"))
+			{
+				if (cond == 5)
+				{
+					st.set("cond", "6");
+					st.playSound(QuestState.SOUND_MIDDLE);
+				}
+				else
+					return getNoQuestMsg();
+			}
+			else if (event.equalsIgnoreCase("31042-05.htm"))
+			{
+				if (cond == 7 && st.getQuestItemsCount(MALRUK_SUCCUBUS_CLAW) >= 10)
+				{
+					st.set("cond", "8");
+					st.playSound(QuestState.SOUND_MIDDLE);
+					st.takeItems(MALRUK_SUCCUBUS_CLAW, -1);
+					st.giveItems(ECHO_CRYSTAL, 1);
+				}
+				else
+					return getNoQuestMsg();
+			}
+			// Stedmiel
+			else if (event.equalsIgnoreCase("30692-02.htm"))
+			{
+				if (cond == 9)
+				{
+					st.set("cond", "10");
+					st.playSound(QuestState.SOUND_MIDDLE);
+					st.giveItems(POETRY_BOOK, 1);
+				}
+				else
+					return getNoQuestMsg();
+			}
+			// Virgil
+			else if (event.equalsIgnoreCase("31742-02.htm"))
+			{
+				if (cond == 11)
+				{
+					st.set("cond", "12");
+					st.playSound(QuestState.SOUND_MIDDLE);
+				}
+				else
+					return getNoQuestMsg();
+			}
+			else if (event.equalsIgnoreCase("31742-05.htm"))
+			{
+				if (cond == 17)
+				{
+					st.set("cond", "18");
+					st.playSound(QuestState.SOUND_MIDDLE);
+				}
+				else
+					return getNoQuestMsg();
+			}
+			// Ogmar
+			else if (event.equalsIgnoreCase("31744-02.htm"))
+			{
+				if (cond == 12)
+				{
+					st.set("cond", "13");
+					st.playSound(QuestState.SOUND_MIDDLE);
+				}
+				else
+					return getNoQuestMsg();
+			}
+			// Rahorakti
+			else if (event.equalsIgnoreCase("31336-02.htm"))
+			{
+				if (cond == 13)
+				{
+					st.set("cond", "14");
+					st.playSound(QuestState.SOUND_MIDDLE);
+				}
+				else
+					return getNoQuestMsg();
+			}
+			else if (event.equalsIgnoreCase("31336-05.htm"))
+			{
+				if (cond == 15 && st.getQuestItemsCount(CRIMSON_MOSS) >= 5)
+				{
+					st.set("cond", "16");
+					st.playSound(QuestState.SOUND_MIDDLE);
+					st.takeItems(CRIMSON_MOSS, -1);
+					st.giveItems(RAHORAKTI_MEDICINE, 1);
+				}
+				else
+					return getNoQuestMsg();
+			}
+			// Kassandra
+			else if (event.equalsIgnoreCase("31743-02.htm"))
+			{
+				if (cond == 16 && st.hasQuestItems(RAHORAKTI_MEDICINE))
+				{
+					st.set("cond", "17");
+					st.playSound(QuestState.SOUND_MIDDLE);
+					st.takeItems(RAHORAKTI_MEDICINE, 1);
+				}
+				else
+					return getNoQuestMsg();
+			}
+			// Caradine
+			else if (event.equalsIgnoreCase("31740-02.htm"))
+			{
+				if (cond == 18)
+				{
+					st.set("cond", "19");
+					st.playSound(QuestState.SOUND_MIDDLE);
+				}
+				else
+					return getNoQuestMsg();
+			}
+			else if (event.equalsIgnoreCase("31740-05.htm"))
+			{
+				if (cond == 21)
+				{
+					st.giveItems(VIRGIL_LETTER, 1);
+					st.rewardExpAndSp(263043, 0);
+					player.broadcastPacket(new SocialAction(player, 3));
+					st.playSound(QuestState.SOUND_FINISH);
+					st.exitQuest(false);
+				}
+				else
+					return getNoQuestMsg();
+			}
+			// Noel
+			else if (event.equalsIgnoreCase("31272-02.htm"))
+			{
+				if (cond == 19)
+				{
+					st.set("cond", "20");
+					st.playSound(QuestState.SOUND_MIDDLE);
+				}
+				else
+					return getNoQuestMsg();
+			}
+			else if (event.equalsIgnoreCase("31272-05.htm"))
+			{
+				if (cond != 20)
+					return getNoQuestMsg();
+				
+				if (st.hasQuestItems(HELLFIRE_OIL) && st.getQuestItemsCount(LUNARGENT) >= 5)
+				{
+					st.set("cond", "21");
+					st.playSound(QuestState.SOUND_MIDDLE);
+					st.takeItems(LUNARGENT, 5);
+					st.takeItems(HELLFIRE_OIL, 1);
+				}
+				else
+					htmltext = "31272-07.htm";
+			}
 		}
 		return htmltext;
 	}
@@ -338,21 +439,33 @@ public class Q241_PossessorOfAPreciousSoul extends Quest
 	@Override
 	public String onKill(Npc npc, Player player, boolean isPet)
 	{
+		if (npc == null)
+			return null;
+		
+		if (npc.getNpcId() == BARAHAM)
+		{
+			for (Player plr : getPartyMembers(player, npc, "cond", "3"))
+			{
+				if (plr == null || !plr.isSubClassActive())
+					continue;
+				
+				final QuestState st = plr.getQuestState(qn);
+				if (st != null && st.isStarted() && st.getInt("cond") == 3 && !st.hasQuestItems(LEGEND_OF_SEVENTEEN))
+				{
+					st.set("cond", "4");
+					st.giveItems(LEGEND_OF_SEVENTEEN, 1);
+					st.playSound(QuestState.SOUND_MIDDLE);
+				}
+			}
+			return null;
+		}
+		
 		QuestState st = checkPlayerState(player, npc, STATE_STARTED);
 		if (st == null || !player.isSubClassActive())
 			return null;
 		
 		switch (npc.getNpcId())
 		{
-			case BARAHAM:
-				if (st.getInt("cond") == 3)
-				{
-					st.set("cond", "4");
-					st.giveItems(LEGEND_OF_SEVENTEEN, 1);
-					st.playSound(QuestState.SOUND_MIDDLE);
-				}
-				break;
-			
 			case MALRUK_SUCCUBUS_1:
 			case MALRUK_SUCCUBUS_2:
 				if (st.getInt("cond") == 6 && st.dropItems(MALRUK_SUCCUBUS_CLAW, 1, 10, 100000))

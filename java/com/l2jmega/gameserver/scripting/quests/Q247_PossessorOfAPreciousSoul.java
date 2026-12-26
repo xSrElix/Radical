@@ -37,25 +37,41 @@ public class Q247_PossessorOfAPreciousSoul extends Quest
 		// Caradine
 		if (event.equalsIgnoreCase("31740-03.htm"))
 		{
-			st.setState(STATE_STARTED);
-			st.set("cond", "1");
-			st.playSound(QuestState.SOUND_ACCEPT);
-			st.takeItems(CARADINE_LETTER, 1);
+			if (st.getState() == STATE_CREATED && st.hasQuestItems(CARADINE_LETTER) && player.isSubClassActive() && player.getLevel() >= 75)
+			{
+				st.setState(STATE_STARTED);
+				st.set("cond", "1");
+				st.playSound(QuestState.SOUND_ACCEPT);
+				st.takeItems(CARADINE_LETTER, 1);
+			}
+			else
+				return getNoQuestMsg();
 		}
 		else if (event.equalsIgnoreCase("31740-05.htm"))
 		{
-			st.set("cond", "2");
-			player.teleToLocation(143209, 43968, -3038, 0);
+			if (st.isStarted() && player.isSubClassActive() && st.getInt("cond") == 1)
+			{
+				st.set("cond", "2");
+				player.teleToLocation(143209, 43968, -3038, 0);
+			}
+			else
+				return getNoQuestMsg();
 		}
 		// Lady of the lake
 		else if (event.equalsIgnoreCase("31745-05.htm"))
 		{
-			player.setNoble(true, true);
-			st.giveItems(NOBLESS_TIARA, 1);
-			st.rewardExpAndSp(93836, 0);
-			player.broadcastPacket(new SocialAction(player, 3));
-			st.playSound(QuestState.SOUND_FINISH);
-			st.exitQuest(false);
+			if (st.isStarted() && player.isSubClassActive() && st.getInt("cond") == 2 && player.getLevel() >= 75)
+			{
+				if (!player.isNoble())
+					player.setNoble(true, true);
+				st.giveItems(NOBLESS_TIARA, 1);
+				st.rewardExpAndSp(93836, 0);
+				player.broadcastPacket(new SocialAction(player, 3));
+				st.playSound(QuestState.SOUND_FINISH);
+				st.exitQuest(false);
+			}
+			else
+				return getNoQuestMsg();
 		}
 		
 		return htmltext;

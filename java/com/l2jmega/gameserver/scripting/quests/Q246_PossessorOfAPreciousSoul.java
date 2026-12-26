@@ -1,7 +1,5 @@
 package com.l2jmega.gameserver.scripting.quests;
 
-import com.l2jmega.commons.random.Rnd;
-
 import com.l2jmega.gameserver.model.actor.Npc;
 import com.l2jmega.gameserver.model.actor.instance.Player;
 import com.l2jmega.gameserver.network.serverpackets.SocialAction;
@@ -53,55 +51,73 @@ public class Q246_PossessorOfAPreciousSoul extends Quest
 		// Caradine
 		if (event.equalsIgnoreCase("31740-04.htm"))
 		{
-			st.setState(STATE_STARTED);
-			st.set("cond", "1");
-			st.playSound(QuestState.SOUND_ACCEPT);
-			st.takeItems(CARADINE_LETTER_1, 1);
-		}
-		// Ossian
-		else if (event.equalsIgnoreCase("31741-02.htm"))
-		{
-			st.set("cond", "2");
-			st.playSound(QuestState.SOUND_MIDDLE);
-		}
-		else if (event.equalsIgnoreCase("31741-05.htm"))
-		{
-			if (st.hasQuestItems(WATERBINDER, EVERGREEN))
+			if (st.getState() == STATE_CREATED && st.hasQuestItems(CARADINE_LETTER_1) && player.isSubClassActive() && player.getLevel() >= 65)
 			{
-				st.set("cond", "4");
-				st.playSound(QuestState.SOUND_MIDDLE);
-				st.takeItems(WATERBINDER, 1);
-				st.takeItems(EVERGREEN, 1);
+				st.setState(STATE_STARTED);
+				st.set("cond", "1");
+				st.playSound(QuestState.SOUND_ACCEPT);
+				st.takeItems(CARADINE_LETTER_1, 1);
 			}
 			else
-				htmltext = null;
+				return getNoQuestMsg();
 		}
-		else if (event.equalsIgnoreCase("31741-08.htm"))
+		else
 		{
-			if (st.hasQuestItems(RAIN_SONG))
+			if (!st.isStarted() || !player.isSubClassActive())
+				return getNoQuestMsg();
+			
+			final int cond = st.getInt("cond");
+			
+			// Ossian
+			if (event.equalsIgnoreCase("31741-02.htm"))
 			{
-				st.set("cond", "6");
-				st.playSound(QuestState.SOUND_MIDDLE);
-				st.takeItems(RAIN_SONG, 1);
-				st.giveItems(RELIC_BOX, 1);
+				if (cond == 1)
+				{
+					st.set("cond", "2");
+					st.playSound(QuestState.SOUND_MIDDLE);
+				}
+				else
+					return getNoQuestMsg();
 			}
-			else
-				htmltext = null;
-		}
-		// Ladd
-		else if (event.equalsIgnoreCase("30721-02.htm"))
-		{
-			if (st.hasQuestItems(RELIC_BOX))
+			else if (event.equalsIgnoreCase("31741-05.htm"))
 			{
-				st.takeItems(RELIC_BOX, 1);
-				st.giveItems(CARADINE_LETTER_2, 1);
-				st.rewardExpAndSp(719843, 0);
-				player.broadcastPacket(new SocialAction(player, 3));
-				st.playSound(QuestState.SOUND_FINISH);
-				st.exitQuest(false);
+				if (cond == 3 && st.hasQuestItems(WATERBINDER, EVERGREEN))
+				{
+					st.set("cond", "4");
+					st.playSound(QuestState.SOUND_MIDDLE);
+					st.takeItems(WATERBINDER, 1);
+					st.takeItems(EVERGREEN, 1);
+				}
+				else
+					htmltext = null;
 			}
-			else
-				htmltext = null;
+			else if (event.equalsIgnoreCase("31741-08.htm"))
+			{
+				if (cond == 5 && st.hasQuestItems(RAIN_SONG))
+				{
+					st.set("cond", "6");
+					st.playSound(QuestState.SOUND_MIDDLE);
+					st.takeItems(RAIN_SONG, 1);
+					st.giveItems(RELIC_BOX, 1);
+				}
+				else
+					htmltext = null;
+			}
+			// Ladd
+			else if (event.equalsIgnoreCase("30721-02.htm"))
+			{
+				if (cond == 6 && st.hasQuestItems(RELIC_BOX))
+				{
+					st.takeItems(RELIC_BOX, 1);
+					st.giveItems(CARADINE_LETTER_2, 1);
+					st.rewardExpAndSp(719843, 0);
+					player.broadcastPacket(new SocialAction(player, 3));
+					st.playSound(QuestState.SOUND_FINISH);
+					st.exitQuest(false);
+				}
+				else
+					htmltext = null;
+			}
 		}
 		
 		return htmltext;
@@ -172,16 +188,19 @@ public class Q246_PossessorOfAPreciousSoul extends Quest
 	@Override
 	public String onKill(Npc npc, Player player, boolean isPet)
 	{
+		if (npc == null)
+			return null;
+		
 		final int npcId = npc.getNpcId();
 		if (npcId == BARAKIEL)
 		{
 			for (Player plr : getPartyMembers(player, npc, "cond", "4"))
 			{
-				if (!plr.isSubClassActive())
+				if (plr == null || !plr.isSubClassActive())
 					continue;
 				
 				QuestState st = plr.getQuestState(qn);
-				if (!st.hasQuestItems(RAIN_SONG))
+				if (st != null && !st.hasQuestItems(RAIN_SONG))
 				{
 					st.set("cond", "5");
 					st.playSound(QuestState.SOUND_MIDDLE);
@@ -191,29 +210,20 @@ public class Q246_PossessorOfAPreciousSoul extends Quest
 		}
 		else
 		{
-			if (!player.isSubClassActive())
-				return null;
+			final int necklaceOrRing = (npcId == PILGRIM_OF_SPLENDOR) ? WATERBINDER : EVERGREEN;
+			final int otherItem = (npcId == PILGRIM_OF_SPLENDOR) ? EVERGREEN : WATERBINDER;
 			
-			QuestState st = checkPlayerCondition(player, npc, "cond", "2");
-			if (st == null)
-				return null;
-			
-			if (Rnd.get(10) < 2)
+			for (Player plr : getPartyMembers(player, npc, "cond", "2"))
 			{
-				final int neklaceOrRing = (npcId == PILGRIM_OF_SPLENDOR) ? WATERBINDER : EVERGREEN;
+				if (plr == null || !plr.isSubClassActive())
+					continue;
 				
-				if (!st.hasQuestItems(neklaceOrRing))
-				{
-					st.giveItems(neklaceOrRing, 1);
-					
-					if (!st.hasQuestItems((npcId == PILGRIM_OF_SPLENDOR) ? EVERGREEN : WATERBINDER))
-						st.playSound(QuestState.SOUND_ITEMGET);
-					else
-					{
-						st.set("cond", "3");
-						st.playSound(QuestState.SOUND_MIDDLE);
-					}
-				}
+				QuestState st = plr.getQuestState(qn);
+				if (st == null || !st.isStarted() || st.hasQuestItems(necklaceOrRing))
+					continue;
+				
+				if (st.dropItems(necklaceOrRing, 1, 1, 200000) && st.hasQuestItems(otherItem))
+					st.set("cond", "3");
 			}
 		}
 		return null;

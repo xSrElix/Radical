@@ -1,5 +1,10 @@
 package com.l2jmega.gameserver.scripting.quests;
 
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import com.l2jmega.commons.concurrent.ThreadPool;
+
 import com.l2jmega.gameserver.model.actor.Npc;
 import com.l2jmega.gameserver.model.actor.instance.Player;
 import com.l2jmega.gameserver.network.serverpackets.SocialAction;
@@ -32,7 +37,9 @@ public class Q242_PossessorOfAPreciousSoul extends Quest
 	private static final int ORB_OF_BINDING = 7595;
 	private static final int CARADINE_LETTER = 7678;
 	
-	private static boolean _unicorn = false;
+	private static final AtomicBoolean _unicorn = new AtomicBoolean(false);
+	private static volatile Npc _pureUnicornNpc = null;
+	private static volatile ScheduledFuture<?> _unicornResetTask = null;
 	
 	public Q242_PossessorOfAPreciousSoul()
 	{
@@ -51,36 +58,61 @@ public class Q242_PossessorOfAPreciousSoul extends Quest
 	{
 		String htmltext = event;
 		QuestState st = player.getQuestState(qn);
-		if (st == null)
-			return htmltext;
+		if (st == null || !st.isStarted() || !player.isSubClassActive())
+			return getNoQuestMsg();
+		
+		final int cond = st.getInt("cond");
 		
 		// Kasandra
 		if (event.equalsIgnoreCase("31743-05.htm"))
 		{
-			st.set("cond", "2");
-			st.playSound(QuestState.SOUND_MIDDLE);
+			if (cond == 1)
+			{
+				st.set("cond", "2");
+				st.playSound(QuestState.SOUND_MIDDLE);
+			}
+			else
+				return getNoQuestMsg();
 		}
 		// Ogmar
 		else if (event.equalsIgnoreCase("31744-02.htm"))
 		{
-			st.set("cond", "3");
-			st.playSound(QuestState.SOUND_MIDDLE);
+			if (cond == 2)
+			{
+				st.set("cond", "3");
+				st.playSound(QuestState.SOUND_MIDDLE);
+			}
+			else
+				return getNoQuestMsg();
 		}
 		// Mysterious Knight
 		else if (event.equalsIgnoreCase("31751-02.htm"))
 		{
-			st.set("cond", "4");
-			st.set("angel", "0");
-			st.playSound(QuestState.SOUND_MIDDLE);
+			if (cond == 3)
+			{
+				st.set("cond", "4");
+				st.set("angel", "0");
+				st.playSound(QuestState.SOUND_MIDDLE);
+			}
+			else
+				return getNoQuestMsg();
 		}
 		// Kalis
 		else if (event.equalsIgnoreCase("30759-02.htm"))
 		{
-			st.set("cond", "7");
-			st.playSound(QuestState.SOUND_MIDDLE);
+			if (cond == 6)
+			{
+				st.set("cond", "7");
+				st.playSound(QuestState.SOUND_MIDDLE);
+			}
+			else
+				return getNoQuestMsg();
 		}
 		else if (event.equalsIgnoreCase("30759-05.htm"))
 		{
+			if (cond != 8)
+				return getNoQuestMsg();
+			
 			if (st.hasQuestItems(SORCERY_INGREDIENT))
 			{
 				st.set("orb", "0");
@@ -99,21 +131,36 @@ public class Q242_PossessorOfAPreciousSoul extends Quest
 		// Matild
 		else if (event.equalsIgnoreCase("30738-02.htm"))
 		{
-			st.set("cond", "8");
-			st.playSound(QuestState.SOUND_MIDDLE);
-			st.giveItems(SORCERY_INGREDIENT, 1);
+			if (cond == 7)
+			{
+				st.set("cond", "8");
+				st.playSound(QuestState.SOUND_MIDDLE);
+				st.giveItems(SORCERY_INGREDIENT, 1);
+			}
+			else
+				return getNoQuestMsg();
 		}
 		// Cornerstone
 		else if (event.equalsIgnoreCase("31748-03.htm"))
 		{
+			if (cond != 9 || npc == null || npc.getNpcId() != CORNERSTONE)
+				return getNoQuestMsg();
+			
 			if (st.hasQuestItems(ORB_OF_BINDING))
 			{
-				npc.deleteMe();
+				synchronized (npc)
+				{
+					if (!npc.isVisible())
+						return null;
+					
+					npc.deleteMe();
+				}
+				
 				st.takeItems(ORB_OF_BINDING, 1);
 				
 				int cornerstones = st.getInt("cornerstone");
 				cornerstones++;
-				if (cornerstones == 4)
+				if (cornerstones >= 4)
 				{
 					st.unset("orb");
 					st.unset("cornerstone");
@@ -126,29 +173,49 @@ public class Q242_PossessorOfAPreciousSoul extends Quest
 			else
 				htmltext = null;
 		}
-		// Spawn Pure Unicorn
-		else if (event.equalsIgnoreCase("spu"))
-		{
-			addSpawn(PURE_UNICORN, 85884, -76588, -3470, 0, false, 0, true);
-			return null;
-		}
-		// Despawn Pure Unicorn
-		else if (event.equalsIgnoreCase("dspu"))
-		{
-			npc.getSpawn().setRespawnState(false);
-			npc.deleteMe();
-			startQuestTimer("sfu", 2000, null, player, false);
-			return null;
-		}
-		// Spawn Fallen Unicorn
-		else if (event.equalsIgnoreCase("sfu"))
-		{
-			npc = addSpawn(FALLEN_UNICORN, 85884, -76588, -3470, 0, false, 0, true);
-			npc.getSpawn().setRespawnState(true);
-			return null;
-		}
 		
 		return htmltext;
+	}
+	
+	private void spawnPureUnicorn()
+	{
+		final Npc spawned = addSpawn(PURE_UNICORN, 85884, -76588, -3470, 0, false, 0, true);
+		if (spawned == null)
+		{
+			restoreFallenUnicorn(null);
+			return;
+		}
+		
+		_pureUnicornNpc = spawned;
+		_unicornResetTask = ThreadPool.schedule(() -> restoreFallenUnicorn(spawned), 60000);
+	}
+	
+	private void restoreFallenUnicorn(Npc pureNpc)
+	{
+		try
+		{
+			final ScheduledFuture<?> task = _unicornResetTask;
+			_unicornResetTask = null;
+			if (task != null)
+				task.cancel(false);
+			
+			final Npc target = (pureNpc != null) ? pureNpc : _pureUnicornNpc;
+			if (target != null)
+			{
+				if (target.getSpawn() != null)
+					target.getSpawn().setRespawnState(false);
+				target.deleteMe();
+			}
+			_pureUnicornNpc = null;
+			
+			final Npc fallen = addSpawn(FALLEN_UNICORN, 85884, -76588, -3470, 0, false, 0, true);
+			if (fallen != null && fallen.getSpawn() != null)
+				fallen.getSpawn().setRespawnState(true);
+		}
+		finally
+		{
+			_unicorn.set(false);
+		}
 	}
 	
 	@Override
@@ -240,11 +307,18 @@ public class Q242_PossessorOfAPreciousSoul extends Quest
 					case ANGEL_CORPSE:
 						if (cond == 4)
 						{
-							npc.deleteMe();
+							synchronized (npc)
+							{
+								if (!npc.isVisible())
+									break;
+								
+								npc.deleteMe();
+							}
+							
 							int hair = st.getInt("angel");
 							hair++;
 							
-							if (hair == 4)
+							if (hair >= 4)
 							{
 								htmltext = "31752-02.htm";
 								st.unset("angel");
@@ -303,12 +377,12 @@ public class Q242_PossessorOfAPreciousSoul extends Quest
 							htmltext = "31746-01.htm";
 						else if (cond == 10)
 						{
-							if (!_unicorn) // Global variable check to prevent multiple spawns
+							if (_unicorn.compareAndSet(false, true)) // Atomic check to prevent multiple spawns
 							{
-								_unicorn = true;
-								npc.getSpawn().setRespawnState(false); // Despawn fallen unicorn
+								if (npc.getSpawn() != null)
+									npc.getSpawn().setRespawnState(false); // Despawn fallen unicorn
 								npc.deleteMe();
-								startQuestTimer("spu", 3000, npc, player, false);
+								ThreadPool.schedule(this::spawnPureUnicorn, 3000);
 							}
 							htmltext = "31746-02.htm";
 						}
@@ -319,10 +393,15 @@ public class Q242_PossessorOfAPreciousSoul extends Quest
 						{
 							st.set("cond", "11");
 							st.playSound(QuestState.SOUND_MIDDLE);
-							if (_unicorn) // Global variable check to prevent multiple spawns
+							if (_unicorn.get())
 							{
-								_unicorn = false;
-								startQuestTimer("dspu", 3000, npc, player, false);
+								final ScheduledFuture<?> task = _unicornResetTask;
+								_unicornResetTask = null;
+								if (task != null)
+									task.cancel(false);
+								
+								final Npc pureNpc = npc;
+								ThreadPool.schedule(() -> restoreFallenUnicorn(pureNpc), 3000);
 							}
 							htmltext = "31747-01.htm";
 						}

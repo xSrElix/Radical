@@ -122,6 +122,9 @@ public class RaidBoss extends Monster
 					{
 						for (Player member : party.getPartyMembers())
 						{
+							if (member == null)
+								continue;
+							
 							if (member.isNoble())
 								member.sendMessage("Your party gained nobless status for defeating " + getName() + "!");
 							else if (member.isInsideRadius(getX(), getY(), getZ(), Config.RADIUS_TO_RAID, false, false))
