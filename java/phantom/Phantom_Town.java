@@ -287,12 +287,7 @@ public class Phantom_Town
 		String accountName = "AutoPilot";
 		String playerName = PhantomNameManager.INSTANCE.getRandomAvailableName();
 		
-		int[] classes =
-		{
-			10,25,38,49
-		};
-		
-		int classId = classes[Rnd.get(classes.length)];
+		int classId = PhantomClassProfile.getRandomCombatClass().getId();
 		
 		final PlayerTemplate template = CharTemplateTable.getInstance().getTemplate(classId);
 		PcAppearance app = getRandomAppearance(template.getRace());
@@ -304,6 +299,7 @@ public class Phantom_Town
 		PlayerNameTable.getInstance().addPlayer(objectId, accountName, playerName, player.getAccessLevel().getLevel());
 		player.setBaseClass(player.getClassId());
 		setLevel(player, 81);
+		PhantomClassProfile.applyNativeSkills(player);
 		player.heal();
 		
 		return player;
@@ -347,90 +343,8 @@ public class Phantom_Town
 		client.setAccountName(activeChar.getAccountName());
 		World.getInstance().addPlayer(activeChar);
 		activeChar.setIsPhantom(true);
-		ItemInstance WINGS = ItemTable.getInstance().createDummyItem(getFaceEquipe());
-		ItemInstance HAIR = ItemTable.getInstance().createDummyItem(getHairEquipe());
-		
-		if (Config.ALLOW_PHANTOM_RETAIL_ARMOR)
-		{
-			if (activeChar.getClassId().getId() == 0 || activeChar.getClassId().getId() == 18 || activeChar.getClassId().getId() == 31 || activeChar.getClassId().getId() == 44)
-			{
-				ItemInstance item_1 = ItemTable.getInstance().createDummyItem(1146);
-				ItemInstance item_2 = ItemTable.getInstance().createDummyItem(1147);
-				ItemInstance item_3 = ItemTable.getInstance().createDummyItem(2369);
-				
-				activeChar.getInventory().equipItemAndRecord(item_1);
-				activeChar.getInventory().equipItemAndRecord(item_2);
-				activeChar.getInventory().equipItemAndRecord(item_3);
-			}
-			else if (activeChar.getClassId().getId() == 10 || activeChar.getClassId().getId() == 25 || activeChar.getClassId().getId() == 38)
-			{
-				ItemInstance item_1 = ItemTable.getInstance().createDummyItem(425);
-				ItemInstance item_2 = ItemTable.getInstance().createDummyItem(461);
-				ItemInstance item_3 = ItemTable.getInstance().createDummyItem(6);
-				
-				activeChar.getInventory().equipItemAndRecord(item_1);
-				activeChar.getInventory().equipItemAndRecord(item_2);
-				activeChar.getInventory().equipItemAndRecord(item_3);
-			}
-			else if (activeChar.getClassId().getId() == 49)
-			{
-				ItemInstance item_1 = ItemTable.getInstance().createDummyItem(425);
-				ItemInstance item_2 = ItemTable.getInstance().createDummyItem(461);
-				ItemInstance item_3 = ItemTable.getInstance().createDummyItem(2368);
-				
-				activeChar.getInventory().equipItemAndRecord(item_1);
-				activeChar.getInventory().equipItemAndRecord(item_2);
-				activeChar.getInventory().equipItemAndRecord(item_3);
-			}
-			else if (activeChar.getClassId().getId() == 53)
-			{
-				ItemInstance item_1 = ItemTable.getInstance().createDummyItem(1146);
-				ItemInstance item_2 = ItemTable.getInstance().createDummyItem(1147);
-				ItemInstance item_3 = ItemTable.getInstance().createDummyItem(2370);
-				
-				activeChar.getInventory().equipItemAndRecord(item_1);
-				activeChar.getInventory().equipItemAndRecord(item_2);
-				activeChar.getInventory().equipItemAndRecord(item_3);
-			}
-			
-		}else{
-		L2Set localL2Set = getRandomSet();
-		if (localL2Set == null)
-			return null;
-		ItemInstance localL2ItemInstance1 = ItemTable.getInstance().createDummyItem(localL2Set._body);
-		ItemInstance localL2ItemInstance2 = ItemTable.getInstance().createDummyItem(localL2Set._gaiters);
-		ItemInstance localL2ItemInstance3 = ItemTable.getInstance().createDummyItem(localL2Set._gloves);
-		ItemInstance localL2ItemInstance4 = ItemTable.getInstance().createDummyItem(localL2Set._boots);
-		ItemInstance localL2ItemInstance5 = ItemTable.getInstance().createDummyItem(localL2Set._weapon);
-		ItemInstance localL2ItemInstance6 = null;
-		activeChar.getInventory().equipItemAndRecord(localL2ItemInstance1);
-		activeChar.getInventory().equipItemAndRecord(localL2ItemInstance2);
-		activeChar.getInventory().equipItemAndRecord(localL2ItemInstance3);
-		activeChar.getInventory().equipItemAndRecord(localL2ItemInstance4);
-		
-		if (localL2Set._custom > 0)
-		{
-			localL2ItemInstance6 = ItemTable.getInstance().createDummyItem(localL2Set._custom);
-			activeChar.getInventory().equipItemAndRecord(localL2ItemInstance6);
-		}
-		
-		activeChar.getInventory().equipItemAndRecord(localL2ItemInstance5);
-		
-		if (Rnd.get(100) < 30 && Config.PHANTOM_PLAYERS_ARGUMENT_ANIM)
-		{
-			localL2ItemInstance5.setAugmentation(new L2Augmentation(1067847165, 3250, 1));
-		}
-		
-		localL2ItemInstance5.setEnchantLevel(Rnd.get(Config.PHANTOM_PLAYERS_ENCHANT_MIN, Config.PHANTOM_PLAYERS_ENCHANT_MAX));
-		
-        }
-        
-		if (Config.ALLOW_PHANTOM_FACE)
-			activeChar.getInventory().equipItemAndRecord(WINGS);
-		
-		if (Config.ALLOW_PHANTOM_HAIR)
-			activeChar.getInventory().equipItemAndRecord(HAIR);
-	
+		PhantomClassProfile.equipClassSet(activeChar);
+		PhantomClassProfile.applyArchetypeBuffs(activeChar, PhantomClassProfile.getProfile(activeChar.getClassId()).archetype);
 		
 		if (Config.PLAYER_SPAWN_PROTECTION > 0)
 			activeChar.setSpawnProtection(true);
@@ -474,15 +388,6 @@ public class Phantom_Town
         else if (Rnd.get(100) < Config.PHANTOM_RANDOM_WALK && Config.WALK_PHANTOM_TOWN2)
         	startWalk2(activeChar);
 		
-		activeChar.addSkill(SkillTable.getInstance().getInfo(9901, 1), true);
-		
-		if (Rnd.get(100) < Config.PHANTOM_CHANCE_MALARIA)
-		{
-			L2Skill skill = SkillTable.getInstance().getInfo(4554, 4);
-			if (skill != null)
-				skill.getEffects(activeChar, activeChar);
-		}
-		
 		Disconect(activeChar);
 		
 		Location localLocation = getRandomLoc();
@@ -494,6 +399,7 @@ public class Phantom_Town
 		activeChar.setLastCords(activeChar.getX(), activeChar.getY(), activeChar.getZ());
 		
 		activeChar.onPlayerEnter();
+		PhantomClassProfile.maintainSummonerPet(activeChar, PhantomClassProfile.getProfile(activeChar.getClassId()));
 		
 		activeChar.heal();
 		
@@ -754,7 +660,13 @@ public class Phantom_Town
 				if (_phantom.isSpawnProtected())
 					_phantom.setSpawnProtection(false);
 				
-				_phantom.walkToNpc();
+				if (_phantom.isSitting())
+					_phantom.standUp();
+				
+				if (Rnd.get(100) < 20)
+					_phantom.sitDown();
+				else
+					_phantom.walkToNpc();
 				
 				startWalk2(_phantom);
 			}

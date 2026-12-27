@@ -28,6 +28,16 @@ import com.l2jmega.gameserver.network.serverpackets.PledgeShowMemberListUpdate;
 public class PhantomOld extends Player
 {
 	private ScheduledFuture<?> _aiTask;
+	private int _stuckCount = 0;
+	private int _lastMoveX = 0;
+	private int _lastMoveY = 0;
+	private long _lastCpPotion = 0L;
+	private long _lastHpPotion = 0L;
+	private long _lastMpPotion = 0L;
+	private long _lastCombatBuffCheck = 0L;
+	private long _lastServitorHeal = 0L;
+	private Player _lastAttacker;
+	private long _lastAttackerTime = 0L;
 	
 	public synchronized void scheduleAiTask(Runnable task, long delayMs)
 	{
@@ -45,6 +55,95 @@ public class PhantomOld extends Player
 			_aiTask.cancel(false);
 			_aiTask = null;
 		}
+	}
+	
+	public boolean updateAndCheckStuck()
+	{
+		if (getX() == _lastMoveX && getY() == _lastMoveY)
+		{
+			_stuckCount++;
+			if (_stuckCount >= 3)
+			{
+				_stuckCount = 0;
+				return true;
+			}
+			return false;
+		}
+		_lastMoveX = getX();
+		_lastMoveY = getY();
+		_stuckCount = 0;
+		return false;
+	}
+	
+	public long getLastCpPotion()
+	{
+		return _lastCpPotion;
+	}
+	
+	public void setLastCpPotion(long time)
+	{
+		_lastCpPotion = time;
+	}
+	
+	public long getLastHpPotion()
+	{
+		return _lastHpPotion;
+	}
+	
+	public void setLastHpPotion(long time)
+	{
+		_lastHpPotion = time;
+	}
+	
+	public long getLastMpPotion()
+	{
+		return _lastMpPotion;
+	}
+	
+	public void setLastMpPotion(long time)
+	{
+		_lastMpPotion = time;
+	}
+	
+	public long getLastCombatBuffCheck()
+	{
+		return _lastCombatBuffCheck;
+	}
+	
+	public void setLastCombatBuffCheck(long time)
+	{
+		_lastCombatBuffCheck = time;
+	}
+	
+	public long getLastServitorHeal()
+	{
+		return _lastServitorHeal;
+	}
+	
+	public void setLastServitorHeal(long time)
+	{
+		_lastServitorHeal = time;
+	}
+	
+	public Player getLastAttacker()
+	{
+		return _lastAttacker;
+	}
+	
+	public long getLastAttackerTime()
+	{
+		return _lastAttackerTime;
+	}
+	
+	@Override
+	public void reduceCurrentHp(double i, Creature attacker, com.l2jmega.gameserver.model.L2Skill skill)
+	{
+		if (attacker instanceof Player && attacker != this)
+		{
+			_lastAttacker = (Player) attacker;
+			_lastAttackerTime = System.currentTimeMillis();
+		}
+		super.reduceCurrentHp(i, attacker, skill);
 	}
 	
 	protected PhantomOld(int objectId)

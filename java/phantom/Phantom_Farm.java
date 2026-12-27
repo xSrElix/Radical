@@ -281,71 +281,25 @@ public class Phantom_Farm
 	
 	public static PhantomOld createArchmagefarm()
 	{
-		int objectId = IdFactory.getInstance().getNextId();
-		String accountName = "AutoPilot";
-		String playerName = PhantomNameManager.INSTANCE.getRandomAvailableName();
-		
-		int[] classes =
-		{
-			94,117,92
-		};
-		
-		int classId = classes[Rnd.get(classes.length)];
-		
-		final PlayerTemplate template = CharTemplateTable.getInstance().getTemplate(classId);
-		PcAppearance app = getRandomAppearance(template.getRace());
-		PhantomOld player = new PhantomOld(objectId, template, accountName, app);
-		
-		player.setName(playerName);
-		player.setAccessLevel(Config.DEFAULT_ACCESS_LEVEL);
-		PlayerNameTable.getInstance().addPlayer(objectId, accountName, playerName, player.getAccessLevel().getLevel());
-		player.setBaseClass(player.getClassId());
-		setLevel(player, 81);
-		player.heal();
-		
-		return player;
+		return createPhantomOfClass(PhantomClassProfile.getRandomCombatClass().getId());
 	}
 	
 	public static PhantomOld createMysticmusefarm()
 	{
-		int objectId = IdFactory.getInstance().getNextId();
-		String accountName = "AutoPilot";
-		String playerName = PhantomNameManager.INSTANCE.getRandomAvailableName();
-		
-		int[] classes =
-		{
-			103,117,92
-		};
-		
-		int classId = classes[Rnd.get(classes.length)];
-		
-		final PlayerTemplate template = CharTemplateTable.getInstance().getTemplate(classId);
-		PcAppearance app = getRandomAppearance(template.getRace());
-		PhantomOld player = new PhantomOld(objectId, template, accountName, app);
-		
-		player.setName(playerName);
-		player.setAccessLevel(Config.DEFAULT_ACCESS_LEVEL);
-		PlayerNameTable.getInstance().addPlayer(objectId, accountName, playerName, player.getAccessLevel().getLevel());
-		player.setBaseClass(player.getClassId());
-		setLevel(player, 81);
-		player.heal();
-		
-		return player;
+		return createPhantomOfClass(PhantomClassProfile.getRandomCombatClass().getId());
 	}
 	
 	public static PhantomOld createStormscreamfarm()
+	{
+		return createPhantomOfClass(PhantomClassProfile.getRandomCombatClass().getId());
+	}
+	
+	private static PhantomOld createPhantomOfClass(int classId)
 	{
 		int objectId = IdFactory.getInstance().getNextId();
 		String accountName = "AutoPilot";
 		String playerName = PhantomNameManager.INSTANCE.getRandomAvailableName();
 		
-		int[] classes =
-		{
-			110,117,92,115,94
-		};
-		
-		int classId = classes[Rnd.get(classes.length)];
-		
 		final PlayerTemplate template = CharTemplateTable.getInstance().getTemplate(classId);
 		PcAppearance app = getRandomAppearance(template.getRace());
 		PhantomOld player = new PhantomOld(objectId, template, accountName, app);
@@ -355,6 +309,7 @@ public class Phantom_Farm
 		PlayerNameTable.getInstance().addPlayer(objectId, accountName, playerName, player.getAccessLevel().getLevel());
 		player.setBaseClass(player.getClassId());
 		setLevel(player, 81);
+		PhantomClassProfile.applyNativeSkills(player);
 		player.heal();
 		
 		return player;
@@ -387,10 +342,24 @@ public class Phantom_Farm
 	
 	public static PhantomOld spawnFarmArchmage()
 	{
+		return spawnFarmCommon(createArchmagefarm());
+	}
+	
+	public static PhantomOld spawnFarmMysticmuse()
+	{
+		return spawnFarmCommon(createMysticmusefarm());
+	}
+	
+	public static PhantomOld spawnFarmStormscream()
+	{
+		return spawnFarmCommon(createStormscreamfarm());
+	}
+	
+	private static PhantomOld spawnFarmCommon(PhantomOld activeChar)
+	{
 		L2GameClient client = new L2GameClient(null);
 		client.setDetached(true);
 		
-		PhantomOld activeChar = createArchmagefarm();
 		activeChar.setClient(client);
 		client.setActiveChar(activeChar);
 		activeChar.setOnlineStatus(true, false);
@@ -399,307 +368,51 @@ public class Phantom_Farm
 		World.getInstance().addPlayer(activeChar);
 		activeChar.setIsPhantom(true);
 		activeChar.setIsFarmArchMage(true);
-		L2Set localL2Set = getRandomSet();
-		if (localL2Set == null)
-			return null;
-		ItemInstance localL2ItemInstance1 = ItemTable.getInstance().createDummyItem(localL2Set._body);
-		ItemInstance localL2ItemInstance2 = ItemTable.getInstance().createDummyItem(localL2Set._gaiters);
-		ItemInstance localL2ItemInstance3 = ItemTable.getInstance().createDummyItem(localL2Set._gloves);
-		ItemInstance localL2ItemInstance4 = ItemTable.getInstance().createDummyItem(localL2Set._boots);
-		ItemInstance localL2ItemInstance5 = ItemTable.getInstance().createDummyItem(localL2Set._weapon);
-		ItemInstance localL2ItemInstance6 = null;
 		
-		ItemInstance WINGS = ItemTable.getInstance().createDummyItem(getFaceEquipe());
-		ItemInstance HAIR = ItemTable.getInstance().createDummyItem(getHairEquipe());
+		final PhantomClassProfile.Profile profile = PhantomClassProfile.getProfile(activeChar.getClassId());
+		PhantomClassProfile.equipClassSet(activeChar);
+		PhantomClassProfile.applyArchetypeBuffs(activeChar, profile.archetype);
 		
-		activeChar.getInventory().equipItemAndRecord(localL2ItemInstance1);
-		activeChar.getInventory().equipItemAndRecord(localL2ItemInstance2);
-		activeChar.getInventory().equipItemAndRecord(localL2ItemInstance3);
-		activeChar.getInventory().equipItemAndRecord(localL2ItemInstance4);
-		
-		if (Config.ALLOW_PHANTOM_FACE)
-			activeChar.getInventory().equipItemAndRecord(WINGS);
-		
-		if (Config.ALLOW_PHANTOM_HAIR)
-			activeChar.getInventory().equipItemAndRecord(HAIR);
-		
-		if (localL2Set._custom > 0)
+		synchronized (_add_phantom)
 		{
-			localL2ItemInstance6 = ItemTable.getInstance().createDummyItem(localL2Set._custom);
-			activeChar.getInventory().equipItemAndRecord(localL2ItemInstance6);
+			_add_phantom.add(activeChar);
 		}
-		activeChar.addSkill(SkillTable.getInstance().getInfo(9901, 1), true);
-		
-		startAttack(activeChar);
 		
 		Location localLocation = getRandomLoc();
 		if (localLocation == null)
 			return null;
 		activeChar.spawnMe(localLocation.getX() + Rnd.get(-80, 80), localLocation.getY() + Rnd.get(-80, 80), localLocation.getZ());
-		
 		activeChar.setLastCords(activeChar.getX(), activeChar.getY(), activeChar.getZ());
-		
-		activeChar.getInventory().equipItemAndRecord(localL2ItemInstance5);
-		
-		if (Rnd.get(100) < 30 && Config.PHANTOM_PLAYERS_ARGUMENT_ANIM)
-		{
-			localL2ItemInstance5.setAugmentation(new L2Augmentation(1067847165, 3250, 1));
-		}
-		
-		localL2ItemInstance5.setEnchantLevel(Rnd.get(Config.PHANTOM_PLAYERS_ENCHANT_MIN, Config.PHANTOM_PLAYERS_ENCHANT_MAX));
 		
 		if (Config.PLAYER_SPAWN_PROTECTION > 0)
 			activeChar.setSpawnProtection(true);
 		
-		 if (Rnd.get(100) < Config.PHANTOM_PLAYERS_CREST_ATK && Config.ALLOW_PHANTOM_CREST_ATK)
-		 {
-		 activeChar.setClan(ClanTable.getInstance().getClan(getRandomClan()));
-		 activeChar.getAppearance().setNameColor(Integer.decode("0x" + getNameColor()));
-		 activeChar.getAppearance().setTitleColor(Integer.decode("0x" + getTitleColor()));
-		 }
-		 else
-		 {
-		activeChar.getAppearance().setNameColor(Integer.decode("0x" + Config.NAME_COLOR));
-		activeChar.getAppearance().setTitleColor(Integer.decode("0x" + Config.TITLE_COLOR));
-		 }
-		
-			String playerTitle = PhantomTitleManager.INSTANCE.getRandomAvailableTitle();
-			
-		if (Config.PHANTOM_TITLE_PHANTOM_ATK)
+		if (Rnd.get(100) < Config.PHANTOM_PLAYERS_CREST_ATK && Config.ALLOW_PHANTOM_CREST_ATK)
 		{
-			if(Config.PHANTOM_TITLE_CONFIG)
-				activeChar.setTitle(getFixTitle());
-			else if (Rnd.get(100) < Config.PHANTOM_CHANCE_TITLE)
-				activeChar.setTitle(playerTitle);
+			activeChar.setClan(ClanTable.getInstance().getClan(getRandomClan()));
+			activeChar.getAppearance().setNameColor(Integer.decode("0x" + getNameColor()));
+			activeChar.getAppearance().setTitleColor(Integer.decode("0x" + getTitleColor()));
+		}
+		else
+		{
+			activeChar.getAppearance().setNameColor(Integer.decode("0x" + Config.NAME_COLOR));
+			activeChar.getAppearance().setTitleColor(Integer.decode("0x" + Config.TITLE_COLOR));
 		}
 		
-		activeChar.addSkill(SkillTable.getInstance().getInfo(9901, 1), true);
-		
-		if (Rnd.get(100) < Config.PHANTOM_CHANCE_MALARIA)
+		if (Config.PHANTOM_TITLE_PHANTOM_ATK)
 		{
-			L2Skill skill = SkillTable.getInstance().getInfo(4554, 4);
-			if (skill != null)
-				skill.getEffects(activeChar, activeChar);
+			if (Config.PHANTOM_TITLE_CONFIG)
+				activeChar.setTitle(getFixTitle());
+			else if (Rnd.get(100) < Config.PHANTOM_CHANCE_TITLE)
+				activeChar.setTitle(PhantomTitleManager.INSTANCE.getRandomAvailableTitle());
 		}
 		
 		Disconect(activeChar);
-		
 		activeChar.onPlayerEnter();
-		
+		PhantomClassProfile.maintainSummonerPet(activeChar, profile);
 		activeChar.heal();
-
-		return activeChar;
-	}
-	
-	public static PhantomOld spawnFarmMysticmuse()
-	{
-		L2GameClient client = new L2GameClient(null);
-		client.setDetached(true);
-		
-		PhantomOld activeChar = createMysticmusefarm();
-		activeChar.setClient(client);
-		client.setActiveChar(activeChar);
-		activeChar.setOnlineStatus(true, false);
-		client.setState(GameClientState.IN_GAME);
-		client.setAccountName(activeChar.getAccountName());
-		World.getInstance().addPlayer(activeChar);
-		activeChar.setIsPhantom(true);
-		activeChar.setIsFarmMysticMuse(true);
-		L2Set localL2Set = getRandomSet();
-		if (localL2Set == null)
-			return null;
-		ItemInstance localL2ItemInstance1 = ItemTable.getInstance().createDummyItem(localL2Set._body);
-		ItemInstance localL2ItemInstance2 = ItemTable.getInstance().createDummyItem(localL2Set._gaiters);
-		ItemInstance localL2ItemInstance3 = ItemTable.getInstance().createDummyItem(localL2Set._gloves);
-		ItemInstance localL2ItemInstance4 = ItemTable.getInstance().createDummyItem(localL2Set._boots);
-		ItemInstance localL2ItemInstance5 = ItemTable.getInstance().createDummyItem(localL2Set._weapon);
-		ItemInstance localL2ItemInstance6 = null;
-		
-		ItemInstance WINGS = ItemTable.getInstance().createDummyItem(getFaceEquipe());
-		ItemInstance HAIR = ItemTable.getInstance().createDummyItem(getHairEquipe());
-		
-		activeChar.getInventory().equipItemAndRecord(localL2ItemInstance1);
-		activeChar.getInventory().equipItemAndRecord(localL2ItemInstance2);
-		activeChar.getInventory().equipItemAndRecord(localL2ItemInstance3);
-		activeChar.getInventory().equipItemAndRecord(localL2ItemInstance4);
-		
-		if (Config.ALLOW_PHANTOM_FACE)
-			activeChar.getInventory().equipItemAndRecord(WINGS);
-		
-		if (Config.ALLOW_PHANTOM_HAIR)
-			activeChar.getInventory().equipItemAndRecord(HAIR);
-		
-		if (localL2Set._custom > 0)
-		{
-			localL2ItemInstance6 = ItemTable.getInstance().createDummyItem(localL2Set._custom);
-			activeChar.getInventory().equipItemAndRecord(localL2ItemInstance6);
-		}
-		activeChar.addSkill(SkillTable.getInstance().getInfo(9901, 1), true);
-		
 		startAttack(activeChar);
 		
-		Location localLocation = getRandomLoc();
-		if (localLocation == null)
-			return null;
-		activeChar.spawnMe(localLocation.getX() + Rnd.get(-80, 80), localLocation.getY() + Rnd.get(-80, 80), localLocation.getZ());
-		
-		activeChar.setLastCords(activeChar.getX(), activeChar.getY(), activeChar.getZ());
-		
-		activeChar.getInventory().equipItemAndRecord(localL2ItemInstance5);
-		
-		if (Rnd.get(100) < 30 && Config.PHANTOM_PLAYERS_ARGUMENT_ANIM)
-		{
-			localL2ItemInstance5.setAugmentation(new L2Augmentation(1067847165, 3250, 1));
-		}
-		
-		localL2ItemInstance5.setEnchantLevel(Rnd.get(Config.PHANTOM_PLAYERS_ENCHANT_MIN, Config.PHANTOM_PLAYERS_ENCHANT_MAX));
-		
-		if (Config.PLAYER_SPAWN_PROTECTION > 0)
-			activeChar.setSpawnProtection(true);
-		
-		 if (Rnd.get(100) < Config.PHANTOM_PLAYERS_CREST_ATK && Config.ALLOW_PHANTOM_CREST_ATK)
-		 {
-		 activeChar.setClan(ClanTable.getInstance().getClan(getRandomClan()));
-		 activeChar.getAppearance().setNameColor(Integer.decode("0x" + getNameColor()));
-		 activeChar.getAppearance().setTitleColor(Integer.decode("0x" + getTitleColor()));
-		 }
-		 else
-		 {
-		activeChar.getAppearance().setNameColor(Integer.decode("0x" + Config.NAME_COLOR));
-		activeChar.getAppearance().setTitleColor(Integer.decode("0x" + Config.TITLE_COLOR));
-		 }
-		
-			String playerTitle = PhantomTitleManager.INSTANCE.getRandomAvailableTitle();
-			
-		if (Config.PHANTOM_TITLE_PHANTOM_ATK)
-		{
-			if(Config.PHANTOM_TITLE_CONFIG)
-				activeChar.setTitle(getFixTitle());
-			else if (Rnd.get(100) < Config.PHANTOM_CHANCE_TITLE)
-				activeChar.setTitle(playerTitle);
-		}
-		
-		activeChar.addSkill(SkillTable.getInstance().getInfo(9901, 1), true);
-		
-		if (Rnd.get(100) < Config.PHANTOM_CHANCE_MALARIA)
-		{
-			L2Skill skill = SkillTable.getInstance().getInfo(4554, 4);
-			if (skill != null)
-				skill.getEffects(activeChar, activeChar);
-		}
-		
-		Disconect(activeChar);
-		
-		activeChar.onPlayerEnter();
-		
-		activeChar.heal();
-
-		return activeChar;
-	}
-	
-	public static PhantomOld spawnFarmStormscream()
-	{
-		L2GameClient client = new L2GameClient(null);
-		client.setDetached(true);
-		
-		PhantomOld activeChar = createStormscreamfarm();
-		activeChar.setClient(client);
-		client.setActiveChar(activeChar);
-		activeChar.setOnlineStatus(true, false);
-		client.setState(GameClientState.IN_GAME);
-		client.setAccountName(activeChar.getAccountName());
-		World.getInstance().addPlayer(activeChar);
-		activeChar.setIsPhantom(true);
-		activeChar.setIsFarmStormScream(true);
-		L2Set localL2Set = getRandomSet();
-		if (localL2Set == null)
-			return null;
-		ItemInstance localL2ItemInstance1 = ItemTable.getInstance().createDummyItem(localL2Set._body);
-		ItemInstance localL2ItemInstance2 = ItemTable.getInstance().createDummyItem(localL2Set._gaiters);
-		ItemInstance localL2ItemInstance3 = ItemTable.getInstance().createDummyItem(localL2Set._gloves);
-		ItemInstance localL2ItemInstance4 = ItemTable.getInstance().createDummyItem(localL2Set._boots);
-		ItemInstance localL2ItemInstance5 = ItemTable.getInstance().createDummyItem(localL2Set._weapon);
-		ItemInstance localL2ItemInstance6 = null;
-		
-		ItemInstance WINGS = ItemTable.getInstance().createDummyItem(getFaceEquipe());
-		ItemInstance HAIR = ItemTable.getInstance().createDummyItem(getHairEquipe());
-		
-		activeChar.getInventory().equipItemAndRecord(localL2ItemInstance1);
-		activeChar.getInventory().equipItemAndRecord(localL2ItemInstance2);
-		activeChar.getInventory().equipItemAndRecord(localL2ItemInstance3);
-		activeChar.getInventory().equipItemAndRecord(localL2ItemInstance4);
-		
-		if (Config.ALLOW_PHANTOM_FACE)
-			activeChar.getInventory().equipItemAndRecord(WINGS);
-		
-		if (Config.ALLOW_PHANTOM_HAIR)
-			activeChar.getInventory().equipItemAndRecord(HAIR);
-		
-		if (localL2Set._custom > 0)
-		{
-			localL2ItemInstance6 = ItemTable.getInstance().createDummyItem(localL2Set._custom);
-			activeChar.getInventory().equipItemAndRecord(localL2ItemInstance6);
-		}
-		activeChar.addSkill(SkillTable.getInstance().getInfo(9901, 1), true);
-		
-		startAttack(activeChar);
-		
-		Location localLocation = getRandomLoc();
-		if (localLocation == null)
-			return null;
-		activeChar.spawnMe(localLocation.getX() + Rnd.get(-80, 80), localLocation.getY() + Rnd.get(-80, 80), localLocation.getZ());
-		
-		activeChar.setLastCords(activeChar.getX(), activeChar.getY(), activeChar.getZ());
-		
-		activeChar.getInventory().equipItemAndRecord(localL2ItemInstance5);
-		
-		if (Rnd.get(100) < 30 && Config.PHANTOM_PLAYERS_ARGUMENT_ANIM)
-		{
-			localL2ItemInstance5.setAugmentation(new L2Augmentation(1067847165, 3250, 1));
-		}
-		
-		localL2ItemInstance5.setEnchantLevel(Rnd.get(Config.PHANTOM_PLAYERS_ENCHANT_MIN, Config.PHANTOM_PLAYERS_ENCHANT_MAX));
-		
-		if (Config.PLAYER_SPAWN_PROTECTION > 0)
-			activeChar.setSpawnProtection(true);
-		
-		 if (Rnd.get(100) < Config.PHANTOM_PLAYERS_CREST_ATK && Config.ALLOW_PHANTOM_CREST_ATK)
-		 {
-		 activeChar.setClan(ClanTable.getInstance().getClan(getRandomClan()));
-		 activeChar.getAppearance().setNameColor(Integer.decode("0x" + getNameColor()));
-		 activeChar.getAppearance().setTitleColor(Integer.decode("0x" + getTitleColor()));
-		 }
-		 else
-		 {
-		activeChar.getAppearance().setNameColor(Integer.decode("0x" + Config.NAME_COLOR));
-		activeChar.getAppearance().setTitleColor(Integer.decode("0x" + Config.TITLE_COLOR));
-		 }
-		
-			String playerTitle = PhantomTitleManager.INSTANCE.getRandomAvailableTitle();
-			
-		if (Config.PHANTOM_TITLE_PHANTOM_ATK)
-		{
-			if(Config.PHANTOM_TITLE_CONFIG)
-				activeChar.setTitle(getFixTitle());
-			else if (Rnd.get(100) < Config.PHANTOM_CHANCE_TITLE)
-				activeChar.setTitle(playerTitle);
-		}
-		
-		activeChar.addSkill(SkillTable.getInstance().getInfo(9901, 1), true);
-		
-		if (Rnd.get(100) < Config.PHANTOM_CHANCE_MALARIA)
-		{
-			L2Skill skill = SkillTable.getInstance().getInfo(4554, 4);
-			if (skill != null)
-				skill.getEffects(activeChar, activeChar);
-		}
-		
-		Disconect(activeChar);
-		
-		activeChar.onPlayerEnter();
-		
-		activeChar.heal();
-
 		return activeChar;
 	}
 	
@@ -790,30 +503,22 @@ public class Phantom_Farm
 		{
 			player.stopMove(null);
 			player.setTarget(null);
-			scheduleNext(player, () -> doCastlist(player), 500);
+			scheduleNext(player, () -> doCastlist(player), PhantomClassProfile.humanDelay(450, 950));
 			return;
 		}
 		
-		if ((player.getZ() > (target.getZ() + 100)) || !GeoEngine.getInstance().canSeeTarget(player, target))
+		if (player instanceof PhantomOld)
 		{
-			Seguir(player, target);
+			final PhantomOld phantom = (PhantomOld) player;
+			final int delay = PhantomClassProfile.executeCombatTick(phantom, target);
+			if (delay > 0)
+			{
+				if (target.isDead())
+					scheduleNext(phantom, () -> doCastlist(phantom), delay);
+				else
+					scheduleNext(phantom, () -> doCast(phantom, target), delay);
+			}
 			return;
-		}
-		
-		if (player.isFarmArchMage())
-		{
-			final int delay = Mage_Surrender(player, target, 1083, 17, Config.PHANTOM_SURRENDER_INTERVAL, 25);
-			scheduleNext(player, () -> Archmage_Attack_Target(player, target), Math.max(100, delay));
-		}
-		else if (player.isFarmMysticMuse())
-		{
-			final int delay = Mage_Surrender(player, target, 1071, 14, Config.PHANTOM_SURRENDER_INTERVAL, 25);
-			scheduleNext(player, () -> Mysticmuse_Attack_Target(player, target), Math.max(100, delay));
-		}
-		else if (player.isFarmStormScream())
-		{
-			final int delay = Mage_Surrender(player, target, 1074, 14, Config.PHANTOM_SURRENDER_INTERVAL, 25);
-			scheduleNext(player, () -> Stormscream_Attack_Target(player, target), Math.max(100, delay));
 		}
 	}
 	
