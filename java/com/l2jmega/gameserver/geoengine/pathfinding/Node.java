@@ -1,5 +1,7 @@
 package com.l2jmega.gameserver.geoengine.pathfinding;
 
+import com.l2jmega.gameserver.geoengine.GeoEngine;
+import com.l2jmega.gameserver.geoengine.geodata.ABlock;
 import com.l2jmega.gameserver.geoengine.geodata.GeoLocation;
 
 /**
@@ -7,8 +9,9 @@ import com.l2jmega.gameserver.geoengine.geodata.GeoLocation;
  */
 public class Node
 {
-	// node coords and nswe flag
-	private GeoLocation _loc;
+	// reusable node coords and nswe flag
+	private final GeoLocation _loc = new GeoLocation(0, 0, (short) 0, (byte) 0);
+	private boolean _active = false;
 	
 	// node parent (for reverse path construction)
 	private Node _parent;
@@ -20,7 +23,22 @@ public class Node
 	
 	public void setLoc(int x, int y, int z)
 	{
-		_loc = new GeoLocation(x, y, z);
+		final ABlock block = GeoEngine.getInstance().getBlock(x, y);
+		if (block.hasGeoPos())
+		{
+			final int index = block.getIndexNearest(x, y, z);
+			_loc.setRaw(x, y, block.getHeight(index), block.getNswe(index));
+		}
+		else
+		{
+			_loc.setRaw(x, y, (short) z, (byte) 0xFF);
+		}
+		_active = true;
+	}
+	
+	public boolean isActive()
+	{
+		return _active;
 	}
 	
 	public GeoLocation getLoc()
@@ -60,8 +78,8 @@ public class Node
 	
 	public void free()
 	{
-		// reset node location
-		_loc = null;
+		// mark node inactive (keep reusable GeoLocation)
+		_active = false;
 		
 		// reset node parent, child and cost
 		_parent = null;

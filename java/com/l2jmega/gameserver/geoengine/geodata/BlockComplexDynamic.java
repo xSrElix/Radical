@@ -1,6 +1,6 @@
 package com.l2jmega.gameserver.geoengine.geodata;
 
-import java.util.LinkedList;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -49,7 +49,7 @@ public final class BlockComplexDynamic extends BlockComplex implements IBlockDyn
 		System.arraycopy(_buffer, 0, _original, 0, GeoStructure.BLOCK_CELLS * 3);
 		
 		// create list for geo objects
-		_objects = new LinkedList<>();
+		_objects = new ArrayList<>();
 	}
 	
 	/**
@@ -73,7 +73,7 @@ public final class BlockComplexDynamic extends BlockComplex implements IBlockDyn
 		System.arraycopy(_buffer, 0, _original, 0, GeoStructure.BLOCK_CELLS * 3);
 		
 		// create list for geo objects
-		_objects = new LinkedList<>();
+		_objects = new ArrayList<>();
 	}
 	
 	@Override
@@ -152,8 +152,8 @@ public final class BlockComplexDynamic extends BlockComplex implements IBlockDyn
 	
 	private final void update()
 	{
-		// copy original geodata, than apply changes
-		System.arraycopy(_original, 0, _buffer, 0, GeoStructure.BLOCK_CELLS * 3);
+		// build new snapshot from original geodata to avoid torn reads by reader threads
+		final byte[] next = _original.clone();
 		
 		// get block geo coordinates
 		final int minBX = _bx * GeoStructure.BLOCK_CELLS_X;
@@ -195,7 +195,7 @@ public final class BlockComplexDynamic extends BlockComplex implements IBlockDyn
 					// compare block data and original data, when height differs -> height was affected by other geo object
 					// -> cell is inside an object -> no need to check/change it anymore (Z is lifted, nswe is 0)
 					// compare is done in raw format (2 bytes) instead of conversion to short
-					if (_buffer[ib + 1] != _original[ib + 1] || _buffer[ib + 2] != _original[ib + 2])
+					if (next[ib + 1] != _original[ib + 1] || next[ib + 2] != _original[ib + 2])
 						continue;
 					
 					// so far cell is not inside of any object
@@ -204,26 +204,29 @@ public final class BlockComplexDynamic extends BlockComplex implements IBlockDyn
 						// cell is inside of this object -> set nswe to 0 and lift Z up
 						
 						// set block nswe
-						_buffer[ib] = 0;
+						next[ib] = 0;
 						
 						// set block Z to object height
-						_buffer[ib + 1] = (byte) (maxOZ & 0x00FF);
-						_buffer[ib + 2] = (byte) (maxOZ >> 8);
+						next[ib + 1] = (byte) (maxOZ & 0x00FF);
+						next[ib + 2] = (byte) (maxOZ >> 8);
 					}
 					else
 					{
 						// cell is outside of this object -> update nswe
 						
 						// height different is too high (trying to update another layer), skip
-						short z = getHeight(ib);
+						final short z = (short) (next[ib + 1] & 0x00FF | next[ib + 2] << 8);
 						if (Math.abs(z - minOZ) > GeoStructure.CELL_IGNORE_HEIGHT)
 							continue;
 						
 						// adjust block nswe according to the object nswe
-						_buffer[ib] &= objNswe;
+						next[ib] &= objNswe;
 					}
 				}
 			}
 		}
+		
+		// atomic publish
+		_buffer = next;
 	}
 }

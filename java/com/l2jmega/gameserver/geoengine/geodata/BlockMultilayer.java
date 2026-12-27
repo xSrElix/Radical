@@ -33,7 +33,7 @@ public class BlockMultilayer extends ABlock
 		_temp = null;
 	}
 	
-	protected byte[] _buffer;
+	protected volatile byte[] _buffer;
 	
 	/**
 	 * Implicit constructor for children class.

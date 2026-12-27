@@ -3,12 +3,12 @@ package com.l2jmega.gameserver.geoengine;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.PrintWriter;
-import java.io.RandomAccessFile;
+import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import java.nio.MappedByteBuffer;
-import java.nio.channels.FileChannel;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.LinkedList;
+import java.util.Collections;
 import java.util.List;
 import java.util.ListIterator;
 import java.util.Set;
@@ -128,7 +128,7 @@ public class GeoEngine
 		_geoBugReports = writer;
 		
 		String[] array = Config.PATHFIND_BUFFERS.split(";");
-		_buffers = new BufferHolder[array.length];
+		final List<BufferHolder> holders = new ArrayList<>(array.length);
 		
 		int count = 0;
 		for (int i = 0; i < array.length; i++)
@@ -140,13 +140,14 @@ public class GeoEngine
 			{
 				int size = Integer.parseInt(args[1]);
 				count += size;
-				_buffers[i] = new BufferHolder(Integer.parseInt(args[0]), size);
+				holders.add(new BufferHolder(Integer.parseInt(args[0]), size));
 			}
 			catch (Exception e)
 			{
 				LOGGER.error("Couldn't load buffer setting: {}.", e, buf);
 			}
 		}
+		_buffers = holders.toArray(new BufferHolder[0]);
 		
 		LOGGER.info("Loaded {} node buffers.", count);
 	}
@@ -158,8 +159,8 @@ public class GeoEngine
 	 */
 	private static final List<Location> constructPath(Node target)
 	{
-		// create empty list
-		LinkedList<Location> list = new LinkedList<>();
+		// create empty list (ArrayList for O(1) random access in post-filter)
+		final List<Location> list = new ArrayList<>();
 		
 		// set direction X/Y
 		int dx = 0;
@@ -172,14 +173,15 @@ public class GeoEngine
 		while (parent != null)
 		{
 			// get parent <> target direction X/Y
-			final int nx = parent.getLoc().getGeoX() - target.getLoc().getGeoX();
-			final int ny = parent.getLoc().getGeoY() - target.getLoc().getGeoY();
+			final GeoLocation loc = target.getLoc();
+			final int nx = parent.getLoc().getGeoX() - loc.getGeoX();
+			final int ny = parent.getLoc().getGeoY() - loc.getGeoY();
 			
 			// direction has changed?
 			if (dx != nx || dy != ny)
 			{
-				// add node to the beginning of the list
-				list.addFirst(target.getLoc());
+				// snapshot reusable node GeoLocation before buffer is freed
+				list.add(new GeoLocation(loc.getGeoX(), loc.getGeoY(), (short) loc.getZ(), loc.getNSWE()));
 				
 				// update direction X/Y
 				dx = nx;
@@ -190,6 +192,8 @@ public class GeoEngine
 			target = parent;
 			parent = target.getParent();
 		}
+		
+		Collections.reverse(list);
 		
 		// return list
 		return list;
@@ -203,12 +207,15 @@ public class GeoEngine
 	 */
 	private final NodeBuffer getBuffer(int size, boolean playable)
 	{
-		NodeBuffer current = null;
+		BufferHolder overflowHolder = null;
 		for (BufferHolder holder : _buffers)
 		{
 			// Find proper size of buffer
 			if (holder._size < size)
 				continue;
+			
+			if (overflowHolder == null)
+				overflowHolder = holder;
 			
 			// Find unlocked NodeBuffer
 			for (NodeBuffer buffer : holder._buffer)
@@ -223,15 +230,18 @@ public class GeoEngine
 				holder._elapsed += buffer.getElapsedTime();
 				return buffer;
 			}
-			
-			// NodeBuffer not found, allocate temporary buffer
-			current = new NodeBuffer(holder._size);
-			current.isLocked();
-			
-			holder._overflows++;
-			if (playable)
-				holder._playableOverflows++;
 		}
+		
+		if (overflowHolder == null)
+			return null;
+		
+		// No free buffer in any compatible bucket, allocate a single temporary buffer
+		final NodeBuffer current = new NodeBuffer(overflowHolder._size);
+		current.isLocked();
+		
+		overflowHolder._overflows++;
+		if (playable)
+			overflowHolder._playableOverflows++;
 		
 		return current;
 	}
@@ -247,11 +257,10 @@ public class GeoEngine
 		final String filename = String.format(GeoFormat.L2D.getFilename(), regionX, regionY);
 		final String filepath = Config.GEODATA_PATH + filename;
 		
-		// standard load
-		try (RandomAccessFile raf = new RandomAccessFile(filepath, "r"); FileChannel fc = raf.getChannel())
+		// standard load (heap ByteBuffer to release file handle and memory immediately)
+		try
 		{
-			// initialize file buffer
-			MappedByteBuffer buffer = fc.map(FileChannel.MapMode.READ_ONLY, 0, fc.size()).load();
+			final ByteBuffer buffer = ByteBuffer.wrap(Files.readAllBytes(Path.of(filepath)));
 			buffer.order(ByteOrder.LITTLE_ENDIAN);
 			
 			// get block indexes
@@ -359,7 +368,7 @@ public class GeoEngine
 	 */
 	public static final int getGeoX(int worldX)
 	{
-		return (MathUtil.limit(worldX, World.WORLD_X_MIN, World.WORLD_X_MAX) - World.WORLD_X_MIN) >> 4;
+		return (MathUtil.limit(worldX, World.WORLD_X_MIN, World.WORLD_X_MAX - 1) - World.WORLD_X_MIN) >> 4;
 	}
 	
 	/**
@@ -369,7 +378,7 @@ public class GeoEngine
 	 */
 	public static final int getGeoY(int worldY)
 	{
-		return (MathUtil.limit(worldY, World.WORLD_Y_MIN, World.WORLD_Y_MAX) - World.WORLD_Y_MIN) >> 4;
+		return (MathUtil.limit(worldY, World.WORLD_Y_MIN, World.WORLD_Y_MAX - 1) - World.WORLD_Y_MIN) >> 4;
 	}
 	
 	/**
@@ -379,7 +388,7 @@ public class GeoEngine
 	 */
 	public static final int getWorldX(int geoX)
 	{
-		return (MathUtil.limit(geoX, 0, GeoStructure.GEO_CELLS_X) << 4) + World.WORLD_X_MIN + 8;
+		return (MathUtil.limit(geoX, 0, GeoStructure.GEO_CELLS_X - 1) << 4) + World.WORLD_X_MIN + 8;
 	}
 	
 	/**
@@ -389,7 +398,7 @@ public class GeoEngine
 	 */
 	public static final int getWorldY(int geoY)
 	{
-		return (MathUtil.limit(geoY, 0, GeoStructure.GEO_CELLS_Y) << 4) + World.WORLD_Y_MIN + 8;
+		return (MathUtil.limit(geoY, 0, GeoStructure.GEO_CELLS_Y - 1) << 4) + World.WORLD_Y_MIN + 8;
 	}
 	
 	/**
@@ -704,7 +713,7 @@ public class GeoEngine
 		// get origin and target height, real height = collision height * 2
 		double oheight = 0;
 		if (origin instanceof Creature)
-			oheight = ((Creature) origin).getTemplate().getCollisionHeight();
+			oheight = ((Creature) origin).getCollisionHeight() * 2;
 		
 		// perform geodata check
 		return checkSee(gox, goy, goz, oheight, gtx, gty, gtz, 0);
@@ -1072,9 +1081,8 @@ public class GeoEngine
 		if (gox == gtx && goy == gty && goz == gtz)
 			return true;
 		
-		// perform geodata check
-		GeoLocation loc = checkMove(gox, goy, goz, gtx, gty, gtz);
-		return loc.getGeoX() == gtx && loc.getGeoY() == gty;
+		// perform geodata check (zero-allocation fast path)
+		return checkMoveReachable(gox, goy, goz, gtx, gty, gtz);
 	}
 	
 	/**
@@ -1218,6 +1226,80 @@ public class GeoEngine
 		while (true);
 	}
 	
+	private final boolean checkMoveReachable(int gox, int goy, int goz, int gtx, int gty, int gtz)
+	{
+		// get X delta, signum and direction flag
+		final int dx = Math.abs(gtx - gox);
+		final int sx = gox < gtx ? 1 : -1;
+		final byte dirX = sx > 0 ? GeoStructure.CELL_FLAG_E : GeoStructure.CELL_FLAG_W;
+		
+		// get Y delta, signum and direction flag
+		final int dy = Math.abs(gty - goy);
+		final int sy = goy < gty ? 1 : -1;
+		final byte dirY = sy > 0 ? GeoStructure.CELL_FLAG_S : GeoStructure.CELL_FLAG_N;
+		
+		// get direction flag for diagonal movement
+		final byte dirXY = getDirXY(dirX, dirY);
+		
+		// delta, determines axis to move on (+..X axis, -..Y axis)
+		int d = dx - dy;
+		
+		// NSWE direction of movement
+		byte direction;
+		
+		// load pointer coordinates
+		int gpx = gox;
+		int gpy = goy;
+		int gpz = goz;
+		
+		// load next pointer
+		int nx = gpx;
+		int ny = gpy;
+		
+		// loop
+		do
+		{
+			direction = 0;
+			
+			// calculate next point coordinates
+			int e2 = 2 * d;
+			if (e2 > -dy && e2 < dx)
+			{
+				d -= dy;
+				d += dx;
+				nx += sx;
+				ny += sy;
+				direction |= dirXY;
+			}
+			else if (e2 > -dy)
+			{
+				d -= dy;
+				nx += sx;
+				direction |= dirX;
+			}
+			else if (e2 < dx)
+			{
+				d += dx;
+				ny += sy;
+				direction |= dirY;
+			}
+			
+			// obstacle found, return false
+			if ((getNsweNearest(gpx, gpy, gpz) & direction) == 0)
+				return false;
+			
+			// update pointer coordinates
+			gpx = nx;
+			gpy = ny;
+			gpz = getHeightNearest(nx, ny, gpz);
+			
+			// target coordinates reached
+			if (gpx == gtx && gpy == gty)
+				return gpz == gtz;
+		}
+		while (true);
+	}
+	
 	/**
 	 * Returns diagonal NSWE flag format of combined two NSWE flags.
 	 * @param dirX : X direction NSWE flag
@@ -1308,6 +1390,7 @@ public class GeoEngine
 			}
 			
 			path = constructPath(result);
+			_findSuccess++;
 		}
 		catch (Exception e)
 		{
@@ -1319,7 +1402,6 @@ public class GeoEngine
 		finally
 		{
 			buffer.free();
-			_findSuccess++;
 		}
 		
 		// check path
@@ -1349,9 +1431,8 @@ public class GeoEngine
 			// get node C
 			GeoLocation nodeC = (GeoLocation) path.get(point.nextIndex());
 			
-			// check movement from node A to node C
-			GeoLocation loc = checkMove(nodeAx, nodeAy, nodeAz, nodeC.getGeoX(), nodeC.getGeoY(), nodeC.getZ());
-			if (loc.getGeoX() == nodeC.getGeoX() && loc.getGeoY() == nodeC.getGeoY())
+			// check movement from node A to node C (zero-allocation)
+			if (checkMoveReachable(nodeAx, nodeAy, nodeAz, nodeC.getGeoX(), nodeC.getGeoY(), nodeC.getZ()))
 			{
 				// can move from node A to node C
 				

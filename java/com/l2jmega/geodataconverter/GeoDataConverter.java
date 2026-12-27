@@ -2,10 +2,10 @@ package com.l2jmega.geodataconverter;
 
 import java.io.BufferedOutputStream;
 import java.io.FileOutputStream;
-import java.io.RandomAccessFile;
+import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import java.nio.MappedByteBuffer;
-import java.nio.channels.FileChannel;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Scanner;
 
 import com.l2jmega.commons.config.ExProperties;
@@ -111,9 +111,9 @@ public final class GeoDataConverter
 	private static final boolean loadGeoBlocks(String filename)
 	{
 		// region file is load-able, try to load it
-		try (RandomAccessFile raf = new RandomAccessFile(Config.GEODATA_PATH + filename, "r"); FileChannel fc = raf.getChannel())
+		try
 		{
-			MappedByteBuffer buffer = fc.map(FileChannel.MapMode.READ_ONLY, 0, fc.size()).load();
+			final ByteBuffer buffer = ByteBuffer.wrap(Files.readAllBytes(Path.of(Config.GEODATA_PATH + filename)));
 			buffer.order(ByteOrder.LITTLE_ENDIAN);
 			
 			// load 18B header for L2off geodata (1st and 2nd byte...region X and Y)

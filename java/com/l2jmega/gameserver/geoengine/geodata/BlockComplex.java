@@ -9,7 +9,7 @@ import java.nio.ByteBuffer;
  */
 public class BlockComplex extends ABlock
 {
-	protected byte[] _buffer;
+	protected volatile byte[] _buffer;
 	
 	/**
 	 * Implicit constructor for children class.

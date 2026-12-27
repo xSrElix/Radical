@@ -13,9 +13,17 @@ import com.l2jmega.gameserver.geoengine.geodata.GeoStructure;
  */
 public class NodeBuffer
 {
+	private static final long MAX_PATHFIND_TIME_MS = 200L;
+	
 	private final ReentrantLock _lock = new ReentrantLock();
 	private final int _size;
 	private final Node[][] _buffer;
+	
+	// pre-allocated open min-heap and visited tracking (zero allocation during pathfinding)
+	private final Node[] _openHeap;
+	private int _openSize = 0;
+	private final Node[] _visited;
+	private int _visitedCount = 0;
 	
 	// center coordinates
 	private int _cx = 0;
@@ -46,6 +54,10 @@ public class NodeBuffer
 		for (int x = 0; x < size; x++)
 			for (int y = 0; y < size; y++)
 				_buffer[x][y] = new Node();
+		
+		final int maxNodes = Math.min(size * size, Math.max(16, Config.MAX_ITERATIONS * 8 + 1));
+		_openHeap = new Node[maxNodes];
+		_visited = new Node[maxNodes];
 	}
 	
 	/**
@@ -72,6 +84,8 @@ public class NodeBuffer
 		_gtz = gtz;
 		
 		_current = getNode(gox, goy, goz);
+		if (_current == null)
+			return null;
 		_current.setCost(getCostH(gox, goy, goz));
 		
 		int count = 0;
@@ -81,11 +95,15 @@ public class NodeBuffer
 			if (_current.getLoc().getGeoX() == _gtx && _current.getLoc().getGeoY() == _gty && Math.abs(_current.getLoc().getZ() - _gtz) < 8)
 				return _current;
 			
+			// periodic timeout check to prevent thread stalls on long/blocked routes
+			if ((count & 0xFF) == 0 && count > 0 && (System.currentTimeMillis() - _timeStamp) > MAX_PATHFIND_TIME_MS)
+				return null;
+			
 			// expand current node
 			expand();
 			
-			// move pointer
-			_current = _current.getChild();
+			// pop lowest-cost node from binary min-heap
+			_current = heapPop();
 		}
 		while (_current != null && ++count < Config.MAX_ITERATIONS);
 		
@@ -106,15 +124,13 @@ public class NodeBuffer
 			n.setCost(-n.getCost());
 		}
 		
-		for (Node[] nodes : _buffer)
+		for (int i = 0; i < _visitedCount; i++)
 		{
-			for (Node node : nodes)
-			{
-				if (node.getLoc() == null || node.getCost() <= 0)
-					continue;
-				
-				result.add(node);
-			}
+			final Node node = _visited[i];
+			if (node == null || !node.isActive() || node.getCost() <= 0)
+				continue;
+			
+			result.add(node);
 		}
 		
 		return result;
@@ -129,11 +145,21 @@ public class NodeBuffer
 	{
 		_current = null;
 		
-		for (Node[] nodes : _buffer)
-			for (Node node : nodes)
-				if (node.getLoc() != null)
-					node.free();
-				
+		for (int i = 0; i < _openSize; i++)
+			_openHeap[i] = null;
+		_openSize = 0;
+		
+		for (int i = 0; i < _visitedCount; i++)
+		{
+			final Node node = _visited[i];
+			if (node != null)
+			{
+				node.free();
+				_visited[i] = null;
+			}
+		}
+		_visitedCount = 0;
+		
 		_lock.unlock();
 		_lastElapsedTime = System.currentTimeMillis() - _timeStamp;
 	}
@@ -214,8 +240,12 @@ public class NodeBuffer
 		Node result = _buffer[ix][iy];
 		
 		// check and update
-		if (result.getLoc() == null)
+		if (!result.isActive())
+		{
 			result.setLoc(x, y, z);
+			if (_visitedCount < _visited.length)
+				_visited[_visitedCount++] = result;
+		}
 		
 		// return node
 		return result;
@@ -254,23 +284,64 @@ public class NodeBuffer
 		else
 			node.setCost(getCostH(x, y, node.getLoc().getZ()) + weight);
 		
-		Node current = _current;
-		int count = 0;
-		while (current.getChild() != null && count < Config.MAX_ITERATIONS * 4)
+		heapPush(node);
+	}
+	
+	private final void heapPush(Node node)
+	{
+		if (_openSize >= _openHeap.length)
+			return;
+		
+		int i = _openSize++;
+		final double cost = node.getCost();
+		while (i > 0)
 		{
-			count++;
-			if (current.getChild().getCost() > node.getCost())
-			{
-				node.setChild(current.getChild());
+			final int parentIdx = (i - 1) >>> 1;
+			final Node parent = _openHeap[parentIdx];
+			if (cost >= parent.getCost())
 				break;
+			
+			_openHeap[i] = parent;
+			i = parentIdx;
+		}
+		_openHeap[i] = node;
+	}
+	
+	private final Node heapPop()
+	{
+		if (_openSize == 0)
+			return null;
+		
+		final Node result = _openHeap[0];
+		final int lastIdx = --_openSize;
+		final Node last = _openHeap[lastIdx];
+		_openHeap[lastIdx] = null;
+		
+		if (lastIdx > 0)
+		{
+			int i = 0;
+			final int half = lastIdx >>> 1;
+			final double lastCost = last.getCost();
+			while (i < half)
+			{
+				int childIdx = (i << 1) + 1;
+				Node child = _openHeap[childIdx];
+				final int rightIdx = childIdx + 1;
+				if (rightIdx < lastIdx && _openHeap[rightIdx].getCost() < child.getCost())
+				{
+					childIdx = rightIdx;
+					child = _openHeap[rightIdx];
+				}
+				if (lastCost <= child.getCost())
+					break;
+				
+				_openHeap[i] = child;
+				i = childIdx;
 			}
-			current = current.getChild();
+			_openHeap[i] = last;
 		}
 		
-		if (count >= Config.MAX_ITERATIONS * 4)
-			System.err.println("Pathfinding: too long loop detected, cost:" + node.getCost());
-		
-		current.setChild(node);
+		return result;
 	}
 	
 	/**

@@ -1,6 +1,6 @@
 package com.l2jmega.gameserver.geoengine.geodata;
 
-import java.util.LinkedList;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -34,7 +34,7 @@ public final class BlockMultilayerDynamic extends BlockMultilayer implements IBl
 		System.arraycopy(_buffer, 0, _original, 0, _buffer.length);
 		
 		// create list for geo objects
-		_objects = new LinkedList<>();
+		_objects = new ArrayList<>();
 	}
 	
 	@Override
@@ -191,8 +191,8 @@ public final class BlockMultilayerDynamic extends BlockMultilayer implements IBl
 	
 	private final void update()
 	{
-		// copy original geodata, than apply changes
-		System.arraycopy(_original, 0, _buffer, 0, _original.length);
+		// build new snapshot from original geodata to avoid torn reads by reader threads
+		final byte[] next = _original.clone();
 		
 		// get block geo coordinates
 		final int minBX = _bx * GeoStructure.BLOCK_CELLS_X;
@@ -228,13 +228,13 @@ public final class BlockMultilayerDynamic extends BlockMultilayer implements IBl
 					if (objNswe == 0xFF)
 						continue;
 					
-					// get block index of this cell
-					int ib = getIndexNearest(gx, gy, minOZ);
+					// get block index of this cell from the working snapshot
+					final int ib = getIndexNearestIn(next, gx, gy, minOZ);
 					
-					// compare block data and original data, when height differs -> height was affected by other geo object
+					// compare snapshot data and original data, when height differs -> height was affected by other geo object
 					// -> cell is inside an object -> no need to check/change it anymore (Z is lifted, nswe is 0)
 					// compare is done in raw format (2 bytes) instead of conversion to short
-					if (_buffer[ib + 1] != _original[ib + 1] || _buffer[ib + 2] != _original[ib + 2])
+					if (next[ib + 1] != _original[ib + 1] || next[ib + 2] != _original[ib + 2])
 						continue;
 					
 					// so far cell is not inside of any object
@@ -243,36 +243,81 @@ public final class BlockMultilayerDynamic extends BlockMultilayer implements IBl
 						// cell is inside of this object -> set nswe to 0 and lift Z up
 						
 						// set block nswe
-						_buffer[ib] = 0;
+						next[ib] = 0;
 						
 						// calculate object height, limit to next layer
 						int z = maxOZ;
-						int i = getIndexAbove(gx, gy, minOZ);
+						final int i = getIndexAboveIn(next, gx, gy, minOZ);
 						if (i != -1)
 						{
-							int az = getHeight(i);
+							final int az = (short) (next[i + 1] & 0x00FF | next[i + 2] << 8);
 							if (az <= maxOZ)
 								z = az - GeoStructure.CELL_IGNORE_HEIGHT;
 						}
 						
 						// set block Z to object height
-						_buffer[ib + 1] = (byte) (z & 0x00FF);
-						_buffer[ib + 2] = (byte) (z >> 8);
+						next[ib + 1] = (byte) (z & 0x00FF);
+						next[ib + 2] = (byte) (z >> 8);
 					}
 					else
 					{
 						// cell is outside of this object -> update nswe
 						
 						// height different is too high (trying to update another layer), skip
-						short z = getHeight(ib);
+						final short z = (short) (next[ib + 1] & 0x00FF | next[ib + 2] << 8);
 						if (Math.abs(z - minOZ) > GeoStructure.CELL_IGNORE_HEIGHT)
 							continue;
 						
 						// adjust block nswe according to the object nswe
-						_buffer[ib] &= objNswe;
+						next[ib] &= objNswe;
 					}
 				}
 			}
 		}
+		
+		// atomic publish
+		_buffer = next;
+	}
+	
+	private static final int getIndexNearestIn(byte[] data, int geoX, int geoY, int worldZ)
+	{
+		int index = 0;
+		for (int i = 0; i < (geoX % GeoStructure.BLOCK_CELLS_X) * GeoStructure.BLOCK_CELLS_Y + (geoY % GeoStructure.BLOCK_CELLS_Y); i++)
+			index += data[index] * 3 + 1;
+		
+		byte layers = data[index++];
+		int limit = Integer.MAX_VALUE;
+		while (layers-- > 0)
+		{
+			final int height = data[index + 1] & 0x00FF | data[index + 2] << 8;
+			final int distance = Math.abs(height - worldZ);
+			if (distance > limit)
+				break;
+			
+			limit = distance;
+			index += 3;
+		}
+		
+		return index - 3;
+	}
+	
+	private static final int getIndexAboveIn(byte[] data, int geoX, int geoY, int worldZ)
+	{
+		int index = 0;
+		for (int i = 0; i < (geoX % GeoStructure.BLOCK_CELLS_X) * GeoStructure.BLOCK_CELLS_Y + (geoY % GeoStructure.BLOCK_CELLS_Y); i++)
+			index += data[index] * 3 + 1;
+		
+		byte layers = data[index++];
+		index += (layers - 1) * 3;
+		while (layers-- > 0)
+		{
+			final int height = data[index + 1] & 0x00FF | data[index + 2] << 8;
+			if (height > worldZ)
+				return index;
+			
+			index -= 3;
+		}
+		
+		return -1;
 	}
 }
