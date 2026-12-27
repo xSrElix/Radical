@@ -27,14 +27,10 @@ public enum PhantomTitleManager
 	
 	public String getRandomAvailableTitle()
 	{
-		String title = getRandomTitlesFromWordlist();
+		if (_fakePlayerTitles == null || _fakePlayerTitles.isEmpty())
+			return "";
 		
-		while (titleAlreadyExists(title))
-		{
-			title = getRandomTitlesFromWordlist();
-		}
-		
-		return title;
+		return getRandomTitlesFromWordlist();
 	}
 	
 	private String getRandomTitlesFromWordlist()

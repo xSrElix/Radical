@@ -97,26 +97,17 @@ public class Phantom_Archers
 		return Config.PHANTOM_PLAYERS_TITLE_CLOLORS.get(Rnd.get(Config.PHANTOM_PLAYERS_TITLE_CLOLORS.size()));
 	}
 	
-	@SuppressWarnings("resource")
 	private static void parceArmors()
 	{
 		if (!_sets.isEmpty())
-		{
 			_sets.clear();
-		}
-		LineNumberReader localLineNumberReader = null;
-		BufferedReader localBufferedReader = null;
-		FileReader localFileReader = null;
-		try
+		
+		final File localFile = new File("./config/custom/phantom/mage_sets.ini");
+		if (!localFile.exists())
+			return;
+		
+		try (LineNumberReader localLineNumberReader = new LineNumberReader(new BufferedReader(new FileReader(localFile))))
 		{
-			File localFile = new File("./config/custom/phantom/mage_sets.ini");
-			if (!localFile.exists())
-			{
-				return;
-			}
-			localFileReader = new FileReader(localFile);
-			localBufferedReader = new BufferedReader(localFileReader);
-			localLineNumberReader = new LineNumberReader(localBufferedReader);
 			String str;
 			while ((str = localLineNumberReader.readLine()) != null)
 			{
@@ -127,56 +118,24 @@ public class Phantom_Archers
 				}
 			}
 			_setsCount = _sets.size();
-			return;
 		}
 		catch (Exception localException2)
 		{
 			localException2.printStackTrace();
 		}
-		finally
-		{
-			try
-			{
-				if (localFileReader != null)
-				{
-					localFileReader.close();
-				}
-				if (localBufferedReader != null)
-				{
-					localBufferedReader.close();
-				}
-				if (localLineNumberReader != null)
-				{
-					localLineNumberReader.close();
-				}
-			}
-			catch (Exception localException6)
-			{
-			}
-		}
 	}
 	
-	
-	@SuppressWarnings("resource")
 	private static void parceArchersArmors()
 	{
 		if (!_setsArchers.isEmpty())
-		{
 			_setsArchers.clear();
-		}
-		LineNumberReader localLineNumberReader = null;
-		BufferedReader localBufferedReader = null;
-		FileReader localFileReader = null;
-		try
+		
+		final File localFile = new File("./config/custom/phantom/archers_sets.ini");
+		if (!localFile.exists())
+			return;
+		
+		try (LineNumberReader localLineNumberReader = new LineNumberReader(new BufferedReader(new FileReader(localFile))))
 		{
-			File localFile = new File("./config/custom/phantom/archers_sets.ini");
-			if (!localFile.exists())
-			{
-				return;
-			}
-			localFileReader = new FileReader(localFile);
-			localBufferedReader = new BufferedReader(localFileReader);
-			localLineNumberReader = new LineNumberReader(localBufferedReader);
 			String str;
 			while ((str = localLineNumberReader.readLine()) != null)
 			{
@@ -187,32 +146,10 @@ public class Phantom_Archers
 				}
 			}
 			_setsCountArchers = _setsArchers.size();
-			return;
 		}
 		catch (Exception localException2)
 		{
 			localException2.printStackTrace();
-		}
-		finally
-		{
-			try
-			{
-				if (localFileReader != null)
-				{
-					localFileReader.close();
-				}
-				if (localBufferedReader != null)
-				{
-					localBufferedReader.close();
-				}
-				if (localLineNumberReader != null)
-				{
-					localLineNumberReader.close();
-				}
-			}
-			catch (Exception localException6)
-			{
-			}
 		}
 	}
 	
@@ -223,12 +160,16 @@ public class Phantom_Archers
 	
 	public static L2Set getRandomSet()
 	{
-		return _sets.get(Rnd.get(_setsCount));
+		if (_sets.isEmpty())
+			return null;
+		return _sets.get(Rnd.get(_sets.size()));
 	}
 	
 	public static L2SetArchers getRandomSetArchers()
 	{
-		return _setsArchers.get(Rnd.get(_setsCountArchers));
+		if (_setsArchers.isEmpty())
+			return null;
+		return _setsArchers.get(Rnd.get(_setsArchers.size()));
 	}
 	
 	public static class L2Set
@@ -279,16 +220,20 @@ public class Phantom_Archers
 	
 	public static int getPhantomCount()
 	{
-		if (_add_phantom != null)
+		synchronized (_add_phantom)
+		{
 			return _add_phantom.size();
-		
-		return 0;
+		}
 	}
 	
 	public static void removePhantom(Player spec)
 	{
-		if (_add_phantom != null && _add_phantom.contains(spec))
+		if (spec == null)
+			return;
+		synchronized (_add_phantom)
+		{
 			_add_phantom.remove(spec);
+		}
 	}
 	
 	static SimpleDateFormat sdf = new SimpleDateFormat("HH");
@@ -313,20 +258,16 @@ public class Phantom_Archers
 	{
 		public static void spawnArcher()
 		{
-			int i = 3;
-			
-			while (i > 0)
-			{
-				Acount_Archer();
-				try
-				{
-					Thread.sleep(Rnd.get(2100, 5200));
-				}
-				catch (InterruptedException e)
-				{
-				}
-				i--;
-			}
+			spawnNext(3);
+		}
+		
+		private static void spawnNext(final int remaining)
+		{
+			if (remaining <= 0)
+				return;
+			Acount_Archer();
+			if (remaining > 1)
+				ThreadPool.schedule(() -> spawnNext(remaining - 1), Rnd.get(2100, 5200));
 		}
 	}
 	
@@ -397,6 +338,8 @@ public class Phantom_Archers
 		activeChar.setIsPhantom(true);
 		activeChar.setIsPhantomArcher(true);
 		L2SetArchers localL2Set = getRandomSetArchers();
+		if (localL2Set == null)
+			return null;
 		ItemInstance localL2ItemInstance1 = ItemTable.getInstance().createDummyItem(localL2Set._body);
 		ItemInstance localL2ItemInstance2 = ItemTable.getInstance().createDummyItem(localL2Set._gaiters);
 		ItemInstance localL2ItemInstance3 = ItemTable.getInstance().createDummyItem(localL2Set._gloves);
@@ -416,12 +359,6 @@ public class Phantom_Archers
 		{
 			activeChar.addAutoSoulShot(1467);
 			activeChar.rechargeShots(true, true);
-		}
-		else
-		if (activeChar.getAutoSoulShot().isEmpty())
-		{
-				activeChar.addAutoSoulShot(1466);
-				activeChar.rechargeShots(true, true);
 		}
 		
 		
@@ -491,13 +428,15 @@ public class Phantom_Archers
 			if (Rnd.get(100) < Config.PHANTOM_CHANCE_MALARIA)
 			{
 				L2Skill skill = SkillTable.getInstance().getInfo(4554, 4);
-				skill.getEffects(activeChar, activeChar);
+				if (skill != null)
+					skill.getEffects(activeChar, activeChar);
 			}
 		
 		if (Rnd.get(100) < Config.PHANTOM_CHANCE_MALARIA)
 		{
 			L2Skill skill = SkillTable.getInstance().getInfo(4554, 4);
-			skill.getEffects(activeChar, activeChar);
+			if (skill != null)
+				skill.getEffects(activeChar, activeChar);
 		}
 		
 		Disconect(activeChar);
@@ -509,273 +448,150 @@ public class Phantom_Archers
 		return activeChar;
 	}
 	
+	private static void scheduleNext(final Player player, final Runnable task, final long delayMs)
+	{
+		if (player == null || !player.isOnline())
+			return;
+		if (player instanceof PhantomOld)
+			((PhantomOld) player).scheduleAiTask(task, delayMs);
+		else
+			ThreadPool.schedule(task, delayMs);
+	}
+	
+	private static boolean isValidTarget(final Player player, final Player candidate)
+	{
+		if (candidate == null || candidate == player || candidate.isDead() || candidate.isSpawnProtected() || candidate.isPhantomAntBot())
+			return false;
+		if (candidate.isGM() && candidate.getAppearance().getInvisible())
+			return false;
+		if (candidate.getPvpFlag() <= 0 && candidate.getKarma() <= 0)
+			return false;
+		if ((candidate._inEventTvT && (TvT.is_started() || TvT.is_teleport())) || (candidate._inEventCTF && (CTF.is_started() || CTF.is_teleport())))
+			return false;
+		if (player.getClan() != null && candidate.getClan() != null)
+		{
+			if (candidate.getClan().getClanId() == player.getClan().getClanId())
+				return false;
+			if (player.getAllyId() != 0 && candidate.getAllyId() != 0 && candidate.getClan().getAllyId() == player.getClan().getAllyId())
+				return false;
+		}
+		return true;
+	}
+	
 	public static boolean doCastlist(final Player player)
 	{
-		if (player.isDead() || player.isAttackP())
+		if (player == null || !player.isOnline() || player.isDead() || player.isAttackP())
 			return false;
 		
-		List<Creature> targetList = new ArrayList<>();
+		final int px = player.getX();
+		final int py = player.getY();
+		Player bestVisible = null;
+		double bestVisibleDistSq = 6000.0 * 6000.0;
+		Player bestAny = null;
+		double bestAnyDistSq = 6000.0 * 6000.0;
 		
-		for (WorldObject obj : player.getKnownType(WorldObject.class))
+		for (Player candidate : player.getKnownType(Player.class))
 		{
-			if ((obj instanceof Player) && player.getClan() != null && ((Player) obj).getClan() != null && player.getAllyId() != 0 && ((Player) obj).getAllyId() != 0)
+			if (!isValidTarget(player, candidate))
+				continue;
+			final double dx = candidate.getX() - px;
+			final double dy = candidate.getY() - py;
+			final double distSq = dx * dx + dy * dy;
+			if (distSq >= bestAnyDistSq)
+				continue;
+			if (distSq < bestVisibleDistSq && GeoEngine.getInstance().canSeeTarget(player, candidate))
 			{
-				if ((((Player) obj).getClan().getAllyId() != player.getClan().getAllyId()) && (((Player) obj).getClan().getClanId() != player.getClan().getClanId()) && !((Player) obj).isDead() && !((Player) obj).isSpawnProtected() && !((Player) obj).isPhantomAntBot() && !(((Player) obj).isGM() && ((Player) obj).getAppearance().getInvisible()) && (((Player) obj).getPvpFlag() > 0 || ((Player) obj).getKarma() > 0) && ((Player) obj).isInsideRadius(player.getX(), player.getY(), player.getZ(), 900 / 2, false, false) && !(((Player) obj)._inEventTvT && (TvT.is_started() || TvT.is_teleport())) && !(((Player) obj)._inEventCTF && (CTF.is_started() || CTF.is_teleport())))
-					
-					targetList.add((Player) obj);
+				bestVisibleDistSq = distSq;
+				bestVisible = candidate;
 			}
-			else if ((obj instanceof Player) && player.getClan() != null && ((Player) obj).getClan() != null)
-			{
-				if ((((Player) obj).getClan().getClanId() != player.getClan().getClanId()) && !((Player) obj).isDead() && !((Player) obj).isSpawnProtected() && !((Player) obj).isPhantomAntBot() && !(((Player) obj).isGM() && ((Player) obj).getAppearance().getInvisible()) && (((Player) obj).getPvpFlag() > 0 || ((Player) obj).getKarma() > 0) && ((Player) obj).isInsideRadius(player.getX(), player.getY(), player.getZ(), 900 / 2, false, false) && !(((Player) obj)._inEventTvT && (TvT.is_started() || TvT.is_teleport())) && !(((Player) obj)._inEventCTF && (CTF.is_started() || CTF.is_teleport())))
-					
-					targetList.add((Player) obj);
-			}
-			else if (obj instanceof Player)
-			{
-				if (!((Player) obj).isDead() && !((Player) obj).isSpawnProtected() && !((Player) obj).isPhantomAntBot() && !(((Player) obj).isGM() && ((Player) obj).getAppearance().getInvisible()) && (((Player) obj).getPvpFlag() > 0 || ((Player) obj).getKarma() > 0) && ((Player) obj).isInsideRadius(player.getX(), player.getY(), player.getZ(), 900 / 2, false, false) && !(((Player) obj)._inEventTvT && (TvT.is_started() || TvT.is_teleport())) && !(((Player) obj)._inEventCTF && (CTF.is_started() || CTF.is_teleport())))
-					targetList.add((Player) obj);
-			}
+			bestAnyDistSq = distSq;
+			bestAny = candidate;
 		}
 		
-		if (targetList.size() == 0)
-		{
-			for (WorldObject obj : player.getKnownType(WorldObject.class))
-			{
-				if ((obj instanceof Player) && player.getClan() != null && ((Player) obj).getClan() != null && player.getAllyId() != 0 && ((Player) obj).getAllyId() != 0)
-				{
-					if ((((Player) obj).getClan().getAllyId() != player.getClan().getAllyId()) && (((Player) obj).getClan().getClanId() != player.getClan().getClanId()) && !((Player) obj).isDead() && !((Player) obj).isSpawnProtected() && !((Player) obj).isPhantomAntBot() && !(((Player) obj).isGM() && ((Player) obj).getAppearance().getInvisible()) && (((Player) obj).getPvpFlag() > 0 || ((Player) obj).getKarma() > 0) && ((Player) obj).isInsideRadius(player.getX(), player.getY(), player.getZ(), 900, false, false) && !(((Player) obj)._inEventTvT && (TvT.is_started() || TvT.is_teleport())) && !(((Player) obj)._inEventCTF && (CTF.is_started() || CTF.is_teleport())))
-						
-						targetList.add((Player) obj);
-				}
-				else if ((obj instanceof Player) && player.getClan() != null && ((Player) obj).getClan() != null)
-				{
-					if ((((Player) obj).getClan().getClanId() != player.getClan().getClanId()) && !((Player) obj).isDead() && !((Player) obj).isSpawnProtected() && !((Player) obj).isPhantomAntBot() && !(((Player) obj).isGM() && ((Player) obj).getAppearance().getInvisible()) && (((Player) obj).getPvpFlag() > 0 || ((Player) obj).getKarma() > 0) && ((Player) obj).isInsideRadius(player.getX(), player.getY(), player.getZ(), 900, false, false) && !(((Player) obj)._inEventTvT && (TvT.is_started() || TvT.is_teleport())) && !(((Player) obj)._inEventCTF && (CTF.is_started() || CTF.is_teleport())))
-						
-						targetList.add((Player) obj);
-				}
-				else if (obj instanceof Player)
-				{
-					if (!((Player) obj).isDead() && !((Player) obj).isSpawnProtected() && !((Player) obj).isPhantomAntBot() && !(((Player) obj).isGM() && ((Player) obj).getAppearance().getInvisible()) && (((Player) obj).getPvpFlag() > 0 || ((Player) obj).getKarma() > 0) && ((Player) obj).isInsideRadius(player.getX(), player.getY(), player.getZ(), 900, false, false) && !(((Player) obj)._inEventTvT && (TvT.is_started() || TvT.is_teleport())) && !(((Player) obj)._inEventCTF && (CTF.is_started() || CTF.is_teleport())))
-						targetList.add((Player) obj);
-				}
-			}
-			
-			if (targetList.size() == 0)
-			{
-				for (WorldObject obj : player.getKnownType(WorldObject.class))
-				{
-					if ((obj instanceof Player) && player.getClan() != null && ((Player) obj).getClan() != null && player.getAllyId() != 0 && ((Player) obj).getAllyId() != 0)
-					{
-						if ((((Player) obj).getClan().getAllyId() != player.getClan().getAllyId()) && (((Player) obj).getClan().getClanId() != player.getClan().getClanId()) && !((Player) obj).isDead() && !((Player) obj).isSpawnProtected() && !((Player) obj).isPhantomAntBot() && !(((Player) obj).isGM() && ((Player) obj).getAppearance().getInvisible()) && (((Player) obj).getPvpFlag() > 0 || ((Player) obj).getKarma() > 0) && ((Player) obj).isInsideRadius(player.getX(), player.getY(), player.getZ(), 1000, false, false) && !(((Player) obj)._inEventTvT && (TvT.is_started() || TvT.is_teleport())) && !(((Player) obj)._inEventCTF && (CTF.is_started() || CTF.is_teleport())))
-							targetList.add((Player) obj);
-					}
-					else if ((obj instanceof Player) && player.getClan() != null && ((Player) obj).getClan() != null)
-					{
-						if ((((Player) obj).getClan().getClanId() != player.getClan().getClanId()) && !((Player) obj).isDead() && !((Player) obj).isSpawnProtected() && !((Player) obj).isPhantomAntBot() && !(((Player) obj).isGM() && ((Player) obj).getAppearance().getInvisible()) && (((Player) obj).getPvpFlag() > 0 || ((Player) obj).getKarma() > 0) && ((Player) obj).isInsideRadius(player.getX(), player.getY(), player.getZ(), 1000, false, false) && !(((Player) obj)._inEventTvT && (TvT.is_started() || TvT.is_teleport())) && !(((Player) obj)._inEventCTF && (CTF.is_started() || CTF.is_teleport())))
-							targetList.add((Player) obj);
-					}
-					else if (obj instanceof Player)
-					{
-						if (!((Player) obj).isDead() && !((Player) obj).isSpawnProtected() && !((Player) obj).isPhantomAntBot() && !(((Player) obj).isGM() && ((Player) obj).getAppearance().getInvisible()) && (((Player) obj).getPvpFlag() > 0 || ((Player) obj).getKarma() > 0) && ((Player) obj).isInsideRadius(player.getX(), player.getY(), player.getZ(), 1000, false, false) && !(((Player) obj)._inEventTvT && (TvT.is_started() || TvT.is_teleport())) && !(((Player) obj)._inEventCTF && (CTF.is_started() || CTF.is_teleport())))
-							targetList.add((Player) obj);
-					}
-				}
-			}
-			
-			if (targetList.size() == 0)
-			{
-				for (WorldObject obj : player.getKnownType(WorldObject.class))
-				{
-					if ((obj instanceof Player) && player.getClan() != null && ((Player) obj).getClan() != null && player.getAllyId() != 0 && ((Player) obj).getAllyId() != 0)
-					{
-						if ((((Player) obj).getClan().getAllyId() != player.getClan().getAllyId()) && (((Player) obj).getClan().getClanId() != player.getClan().getClanId()) && !((Player) obj).isDead() && !((Player) obj).isSpawnProtected() && !((Player) obj).isPhantomAntBot() && !(((Player) obj).isGM() && ((Player) obj).getAppearance().getInvisible()) && (((Player) obj).getPvpFlag() > 0 || ((Player) obj).getKarma() > 0) && ((Player) obj).isInsideRadius(player.getX(), player.getY(), player.getZ(), 2000, false, false) && !(((Player) obj)._inEventTvT && (TvT.is_started() || TvT.is_teleport())) && !(((Player) obj)._inEventCTF && (CTF.is_started() || CTF.is_teleport())))
-							targetList.add((Player) obj);
-					}
-					else if ((obj instanceof Player) && player.getClan() != null && ((Player) obj).getClan() != null)
-					{
-						if ((((Player) obj).getClan().getClanId() != player.getClan().getClanId()) && !((Player) obj).isDead() && !((Player) obj).isSpawnProtected() && !((Player) obj).isPhantomAntBot() && !(((Player) obj).isGM() && ((Player) obj).getAppearance().getInvisible()) && (((Player) obj).getPvpFlag() > 0 || ((Player) obj).getKarma() > 0) && ((Player) obj).isInsideRadius(player.getX(), player.getY(), player.getZ(), 2000, false, false) && !(((Player) obj)._inEventTvT && (TvT.is_started() || TvT.is_teleport())) && !(((Player) obj)._inEventCTF && (CTF.is_started() || CTF.is_teleport())))
-							targetList.add((Player) obj);
-					}
-					else if (obj instanceof Player)
-					{
-						if (!((Player) obj).isDead() && !((Player) obj).isSpawnProtected() && !((Player) obj).isPhantomAntBot() && !(((Player) obj).isGM() && ((Player) obj).getAppearance().getInvisible()) && (((Player) obj).getPvpFlag() > 0 || ((Player) obj).getKarma() > 0) && ((Player) obj).isInsideRadius(player.getX(), player.getY(), player.getZ(), 2000, false, false) && !(((Player) obj)._inEventTvT && (TvT.is_started() || TvT.is_teleport())) && !(((Player) obj)._inEventCTF && (CTF.is_started() || CTF.is_teleport())))
-							targetList.add((Player) obj);
-					}
-				}
-			}
-			
-			if (targetList.size() == 0)
-			{
-				for (WorldObject obj : player.getKnownType(WorldObject.class))
-				{
-					if ((obj instanceof Player) && player.getClan() != null && ((Player) obj).getClan() != null && player.getAllyId() != 0 && ((Player) obj).getAllyId() != 0)
-					{
-						if ((((Player) obj).getClan().getAllyId() != player.getClan().getAllyId()) && (((Player) obj).getClan().getClanId() != player.getClan().getClanId()) && !((Player) obj).isDead() && !((Player) obj).isSpawnProtected() && !((Player) obj).isPhantomAntBot() && !(((Player) obj).isGM() && ((Player) obj).getAppearance().getInvisible()) && (((Player) obj).getPvpFlag() > 0 || ((Player) obj).getKarma() > 0) && ((Player) obj).isInsideRadius(player.getX(), player.getY(), player.getZ(), 3000, false, false) && !(((Player) obj)._inEventTvT && (TvT.is_started() || TvT.is_teleport())) && !(((Player) obj)._inEventCTF && (CTF.is_started() || CTF.is_teleport())))
-							targetList.add((Player) obj);
-					}
-					else if ((obj instanceof Player) && player.getClan() != null && ((Player) obj).getClan() != null)
-					{
-						if ((((Player) obj).getClan().getClanId() != player.getClan().getClanId()) && !((Player) obj).isDead() && !((Player) obj).isSpawnProtected() && !((Player) obj).isPhantomAntBot() && !(((Player) obj).isGM() && ((Player) obj).getAppearance().getInvisible()) && (((Player) obj).getPvpFlag() > 0 || ((Player) obj).getKarma() > 0) && ((Player) obj).isInsideRadius(player.getX(), player.getY(), player.getZ(), 3000, false, false) && !(((Player) obj)._inEventTvT && (TvT.is_started() || TvT.is_teleport())) && !(((Player) obj)._inEventCTF && (CTF.is_started() || CTF.is_teleport())))
-							targetList.add((Player) obj);
-					}
-					else if (obj instanceof Player)
-					{
-						if (!((Player) obj).isDead() && !((Player) obj).isSpawnProtected() && !((Player) obj).isPhantomAntBot() && !(((Player) obj).isGM() && ((Player) obj).getAppearance().getInvisible()) && (((Player) obj).getPvpFlag() > 0 || ((Player) obj).getKarma() > 0) && ((Player) obj).isInsideRadius(player.getX(), player.getY(), player.getZ(), 3000, false, false) && !(((Player) obj)._inEventTvT && (TvT.is_started() || TvT.is_teleport())) && !(((Player) obj)._inEventCTF && (CTF.is_started() || CTF.is_teleport())))
-							targetList.add((Player) obj);
-					}
-				}
-			}
-			
-			if (targetList.size() == 0)
-			{
-				for (WorldObject obj : player.getKnownType(WorldObject.class))
-				{
-					if ((obj instanceof Player) && player.getClan() != null && ((Player) obj).getClan() != null && player.getAllyId() != 0 && ((Player) obj).getAllyId() != 0)
-					{
-						if ((((Player) obj).getClan().getAllyId() != player.getClan().getAllyId()) && (((Player) obj).getClan().getClanId() != player.getClan().getClanId()) && !((Player) obj).isDead() && !((Player) obj).isSpawnProtected() && !((Player) obj).isPhantomAntBot() && !(((Player) obj).isGM() && ((Player) obj).getAppearance().getInvisible()) && (((Player) obj).getPvpFlag() > 0 || ((Player) obj).getKarma() > 0) && ((Player) obj).isInsideRadius(player.getX(), player.getY(), player.getZ(), 6000, false, false) && !(((Player) obj)._inEventTvT && (TvT.is_started() || TvT.is_teleport())) && !(((Player) obj)._inEventCTF && (CTF.is_started() || CTF.is_teleport())))
-							targetList.add((Player) obj);
-					}
-					else if ((obj instanceof Player) && player.getClan() != null && ((Player) obj).getClan() != null)
-					{
-						if ((((Player) obj).getClan().getClanId() != player.getClan().getClanId()) && !((Player) obj).isDead() && !((Player) obj).isSpawnProtected() && !((Player) obj).isPhantomAntBot() && !(((Player) obj).isGM() && ((Player) obj).getAppearance().getInvisible()) && (((Player) obj).getPvpFlag() > 0 || ((Player) obj).getKarma() > 0) && ((Player) obj).isInsideRadius(player.getX(), player.getY(), player.getZ(), 6000, false, false) && !(((Player) obj)._inEventTvT && (TvT.is_started() || TvT.is_teleport())) && !(((Player) obj)._inEventCTF && (CTF.is_started() || CTF.is_teleport())))
-							targetList.add((Player) obj);
-					}
-					else if (obj instanceof Player)
-					{
-						if (!((Player) obj).isDead() && !((Player) obj).isSpawnProtected() && !((Player) obj).isPhantomAntBot() && !(((Player) obj).isGM() && ((Player) obj).getAppearance().getInvisible()) && (((Player) obj).getPvpFlag() > 0 || ((Player) obj).getKarma() > 0) && ((Player) obj).isInsideRadius(player.getX(), player.getY(), player.getZ(), 6000, false, false) && !(((Player) obj)._inEventTvT && (TvT.is_started() || TvT.is_teleport())) && !(((Player) obj)._inEventCTF && (CTF.is_started() || CTF.is_teleport())))
-							targetList.add((Player) obj);
-					}
-				}
-			}			
-		}
-		
-		if (targetList.size() == 0)
+		final Player target = bestVisible != null ? bestVisible : bestAny;
+		if (target == null)
 		{
 			player.stopMove(null);
 			player.setTarget(null);
 			player.getAI().setIntention(CtrlIntention.FOLLOW, null);
 			
-			ThreadPool.schedule(new Runnable()
+			if (Rnd.get(100) < Config.PHANTOM_MAGE_RANDOM_WALK)
 			{
-				@Override
-				public void run()
-				{
-					if (!player.isDead())
-					{
-						if (Rnd.get(100) < Config.PHANTOM_MAGE_RANDOM_WALK)
-						{
-							if (player.isSpawnProtected())
-								player.setSpawnProtection(false);
-							player.rndWalkMonster();
-							try
-							{
-								Thread.sleep(2000);
-							}
-							catch (InterruptedException e)
-							{
-							}
-						}
-					}
-					doCastlist(player);
-				}
-			}, 1000);
+				if (player.isSpawnProtected())
+					player.setSpawnProtection(false);
+				player.rndWalkMonster();
+				scheduleNext(player, () -> doCastlist(player), 2000);
+			}
+			else
+				scheduleNext(player, () -> doCastlist(player), 1000);
 			
 			return false;
 		}
 		
-		if (targetList.isEmpty())
-			return true;
-		
-		// Choosing randomly a new target
-		int nextTargetIdx = Rnd.get(targetList.size());
-		
-		WorldObject target = targetList.get(nextTargetIdx);
-		
-		// Attacking the target
 		player.setTarget(target);
 		player.setRunning();
-		
-		try
-		{
-			Thread.sleep(1000);
-		}
-		catch (InterruptedException e)
-		{
-		}
-		
-		doCast(player, (Player) target);
+		scheduleNext(player, () -> doCast(player, target), 1000);
 		return true;
 	}
 	
 	static void Seguir(final Player player, final Player target)
 	{
-		if (player.isDead() || player.isAttackP())
+		if (player == null || !player.isOnline() || player.isDead() || player.isAttackP())
 			return;
 		
-		player.getAI().setIntention(CtrlIntention.FOLLOW, target);
-		try
-		{
-			Thread.sleep(1200);
-		}
-		catch (InterruptedException e)
-		{
-		}
-		doCastlist(player);
+		if (target != null && target.isOnline() && !target.isDead())
+			player.getAI().setIntention(CtrlIntention.FOLLOW, target);
 		
+		scheduleNext(player, () -> doCastlist(player), 1200);
 	}
 	
 	static void doCast(final Player player, final Player target)
 	{
-		if (!player.isDead() && player.getTarget() != null && !target.isDead() && (target.getPvpFlag() != 0 || target.getKarma() != 0) && !(target._inEventTvT && TvT.is_started()) && !(target._inEventCTF && CTF.is_started()) && (player.getZ() > (target.getZ() + 100)))
-		{
-			Seguir(player, target);
+		if (player == null || !player.isOnline() || player.isDead())
 			return;
-		}
-		else if (!player.isDead() && player.getTarget() != null && !target.isDead() && (target.getPvpFlag() != 0 || target.getKarma() != 0) && !(target._inEventTvT && TvT.is_started()) && !(target._inEventCTF && CTF.is_started()) && !GeoEngine.getInstance().canSeeTarget(player, target))
-		{
-			Seguir(player, target);
-			return;
-		}
-		else if (!player.isDead() && (target.isDead() || player.getTarget() == null || (target.getPvpFlag() == 0 && target.getKarma() == 0) || (target._inEventTvT && TvT.is_started()) || (target._inEventCTF && CTF.is_started())))
+		
+		if (target == null || !target.isOnline() || target.isDead() || player.getTarget() == null || (target.getPvpFlag() == 0 && target.getKarma() == 0) || (target._inEventTvT && TvT.is_started()) || (target._inEventCTF && CTF.is_started()))
 		{
 			player.stopMove(null);
 			player.setTarget(null);
-			doCastlist(player);
+			scheduleNext(player, () -> doCastlist(player), 500);
 			return;
 		}
 		
-       if (!player.isDead() && player.isPhantomArcher()){
-			Archer_Attack_Target(player, target);
+		if ((player.getZ() > (target.getZ() + 100)) || !GeoEngine.getInstance().canSeeTarget(player, target))
+		{
+			Seguir(player, target);
+			return;
 		}
+		
+		if (player.isPhantomArcher())
+			Archer_Attack_Target(player, target);
 	}
 	
-	static void Archer_Attack(Player player, Player target, int skill_id, int skill_level, int delay)
+	static int Archer_Attack(Player player, Player target, int skill_id, int skill_level, int delay)
 	{
 		if (player.isSpawnProtected())
 			player.setSpawnProtection(false);
 		
-		if (!player.isDead() && !player.isAllSkillsDisabled() && !player.isAttackP())
+		if (!player.isDead() && !player.isAllSkillsDisabled() && !player.isAttackP() && target != null && target.isOnline() && !target.isDead())
 		{
-			checkRange(player, target);
+			if (!checkRange(player, target))
+				return 1200;
 			if (!player.isDead() && player.isInsideRadius(target.getX(), target.getY(), target.getZ(), 900, false, false) && GeoEngine.getInstance().canSeeTarget(player, target) && (target.getPvpFlag() > 0 || target.getKarma() > 0) && !(target._inEventTvT && (TvT.is_started() || TvT.is_teleport())) && !(target._inEventCTF && (CTF.is_started() || CTF.is_teleport())))
 			{
 				player.stopMove(null);
 				player.getAI().setIntention(CtrlIntention.FOLLOW, null);
-				if (Config.ALLOW_PHANTOM_PLAYERS_EFFECT_SHOT){
-				//player.broadcastPacket(new MagicSkillUse(player, player, 2166, 1, 0, 0));
-				player.broadcastPacket(new MagicSkillUse(player, player, 2164, 1, 0, 0));
-				//player.addAutoSoulShot(1467);
-				}
-				target.getActingPlayer().getAI().clientStartAutoAttack();
+				if (Config.ALLOW_PHANTOM_PLAYERS_EFFECT_SHOT)
+					player.broadcastPacket(new MagicSkillUse(player, player, 2164, 1, 0, 0));
+				if (target.getActingPlayer() != null)
+					target.getActingPlayer().getAI().clientStartAutoAttack();
 				player.getActingPlayer().getAI().clientStartAutoAttack();
 				
 				if (player.getPvpFlag() == 0)
 				{
 					player.setPvpFlag(1);
-					player.broadcastUserInfo();					
-				}	
-				
-
+					player.broadcastUserInfo();
+				}
 				
 				double pDef = target.getPDef(player);
 				double damage = 91 * Math.sqrt(Config.POWER_PHANTOM_ARCHER) / pDef * 1000;
@@ -785,16 +601,11 @@ public class Phantom_Archers
 				else
 					target.reduceCurrentHp(damage / 3, player, null);
 				
-				try
-				{
-					Thread.sleep(delay);
-				}
-				catch (InterruptedException e)
-				{
-				}
 				player.getAI().setIntention(CtrlIntention.FOLLOW, null);
+				return delay;
 			}
 		}
+		return 500;
 	}
 	
 	public static void forceAutoAttack(Player creature)
@@ -833,58 +644,42 @@ public class Phantom_Archers
 	
 	static void Archer_Attack_Target(Player player, Player target)
 	{
-		boolean doAtack = true;
+		if (player == null || !player.isOnline() || player.isDead() || player.isAttackP())
+			return;
 		
-		while (doAtack)
+		if (target == null || !target.isOnline() || target.isDead() || player.getTarget() == null || (target.getPvpFlag() == 0 && target.getKarma() == 0) || (target._inEventTvT && TvT.is_started()) || (target._inEventCTF && CTF.is_started()))
 		{
-			if (player.isAttackP())
-				doAtack = false;
-			else if (!target.isDead() && player.getTarget() != null && (target.getPvpFlag() != 0 || target.getKarma() != 0) && GeoEngine.getInstance().canSeeTarget(player, target))
+			player.stopMove(null);
+			player.setTarget(null);
+			scheduleNext(player, () -> doCastlist(player), 500);
+			return;
+		}
+		
+		if (GeoEngine.getInstance().canSeeTarget(player, target))
+		{
+			forceAutoAttack(player);
+			if (Rnd.get(100) < Config.CHANCE_MOVE_ARCHER)
 			{
-				doAtack = true;
-				forceAutoAttack(player);
-				if (Rnd.get(100) < Config.CHANCE_MOVE_ARCHER)
-				{
-					player.rndWalkArcher();
-					try
-					{
-						Thread.sleep(1000);
-					}
-					catch (InterruptedException e)
-					{
-					}
-				}
-			}
-			else if (!player.isDead() && player.getTarget() != null && !target.isDead() && (target.getPvpFlag() != 0 || target.getKarma() != 0) && !(target._inEventTvT && TvT.is_started()) && !(target._inEventCTF && CTF.is_started()) && !GeoEngine.getInstance().canSeeTarget(player, target))
-			{
-				doAtack = false;
-				Seguir(player, target);
-			}
-			else if (!player.isDead() && (target.isDead() || player.getTarget() == null || (target.getPvpFlag() == 0 && target.getKarma() == 0) || (target._inEventTvT && TvT.is_started()) || (target._inEventCTF && CTF.is_started())))
-			{
-				doAtack = false;
-				player.stopMove(null);
-				player.setTarget(null);
-				doCastlist(player);
+				player.rndWalkArcher();
+				scheduleNext(player, () -> Archer_Attack_Target(player, target), 1000);
 			}
 			else
-				doAtack = false;
+				scheduleNext(player, () -> Archer_Attack_Target(player, target), 500);
 		}
+		else
+			Seguir(player, target);
 	}
 	
-	static void checkRange(Player player, Player target)
+	static boolean checkRange(Player player, Player target)
 	{
-		if (!player.isDead() && !player.isInsideRadius(target.getX(), target.getY(), target.getZ(), 900, false, false) && !player.isMovementDisabled())
+		if (player.isDead() || target == null)
+			return false;
+		if (!player.isInsideRadius(target.getX(), target.getY(), target.getZ(), 900, false, false) && !player.isMovementDisabled())
 		{
 			player.getAI().setIntention(CtrlIntention.FOLLOW, target);
-			try
-			{
-				Thread.sleep(1200);
-			}
-			catch (InterruptedException e)
-			{
-			}
+			return false;
 		}
+		return true;
 	}
 	
 	public static int getRandomClan()
@@ -914,8 +709,11 @@ public class Phantom_Archers
 		@Override
 		public void run()
 		{
+			if (_phantom == null)
+				return;
 			if (_phantom.isPhantomArcher())
 			{
+				removePhantom(_phantom);
 				PhantomOld fakePlayer = (PhantomOld) _phantom;
 				fakePlayer.despawnPlayer();
 			}
@@ -923,7 +721,7 @@ public class Phantom_Archers
 	}
 	public static void startAttack(Player paramPlayer)
 	{
-		ThreadPool.schedule(new PhantomAtack(paramPlayer), Rnd.get(2100, 5200));
+		scheduleNext(paramPlayer, new PhantomAtack(paramPlayer), Rnd.get(2100, 5200));
 	}
 	
 	static class PhantomAtack implements Runnable
@@ -938,6 +736,8 @@ public class Phantom_Archers
 		@Override
 		public void run()
 		{
+			if (_phantom == null || !_phantom.isOnline())
+				return;
 			if (!_phantom.isDead())
 				doCastlist(_phantom);
 		}

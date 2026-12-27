@@ -1,6 +1,9 @@
 package phantom;
 
+import java.util.concurrent.ScheduledFuture;
 import java.util.logging.Level;
+
+import com.l2jmega.commons.concurrent.ThreadPool;
 
 import com.l2jmega.gameserver.data.SkillTable.FrequentSkill;
 import com.l2jmega.gameserver.data.xml.AdminData;
@@ -24,6 +27,25 @@ import com.l2jmega.gameserver.network.serverpackets.PledgeShowMemberListUpdate;
  */
 public class PhantomOld extends Player
 {
+	private ScheduledFuture<?> _aiTask;
+	
+	public synchronized void scheduleAiTask(Runnable task, long delayMs)
+	{
+		if (!isOnline())
+			return;
+		if (_aiTask != null && !_aiTask.isDone())
+			_aiTask.cancel(false);
+		_aiTask = ThreadPool.schedule(task, delayMs);
+	}
+	
+	public synchronized void cancelAiTask()
+	{
+		if (_aiTask != null)
+		{
+			_aiTask.cancel(false);
+			_aiTask = null;
+		}
+	}
 	
 	protected PhantomOld(int objectId)
 	{
@@ -41,6 +63,9 @@ public class PhantomOld extends Player
 		{
 			// Put the online status to false
 			setOnlineStatus(false, true);
+			
+			// Cancel any scheduled phantom AI task
+			cancelAiTask();
 			
 			// abort cast & attack and remove the target. Cancels movement aswell.
 			abortAttack();

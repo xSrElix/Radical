@@ -62,23 +62,15 @@ public class Phantom_Town
 
 	}
 	
-	@SuppressWarnings("resource")
 	private static void LocsZone1()
 	{
 		_zone_1_Loc.clear();
-		LineNumberReader localLineNumberReader = null;
-		BufferedReader localBufferedReader = null;
-		FileReader localFileReader = null;
-		try
+		final File localFile = new File("./config/custom/phantom/town_locs_to_npcs.ini");
+		if (!localFile.exists())
+			return;
+		
+		try (LineNumberReader localLineNumberReader = new LineNumberReader(new BufferedReader(new FileReader(localFile))))
 		{
-			File localFile = new File("./config/custom/phantom/town_locs_to_npcs.ini");
-			if (!localFile.exists())
-			{
-				return;
-			}
-			localFileReader = new FileReader(localFile);
-			localBufferedReader = new BufferedReader(localFileReader);
-			localLineNumberReader = new LineNumberReader(localBufferedReader);
 			String str;
 			while ((str = localLineNumberReader.readLine()) != null)
 			{
@@ -88,53 +80,23 @@ public class Phantom_Town
 					_zone_1_Loc.add(new Location(Integer.parseInt(arrayOfString[0]), Integer.parseInt(arrayOfString[1]), Integer.parseInt(arrayOfString[2])));
 				}
 			}
-			_zone_1_locsCount = _zone_1_Loc.size() - 1;
-			return;
+			_zone_1_locsCount = Math.max(0, _zone_1_Loc.size() - 1);
 		}
 		catch (Exception localException2)
 		{
 			localException2.printStackTrace();
 		}
-		finally
-		{
-			try
-			{
-				if (localFileReader != null)
-				{
-					localFileReader.close();
-				}
-				if (localBufferedReader != null)
-				{
-					localBufferedReader.close();
-				}
-				if (localLineNumberReader != null)
-				{
-					localLineNumberReader.close();
-				}
-			}
-			catch (Exception localException5)
-			{
-			}
-		}
 	}
 	
-	@SuppressWarnings("resource")
 	private static void parceTownLocs()
 	{
 		_PhantomsTownLoc.clear();
-		LineNumberReader localLineNumberReader = null;
-		BufferedReader localBufferedReader = null;
-		FileReader localFileReader = null;
-		try
+		final File localFile = new File("./config/custom/phantom/town_locs.ini");
+		if (!localFile.exists())
+			return;
+		
+		try (LineNumberReader localLineNumberReader = new LineNumberReader(new BufferedReader(new FileReader(localFile))))
 		{
-			File localFile = new File("./config/custom/phantom/town_locs.ini");
-			if (!localFile.exists())
-			{
-				return;
-			}
-			localFileReader = new FileReader(localFile);
-			localBufferedReader = new BufferedReader(localFileReader);
-			localLineNumberReader = new LineNumberReader(localBufferedReader);
 			String str;
 			while ((str = localLineNumberReader.readLine()) != null)
 			{
@@ -144,33 +106,11 @@ public class Phantom_Town
 					_PhantomsTownLoc.add(new Location(Integer.parseInt(arrayOfString[0]), Integer.parseInt(arrayOfString[1]), Integer.parseInt(arrayOfString[2])));
 				}
 			}
-			_locsCount = _PhantomsTownLoc.size() - 1;
-			return;
+			_locsCount = Math.max(0, _PhantomsTownLoc.size() - 1);
 		}
 		catch (Exception localException2)
 		{
 			localException2.printStackTrace();
-		}
-		finally
-		{
-			try
-			{
-				if (localFileReader != null)
-				{
-					localFileReader.close();
-				}
-				if (localBufferedReader != null)
-				{
-					localBufferedReader.close();
-				}
-				if (localLineNumberReader != null)
-				{
-					localLineNumberReader.close();
-				}
-			}
-			catch (Exception localException5)
-			{
-			}
 		}
 	}
 	
@@ -206,26 +146,17 @@ public class Phantom_Town
 		return Config.PHANTOM_PLAYERS_TITLE_CLOLORS.get(Rnd.get(Config.PHANTOM_PLAYERS_TITLE_CLOLORS.size()));
 	}
 	
-	@SuppressWarnings("resource")
 	private static void parceArmors()
 	{
 		if (!_sets.isEmpty())
-		{
 			_sets.clear();
-		}
-		LineNumberReader localLineNumberReader = null;
-		BufferedReader localBufferedReader = null;
-		FileReader localFileReader = null;
-		try
+		
+		final File localFile = new File("./config/custom/phantom/town_sets.ini");
+		if (!localFile.exists())
+			return;
+		
+		try (LineNumberReader localLineNumberReader = new LineNumberReader(new BufferedReader(new FileReader(localFile))))
 		{
-			File localFile = new File("./config/custom/phantom/town_sets.ini");
-			if (!localFile.exists())
-			{
-				return;
-			}
-			localFileReader = new FileReader(localFile);
-			localBufferedReader = new BufferedReader(localFileReader);
-			localLineNumberReader = new LineNumberReader(localBufferedReader);
 			String str;
 			while ((str = localLineNumberReader.readLine()) != null)
 			{
@@ -236,32 +167,10 @@ public class Phantom_Town
 				}
 			}
 			_setsCount = _sets.size();
-			return;
 		}
 		catch (Exception localException2)
 		{
 			localException2.printStackTrace();
-		}
-		finally
-		{
-			try
-			{
-				if (localFileReader != null)
-				{
-					localFileReader.close();
-				}
-				if (localBufferedReader != null)
-				{
-					localBufferedReader.close();
-				}
-				if (localLineNumberReader != null)
-				{
-					localLineNumberReader.close();
-				}
-			}
-			catch (Exception localException6)
-			{
-			}
 		}
 	}
 	
@@ -272,7 +181,9 @@ public class Phantom_Town
 	
 	static L2Set getRandomSet()
 	{
-		return _sets.get(Rnd.get(_setsCount));
+		if (_sets.isEmpty())
+			return null;
+		return _sets.get(Rnd.get(_sets.size()));
 	}
 	
 	static class L2Set
@@ -357,22 +268,16 @@ public class Phantom_Town
 	{
 		public static void spawn()
 		{
-
-			
-			int i = Config.COUNT_TOWN;
-			
-			while (i > 0)
-			{
-				Acount_1();
-				try
-				{
-					Thread.sleep(Rnd.get(2100, 5200));
-				}
-				catch (InterruptedException e)
-				{
-				}
-				i--;
-			}
+			spawnNext(Config.COUNT_TOWN);
+		}
+		
+		private static void spawnNext(final int remaining)
+		{
+			if (remaining <= 0)
+				return;
+			Acount_1();
+			if (remaining > 1)
+				ThreadPool.schedule(() -> spawnNext(remaining - 1), Rnd.get(2100, 5200));
 		}
 	}
 	
@@ -490,6 +395,8 @@ public class Phantom_Town
 			
 		}else{
 		L2Set localL2Set = getRandomSet();
+		if (localL2Set == null)
+			return null;
 		ItemInstance localL2ItemInstance1 = ItemTable.getInstance().createDummyItem(localL2Set._body);
 		ItemInstance localL2ItemInstance2 = ItemTable.getInstance().createDummyItem(localL2Set._gaiters);
 		ItemInstance localL2ItemInstance3 = ItemTable.getInstance().createDummyItem(localL2Set._gloves);
@@ -557,42 +464,30 @@ public class Phantom_Town
 			if (Rnd.get(100) < Config.PHANTOM_CHANCE_MALARIA)
 			{
 				L2Skill skill = SkillTable.getInstance().getInfo(4554, 4);
-				skill.getEffects(activeChar, activeChar);
+				if (skill != null)
+					skill.getEffects(activeChar, activeChar);
 			}
 
 		}
-        if (Rnd.get(100) < Config.PHANTOM_RANDOM_WALK && Config.WALK_PHANTOM_TOWN){
+        if (Rnd.get(100) < Config.PHANTOM_RANDOM_WALK && Config.WALK_PHANTOM_TOWN)
         	startWalk(activeChar);
-			try
-			{
-				Thread.sleep(3000);
-			}
-			catch (InterruptedException e)
-			{
-			}
-        }
-        else if (Rnd.get(100) < Config.PHANTOM_RANDOM_WALK && Config.WALK_PHANTOM_TOWN2){
-                startWalk2(activeChar);
-				try
-				{
-					Thread.sleep(3000);
-				}
-				catch (InterruptedException e)
-				{
-				}
-          }
+        else if (Rnd.get(100) < Config.PHANTOM_RANDOM_WALK && Config.WALK_PHANTOM_TOWN2)
+        	startWalk2(activeChar);
 		
 		activeChar.addSkill(SkillTable.getInstance().getInfo(9901, 1), true);
 		
 		if (Rnd.get(100) < Config.PHANTOM_CHANCE_MALARIA)
 		{
 			L2Skill skill = SkillTable.getInstance().getInfo(4554, 4);
-			skill.getEffects(activeChar, activeChar);
+			if (skill != null)
+				skill.getEffects(activeChar, activeChar);
 		}
 		
 		Disconect(activeChar);
 		
 		Location localLocation = getRandomLoc();
+		if (localLocation == null)
+			return null;
 		
 		activeChar.spawnMe(localLocation.getX() + Rnd.get(-80, 80), localLocation.getY() + Rnd.get(-80, 80), localLocation.getZ());
 		
@@ -619,6 +514,8 @@ public class Phantom_Town
 		World.getInstance().addPlayer(activeChar);
 		activeChar.setIsPhantom(true);
 		L2Set localL2Set = getRandomSet();
+		if (localL2Set == null)
+			return null;
 		ItemInstance localL2ItemInstance1 = ItemTable.getInstance().createDummyItem(localL2Set._body);
 		ItemInstance localL2ItemInstance2 = ItemTable.getInstance().createDummyItem(localL2Set._gaiters);
 		ItemInstance localL2ItemInstance3 = ItemTable.getInstance().createDummyItem(localL2Set._gloves);
@@ -687,36 +584,23 @@ public class Phantom_Town
 			if (Rnd.get(100) < Config.PHANTOM_CHANCE_MALARIA)
 			{
 				L2Skill skill = SkillTable.getInstance().getInfo(4554, 4);
-				skill.getEffects(activeChar, activeChar);
+				if (skill != null)
+					skill.getEffects(activeChar, activeChar);
 			}
 		}
 		
-        if (Rnd.get(100) < Config.PHANTOM_RANDOM_WALK && Config.WALK_PHANTOM_TOWN){
+        if (Rnd.get(100) < Config.PHANTOM_RANDOM_WALK && Config.WALK_PHANTOM_TOWN)
         	startWalk(activeChar);
-			try
-			{
-				Thread.sleep(3000);
-			}
-			catch (InterruptedException e)
-			{
-			}
-        }
-        else if (Rnd.get(100) < Config.PHANTOM_RANDOM_WALK && Config.WALK_PHANTOM_TOWN2){
-                startWalk2(activeChar);
-				try
-				{
-					Thread.sleep(3000);
-				}
-				catch (InterruptedException e)
-				{
-				}
-          }
+        else if (Rnd.get(100) < Config.PHANTOM_RANDOM_WALK && Config.WALK_PHANTOM_TOWN2)
+        	startWalk2(activeChar);
 		
 		Disconect(activeChar);
 		
 		activeChar.addSkill(SkillTable.getInstance().getInfo(9900, 1), false);
 		
 		Location localLocation = getRandomLoc();
+		if (localLocation == null)
+			return null;
 		activeChar.spawnMe(localLocation.getX() + Rnd.get(-80, 80), localLocation.getY() + Rnd.get(-80, 80), localLocation.getZ());
 		
 		activeChar.setLastCords(activeChar.getX(), activeChar.getY(), activeChar.getZ());
@@ -738,13 +622,11 @@ public class Phantom_Town
 		return Config.PHANTOM_TITLE.get(Rnd.get(Config.PHANTOM_TITLE.size()));
 	}
 	
-	@SuppressWarnings("null")
 	static Location getRandomLoc()
 	{
-		Location loc = null;
-		if (loc == null)
-			loc = _PhantomsTownLoc.get(Rnd.get(0, _locsCount));
-		return loc;
+		if (_PhantomsTownLoc.isEmpty())
+			return null;
+		return _PhantomsTownLoc.get(Rnd.get(0, _PhantomsTownLoc.size() - 1));
 	}
 	
 	public static void startSit(Player paramPlayer)
@@ -773,12 +655,18 @@ public class Phantom_Town
 	
 	public static void startWalk(Player paramPlayer)
 	{
-		ThreadPool.schedule(new PhantomWalk(paramPlayer), Rnd.get(5200, 48540));
+		if (paramPlayer instanceof PhantomOld)
+			((PhantomOld) paramPlayer).scheduleAiTask(new PhantomWalk(paramPlayer), Rnd.get(5200, 48540));
+		else
+			ThreadPool.schedule(new PhantomWalk(paramPlayer), Rnd.get(5200, 48540));
 	}
 	
 	public static void startWalk2(Player paramPlayer)
 	{
-		ThreadPool.schedule(new PhantomWalk2(paramPlayer), Rnd.get(5200, 48540));
+		if (paramPlayer instanceof PhantomOld)
+			((PhantomOld) paramPlayer).scheduleAiTask(new PhantomWalk2(paramPlayer), Rnd.get(5200, 48540));
+		else
+			ThreadPool.schedule(new PhantomWalk2(paramPlayer), Rnd.get(5200, 48540));
 	}
 	
 	public static void Disconect(Player paramPlayer)
@@ -802,6 +690,8 @@ public class Phantom_Town
 				return;
 			if (_phantom.isPhantom())
 			{
+				if (_phantom instanceof PhantomOld)
+					((PhantomOld) _phantom).cancelAiTask();
 				final L2GameClient client = _phantom.getClient();
 				// detach the client from the char so that the connection isnt closed in the deleteMe
 				_phantom.setClient(null);

@@ -27,12 +27,15 @@ public enum PhantomNameManager
 	
 	public String getRandomAvailableName()
 	{
-		String name = getRandomNameFromWordlist();
+		if (_fakePlayerNames == null || _fakePlayerNames.isEmpty())
+			return "Phantom" + Rnd.get(1000, 99999);
 		
-		while (nameAlreadyExists(name))
-		{
+		String name = getRandomNameFromWordlist();
+		for (int i = 0; i < 50 && nameAlreadyExists(name); i++)
 			name = getRandomNameFromWordlist();
-		}
+		
+		if (nameAlreadyExists(name))
+			return name + Rnd.get(10, 9999);
 		
 		return name;
 	}

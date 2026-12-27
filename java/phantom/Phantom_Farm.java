@@ -76,23 +76,15 @@ public class Phantom_Farm
 		_instance.load();
 	}
 	
-	@SuppressWarnings("resource")
 	private static void parceFarmLocs()
 	{
 		_PhantomsTownLoc.clear();
-		LineNumberReader localLineNumberReader = null;
-		BufferedReader localBufferedReader = null;
-		FileReader localFileReader = null;
-		try
+		final File localFile = new File("./config/custom/phantom/farm_locs.ini");
+		if (!localFile.exists())
+			return;
+		
+		try (LineNumberReader localLineNumberReader = new LineNumberReader(new BufferedReader(new FileReader(localFile))))
 		{
-			File localFile = new File("./config/custom/phantom/farm_locs.ini");
-			if (!localFile.exists())
-			{
-				return;
-			}
-			localFileReader = new FileReader(localFile);
-			localBufferedReader = new BufferedReader(localFileReader);
-			localLineNumberReader = new LineNumberReader(localBufferedReader);
 			String str;
 			while ((str = localLineNumberReader.readLine()) != null)
 			{
@@ -102,33 +94,11 @@ public class Phantom_Farm
 					_PhantomsTownLoc.add(new Location(Integer.parseInt(arrayOfString[0]), Integer.parseInt(arrayOfString[1]), Integer.parseInt(arrayOfString[2])));
 				}
 			}
-			_locsCount = _PhantomsTownLoc.size() - 1;
-			return;
+			_locsCount = Math.max(0, _PhantomsTownLoc.size() - 1);
 		}
 		catch (Exception localException2)
 		{
 			localException2.printStackTrace();
-		}
-		finally
-		{
-			try
-			{
-				if (localFileReader != null)
-				{
-					localFileReader.close();
-				}
-				if (localBufferedReader != null)
-				{
-					localBufferedReader.close();
-				}
-				if (localLineNumberReader != null)
-				{
-					localLineNumberReader.close();
-				}
-			}
-			catch (Exception localException5)
-			{
-			}
 		}
 	}
 	
@@ -156,26 +126,17 @@ public class Phantom_Farm
 		return Config.PHANTOM_PLAYERS_TITLE_CLOLORS.get(Rnd.get(Config.PHANTOM_PLAYERS_TITLE_CLOLORS.size()));
 	}
 	
-	@SuppressWarnings("resource")
 	private static void parceArmors()
 	{
 		if (!_sets.isEmpty())
-		{
 			_sets.clear();
-		}
-		LineNumberReader localLineNumberReader = null;
-		BufferedReader localBufferedReader = null;
-		FileReader localFileReader = null;
-		try
+		
+		final File localFile = new File("./config/custom/phantom/mage_sets.ini");
+		if (!localFile.exists())
+			return;
+		
+		try (LineNumberReader localLineNumberReader = new LineNumberReader(new BufferedReader(new FileReader(localFile))))
 		{
-			File localFile = new File("./config/custom/phantom/mage_sets.ini");
-			if (!localFile.exists())
-			{
-				return;
-			}
-			localFileReader = new FileReader(localFile);
-			localBufferedReader = new BufferedReader(localFileReader);
-			localLineNumberReader = new LineNumberReader(localBufferedReader);
 			String str;
 			while ((str = localLineNumberReader.readLine()) != null)
 			{
@@ -186,32 +147,10 @@ public class Phantom_Farm
 				}
 			}
 			_setsCount = _sets.size();
-			return;
 		}
 		catch (Exception localException2)
 		{
 			localException2.printStackTrace();
-		}
-		finally
-		{
-			try
-			{
-				if (localFileReader != null)
-				{
-					localFileReader.close();
-				}
-				if (localBufferedReader != null)
-				{
-					localBufferedReader.close();
-				}
-				if (localLineNumberReader != null)
-				{
-					localLineNumberReader.close();
-				}
-			}
-			catch (Exception localException6)
-			{
-			}
 		}
 	}
 	
@@ -222,7 +161,9 @@ public class Phantom_Farm
 	
 	static L2Set getRandomSet()
 	{
-		return _sets.get(Rnd.get(_setsCount));
+		if (_sets.isEmpty())
+			return null;
+		return _sets.get(Rnd.get(_sets.size()));
 	}
 	
 	static class L2Set
@@ -251,16 +192,20 @@ public class Phantom_Farm
 	
 	public static int getPhantomCount()
 	{
-		if (_add_phantom != null)
+		synchronized (_add_phantom)
+		{
 			return _add_phantom.size();
-		
-		return 0;
+		}
 	}
 	
 	public static void removePhantom(Player spec)
 	{
-		if (_add_phantom != null && _add_phantom.contains(spec))
+		if (spec == null)
+			return;
+		synchronized (_add_phantom)
+		{
 			_add_phantom.remove(spec);
+		}
 	}
 	
 	static SimpleDateFormat sdf = new SimpleDateFormat("HH");
@@ -286,63 +231,51 @@ public class Phantom_Farm
 	static class WhileLoop1
 	{
 		public static void spawnfarm1()
-		{	
-			int i = Config.COUNT_FARM_ARCHMAGE;
-			
-			while (i > 0)
-			{
-				spawnFarmArchmage();
-				try
-				{
-					Thread.sleep(Rnd.get(2100, 5200));
-				}
-				catch (InterruptedException e)
-				{
-				}
-				i--;
-			}
+		{
+			spawnNext(Config.COUNT_FARM_ARCHMAGE);
+		}
+		
+		private static void spawnNext(final int remaining)
+		{
+			if (remaining <= 0)
+				return;
+			spawnFarmArchmage();
+			if (remaining > 1)
+				ThreadPool.schedule(() -> spawnNext(remaining - 1), Rnd.get(2100, 5200));
 		}
 	}
 	
 	static class WhileLoop2
 	{
 		public static void spawnfarm2()
-		{	
-			int i = Config.COUNT_FARM_MYSTICMUSE;
-			
-			while (i > 0)
-			{
-				spawnFarmMysticmuse();
-				try
-				{
-					Thread.sleep(Rnd.get(2100, 5200));
-				}
-				catch (InterruptedException e)
-				{
-				}
-				i--;
-			}
+		{
+			spawnNext(Config.COUNT_FARM_MYSTICMUSE);
+		}
+		
+		private static void spawnNext(final int remaining)
+		{
+			if (remaining <= 0)
+				return;
+			spawnFarmMysticmuse();
+			if (remaining > 1)
+				ThreadPool.schedule(() -> spawnNext(remaining - 1), Rnd.get(2100, 5200));
 		}
 	}
 	
 	static class WhileLoop3
 	{
 		public static void spawnfarm3()
-		{	
-			int i = Config.COUNT_FARM_STORMSCREAM;
-			
-			while (i > 0)
-			{
-				spawnFarmStormscream();
-				try
-				{
-					Thread.sleep(Rnd.get(2100, 5200));
-				}
-				catch (InterruptedException e)
-				{
-				}
-				i--;
-			}
+		{
+			spawnNext(Config.COUNT_FARM_STORMSCREAM);
+		}
+		
+		private static void spawnNext(final int remaining)
+		{
+			if (remaining <= 0)
+				return;
+			spawnFarmStormscream();
+			if (remaining > 1)
+				ThreadPool.schedule(() -> spawnNext(remaining - 1), Rnd.get(2100, 5200));
 		}
 	}
 	
@@ -467,6 +400,8 @@ public class Phantom_Farm
 		activeChar.setIsPhantom(true);
 		activeChar.setIsFarmArchMage(true);
 		L2Set localL2Set = getRandomSet();
+		if (localL2Set == null)
+			return null;
 		ItemInstance localL2ItemInstance1 = ItemTable.getInstance().createDummyItem(localL2Set._body);
 		ItemInstance localL2ItemInstance2 = ItemTable.getInstance().createDummyItem(localL2Set._gaiters);
 		ItemInstance localL2ItemInstance3 = ItemTable.getInstance().createDummyItem(localL2Set._gloves);
@@ -498,6 +433,8 @@ public class Phantom_Farm
 		startAttack(activeChar);
 		
 		Location localLocation = getRandomLoc();
+		if (localLocation == null)
+			return null;
 		activeChar.spawnMe(localLocation.getX() + Rnd.get(-80, 80), localLocation.getY() + Rnd.get(-80, 80), localLocation.getZ());
 		
 		activeChar.setLastCords(activeChar.getX(), activeChar.getY(), activeChar.getZ());
@@ -541,7 +478,8 @@ public class Phantom_Farm
 		if (Rnd.get(100) < Config.PHANTOM_CHANCE_MALARIA)
 		{
 			L2Skill skill = SkillTable.getInstance().getInfo(4554, 4);
-			skill.getEffects(activeChar, activeChar);
+			if (skill != null)
+				skill.getEffects(activeChar, activeChar);
 		}
 		
 		Disconect(activeChar);
@@ -568,6 +506,8 @@ public class Phantom_Farm
 		activeChar.setIsPhantom(true);
 		activeChar.setIsFarmMysticMuse(true);
 		L2Set localL2Set = getRandomSet();
+		if (localL2Set == null)
+			return null;
 		ItemInstance localL2ItemInstance1 = ItemTable.getInstance().createDummyItem(localL2Set._body);
 		ItemInstance localL2ItemInstance2 = ItemTable.getInstance().createDummyItem(localL2Set._gaiters);
 		ItemInstance localL2ItemInstance3 = ItemTable.getInstance().createDummyItem(localL2Set._gloves);
@@ -599,6 +539,8 @@ public class Phantom_Farm
 		startAttack(activeChar);
 		
 		Location localLocation = getRandomLoc();
+		if (localLocation == null)
+			return null;
 		activeChar.spawnMe(localLocation.getX() + Rnd.get(-80, 80), localLocation.getY() + Rnd.get(-80, 80), localLocation.getZ());
 		
 		activeChar.setLastCords(activeChar.getX(), activeChar.getY(), activeChar.getZ());
@@ -642,7 +584,8 @@ public class Phantom_Farm
 		if (Rnd.get(100) < Config.PHANTOM_CHANCE_MALARIA)
 		{
 			L2Skill skill = SkillTable.getInstance().getInfo(4554, 4);
-			skill.getEffects(activeChar, activeChar);
+			if (skill != null)
+				skill.getEffects(activeChar, activeChar);
 		}
 		
 		Disconect(activeChar);
@@ -669,6 +612,8 @@ public class Phantom_Farm
 		activeChar.setIsPhantom(true);
 		activeChar.setIsFarmStormScream(true);
 		L2Set localL2Set = getRandomSet();
+		if (localL2Set == null)
+			return null;
 		ItemInstance localL2ItemInstance1 = ItemTable.getInstance().createDummyItem(localL2Set._body);
 		ItemInstance localL2ItemInstance2 = ItemTable.getInstance().createDummyItem(localL2Set._gaiters);
 		ItemInstance localL2ItemInstance3 = ItemTable.getInstance().createDummyItem(localL2Set._gloves);
@@ -700,6 +645,8 @@ public class Phantom_Farm
 		startAttack(activeChar);
 		
 		Location localLocation = getRandomLoc();
+		if (localLocation == null)
+			return null;
 		activeChar.spawnMe(localLocation.getX() + Rnd.get(-80, 80), localLocation.getY() + Rnd.get(-80, 80), localLocation.getZ());
 		
 		activeChar.setLastCords(activeChar.getX(), activeChar.getY(), activeChar.getZ());
@@ -743,7 +690,8 @@ public class Phantom_Farm
 		if (Rnd.get(100) < Config.PHANTOM_CHANCE_MALARIA)
 		{
 			L2Skill skill = SkillTable.getInstance().getInfo(4554, 4);
-			skill.getEffects(activeChar, activeChar);
+			if (skill != null)
+				skill.getEffects(activeChar, activeChar);
 		}
 		
 		Disconect(activeChar);
@@ -757,221 +705,163 @@ public class Phantom_Farm
 	
 
 	
-	  public static boolean doCastlist(final Player player)
-	  {
-	    if ((player.isDead())) {
-	      return false;
-	    }
-	    List<Creature> targetList = new ArrayList<>();
-		for (WorldObject obj : player.getKnownType(WorldObject.class)) {
-			
-	    	if (obj instanceof Monster && ((Monster) obj).isInsideRadius(player.getX(), player.getY(), player.getZ(), Config.FARM_RANGE / 2, false, false))
-				targetList.add((Monster) obj);
-	    }
-		
-
-	    
-	    if (targetList.size() == 0)
-	    {
-			for (WorldObject obj : player.getKnownType(WorldObject.class)) {
-		    	if (obj instanceof Monster && ((Monster) obj).isInsideRadius(player.getX(), player.getY(), player.getZ(), 1000, false, false))
-					targetList.add((Monster) obj);
-		    }
-	    }
-	    
-	    if (targetList.size() == 0)
-	    {
-			for (WorldObject obj : player.getKnownType(WorldObject.class)) {
-		    	if (obj instanceof Monster && ((Monster) obj).isInsideRadius(player.getX(), player.getY(), player.getZ(), 2000, false, false))
-					targetList.add((Monster) obj);
-		    }
-	    }
-	    
-	    if (targetList.size() == 0)
-	    {
-			for (WorldObject obj : player.getKnownType(WorldObject.class)) {
-		    	if (obj instanceof Monster && ((Monster) obj).isInsideRadius(player.getX(), player.getY(), player.getZ(), 3000, false, false))
-					targetList.add((Monster) obj);
-		    }
-	    }
-	    
-	    if (targetList.size() == 0)
-	    {
-			for (WorldObject obj : player.getKnownType(WorldObject.class)) {
-		    	if (obj instanceof Monster && ((Monster) obj).isInsideRadius(player.getX(), player.getY(), player.getZ(), 6000, false, false))
-					targetList.add((Monster) obj);
-		    }
-	    }
+	private static void scheduleNext(final Player player, final Runnable task, final long delayMs)
+	{
+		if (player == null || !player.isOnline())
+			return;
+		if (player instanceof PhantomOld)
+			((PhantomOld) player).scheduleAiTask(task, delayMs);
+		else
+			ThreadPool.schedule(task, delayMs);
+	}
 	
-		if (targetList.size() == 0)
+	public static boolean doCastlist(final Player player)
+	{
+		if (player == null || !player.isOnline() || player.isDead())
+			return false;
+		
+		final int px = player.getX();
+		final int py = player.getY();
+		Monster bestVisible = null;
+		double bestVisibleDistSq = 6000.0 * 6000.0;
+		Monster bestAny = null;
+		double bestAnyDistSq = 6000.0 * 6000.0;
+		
+		for (Monster mob : player.getKnownType(Monster.class))
+		{
+			if (mob == null || mob.isDead())
+				continue;
+			final double dx = mob.getX() - px;
+			final double dy = mob.getY() - py;
+			final double distSq = dx * dx + dy * dy;
+			if (distSq >= bestAnyDistSq)
+				continue;
+			
+			if (distSq < bestVisibleDistSq && GeoEngine.getInstance().canSeeTarget(player, mob))
+			{
+				bestVisibleDistSq = distSq;
+				bestVisible = mob;
+			}
+			bestAnyDistSq = distSq;
+			bestAny = mob;
+		}
+		
+		final Monster target = bestVisible != null ? bestVisible : bestAny;
+		if (target == null)
 		{
 			player.stopMove(null);
 			player.setTarget(null);
 			player.getAI().setIntention(CtrlIntention.FOLLOW, null);
 			
-			ThreadPool.schedule(new Runnable()
+			if (Rnd.get(100) < 90)
 			{
-				@Override
-				public void run()
-				{
-					if (!player.isDead())
-					{
-						if (Rnd.get(100) < 90)
-						{
-							player.rndWalkMonster();
-							try
-							{
-								Thread.sleep(2000);
-							}
-							catch (InterruptedException e)
-							{
-							}
-						}
-						
-					}
-					doCastlist(player);
-				}
-			}, 1000);
+				player.rndWalkMonster();
+				scheduleNext(player, () -> doCastlist(player), 2000);
+			}
+			else
+				scheduleNext(player, () -> doCastlist(player), 1000);
 			
 			return false;
 		}
-	    
-	    if (targetList.isEmpty()) {
-	      return true;
-	    }
-	    int nextTargetIdx = Rnd.get(targetList.size());
-	    
-	    WorldObject target = targetList.get(nextTargetIdx);
-	    
-	    player.setTarget(target);
-	    player.setRunning();
-	    try
-	    {
-	      Thread.sleep(1000L);
-	    }
-	    catch (InterruptedException localInterruptedException) {}
-		doCast(player, (Monster) target);
-	    return true;
-	  }
+		
+		player.setTarget(target);
+		player.setRunning();
+		scheduleNext(player, () -> doCast(player, target), 1000);
+		return true;
+	}
 	
-		static void Seguir(final Player player, final Monster target)
-		{
-			if (player.isDead() || player.isAttackP())
-				return;
-			
+	static void Seguir(final Player player, final Monster target)
+	{
+		if (player == null || !player.isOnline() || player.isDead() || player.isAttackP())
+			return;
+		
+		if (target != null && !target.isDead())
 			player.getAI().setIntention(CtrlIntention.FOLLOW, target);
-			
-			try
-			{
-				Thread.sleep(1200);
-			}
-			catch (InterruptedException e)
-			{
-			}
-			doCastlist(player);
-			
-		}
+		
+		scheduleNext(player, () -> doCastlist(player), 1200);
+	}
 	
 	static void doCast(final Player player, final Monster target)
 	{
-		if (!player.isDead() && player.getTarget() != null && !target.isDead() && !(target._inEventTvT && TvT.is_started()) && !(target._inEventCTF && CTF.is_started()) && (player.getZ() > (target.getZ() + 100)))
-		{
-			Seguir(player, target);
+		if (player == null || !player.isOnline() || player.isDead())
 			return;
-		}
-		else if (!player.isDead() && player.getTarget() != null && !target.isDead() && !(target._inEventTvT && TvT.is_started()) && !(target._inEventCTF && CTF.is_started()) && !GeoEngine.getInstance().canSeeTarget(player, target))
-		{
-			Seguir(player, target);
-			return;
-		}
-		else if (!player.isDead() && (target.isDead() || player.getTarget() == null || (target._inEventTvT && TvT.is_started()) || (target._inEventCTF && CTF.is_started())))
+		
+		if (target == null || target.isDead() || player.getTarget() == null || (target._inEventTvT && TvT.is_started()) || (target._inEventCTF && CTF.is_started()))
 		{
 			player.stopMove(null);
 			player.setTarget(null);
-			doCastlist(player);
+			scheduleNext(player, () -> doCastlist(player), 500);
+			return;
+		}
+		
+		if ((player.getZ() > (target.getZ() + 100)) || !GeoEngine.getInstance().canSeeTarget(player, target))
+		{
+			Seguir(player, target);
 			return;
 		}
 		
 		if (player.isFarmArchMage())
-		Mage_Surrender(player, target, 1083, 17, Config.PHANTOM_SURRENDER_INTERVAL, 25);
-		else if (player.isFarmMysticMuse())
-		Mage_Surrender(player, target, 1071, 14, Config.PHANTOM_SURRENDER_INTERVAL, 25);
-		else if (player.isFarmStormScream())
-		Mage_Surrender(player, target, 1074, 14, Config.PHANTOM_SURRENDER_INTERVAL, 25);
-		
-		if (!player.isDead() && player.isFarmArchMage()){
-			Archmage_Attack_Target(player, target);
-		}else if (!player.isDead() && player.isFarmMysticMuse()){
-			Mysticmuse_Attack_Target(player, target);
-		}else if (!player.isDead() && player.isFarmStormScream()){
-			Stormscream_Attack_Target(player, target);
+		{
+			final int delay = Mage_Surrender(player, target, 1083, 17, Config.PHANTOM_SURRENDER_INTERVAL, 25);
+			scheduleNext(player, () -> Archmage_Attack_Target(player, target), Math.max(100, delay));
 		}
-
+		else if (player.isFarmMysticMuse())
+		{
+			final int delay = Mage_Surrender(player, target, 1071, 14, Config.PHANTOM_SURRENDER_INTERVAL, 25);
+			scheduleNext(player, () -> Mysticmuse_Attack_Target(player, target), Math.max(100, delay));
+		}
+		else if (player.isFarmStormScream())
+		{
+			final int delay = Mage_Surrender(player, target, 1074, 14, Config.PHANTOM_SURRENDER_INTERVAL, 25);
+			scheduleNext(player, () -> Stormscream_Attack_Target(player, target), Math.max(100, delay));
+		}
 	}
 	
-	
-	static void Mage_Surrender(Player player, Monster target, int skill_id, int skill_level, int delay, int random)
+	static int Mage_Surrender(Player player, Monster target, int skill_id, int skill_level, int delay, int random)
 	{
-	    if (player.isSpawnProtected()) {
-	        player.setSpawnProtection(false);
-	      }
-		if (!player.isAllSkillsDisabled() && !player.isDead())
+		if (player.isSpawnProtected())
+			player.setSpawnProtection(false);
+		
+		if (!player.isAllSkillsDisabled() && !player.isDead() && target != null && !target.isDead())
 		{
-			checkRange(player, target);
+			if (!checkRange(player, target))
+				return 1200;
+			
 			if (player.isInsideRadius(target.getX(), target.getY(), target.getZ(), Config.PHANTOM_MAGE_RANGE, false, false) && GeoEngine.getInstance().canSeeTarget(player, target))
 			{
 				if (!target.isInvul())
 				{
 					L2Skill skill = SkillTable.getInstance().getInfo(skill_id, skill_level);
-					skill.getEffects(target, target);
+					if (skill != null)
+						skill.getEffects(target, target);
 				}
 				player.stopMove(null);
 				player.broadcastPacket(new MagicSkillUse(player, target, skill_id, skill_level, 500, 0, false));
 				player.broadcastPacket(new MagicSkillUse(player, player, 2154, 1, 0, 0));
 				player.getActingPlayer().getAI().clientStartAutoAttack();
-				
-				player.broadcastUserInfo();
-				try
-				{
-					Thread.sleep(delay);
-				}
-				catch (InterruptedException e)
-				{
-				}
-				if (Rnd.get(100) < random)
-				{
-					player.broadcastPacket(new MagicSkillUse(player, target, skill_id, skill_level, 500, 0, false));
-					player.broadcastPacket(new MagicSkillUse(player, player, 2154, 1, 0, 0));
-					try
-					{
-						Thread.sleep(delay);
-					}
-					catch (InterruptedException e)
-					{
-					}
-				}
 				player.getAI().setIntention(CtrlIntention.FOLLOW, null);
+				return delay;
 			}
 		}
+		return 0;
 	}
-
 	
-	static void Archmage_Attack(Player player, Monster target, int skill_id, int skill_level, int delay)
+	static int Archmage_Attack(Player player, Monster target, int skill_id, int skill_level, int delay)
 	{
-	    if (player.isSpawnProtected()) {
-	        player.setSpawnProtection(false);
-	      }
-		if (!player.isAllSkillsDisabled() && !player.isDead())
+		if (player.isSpawnProtected())
+			player.setSpawnProtection(false);
+		
+		if (!player.isAllSkillsDisabled() && !player.isDead() && target != null && !target.isDead())
 		{
-			checkRange(player, target);
+			if (!checkRange(player, target))
+				return 1200;
+			
 			if (player.isInsideRadius(target.getX(), target.getY(), target.getZ(), Config.PHANTOM_MAGE_RANGE, false, false) && GeoEngine.getInstance().canSeeTarget(player, target))
 			{
 				player.stopMove(null);
 				player.broadcastPacket(new MagicSkillUse(player, target, skill_id, skill_level, Config.PHANTOM_ARCHMAGE_EFFECT, 0, false));
 				player.broadcastPacket(new MagicSkillUse(player, player, 2154, 1, 0, 0));
 				player.getActingPlayer().getAI().clientStartAutoAttack();
-
-				player.broadcastUserInfo();
 				
 				double mDef = target.getMDef(player, null);
 				double damage = 91 * Math.sqrt(Config.POWER_PHANTOM) / mDef * 1000;
@@ -981,79 +871,57 @@ public class Phantom_Farm
 				else
 					target.reduceCurrentHp(damage / 2, player, null);
 				
-				try
-				{
-					Thread.sleep(delay);
-				}
-				catch (InterruptedException e)
-				{
-				}
 				player.getAI().setIntention(CtrlIntention.FOLLOW, null);
+				return delay;
 			}
 		}
+		return 500;
 	}
 	
 	static void Archmage_Attack_Target(Player player, Monster target)
 	{
-		boolean doAtack = true;
+		if (player == null || !player.isOnline() || player.isDead() || player.isAttackP())
+			return;
 		
-		while (doAtack)
+		if (target == null || target.isDead() || player.getTarget() == null || (target._inEventTvT && TvT.is_started()) || (target._inEventCTF && CTF.is_started()))
 		{
-			if (player.isAttackP())
-				doAtack = false;
-			else if (!target.isDead() && player.getTarget() != null && GeoEngine.getInstance().canSeeTarget(player, target))
+			player.stopMove(null);
+			player.setTarget(null);
+			if (Rnd.get(100) < 60)
 			{
-				doAtack = true;
-				Archmage_Attack(player, target, 1230, 1, Config.PHANTOM_ARCHMAGE_DANO_INTERVAL);
-			}
-			else if (!player.isDead() && player.getTarget() != null && !target.isDead() && !(target._inEventTvT && TvT.is_started()) && !(target._inEventCTF && CTF.is_started()) && !GeoEngine.getInstance().canSeeTarget(player, target))
-			{
-				doAtack = false;
-				Seguir(player, target);
-			}
-			else if (!player.isDead() && (target.isDead() || player.getTarget() == null || (target._inEventTvT && TvT.is_started()) || (target._inEventCTF && CTF.is_started())))
-			{
-				doAtack = false;
-				player.stopMove(null);
-				player.setTarget(null);
-				if (Rnd.get(100) < 60)
-				{
-					player.rndWalkMonster();
-					try
-					{
-						Thread.sleep(2500);
-					}
-					catch (InterruptedException e)
-					{
-					}
-				}
-				doCastlist(player);
+				player.rndWalkMonster();
+				scheduleNext(player, () -> doCastlist(player), 2500);
 			}
 			else
-				doAtack = false;
+				scheduleNext(player, () -> doCastlist(player), 500);
+			return;
 		}
+		
+		if (GeoEngine.getInstance().canSeeTarget(player, target))
+		{
+			final int delay = Archmage_Attack(player, target, 1230, 1, Config.PHANTOM_ARCHMAGE_DANO_INTERVAL);
+			scheduleNext(player, () -> Archmage_Attack_Target(player, target), Math.max(100, delay));
+		}
+		else
+			Seguir(player, target);
 	}
 	
-	static void Mysticmuse_Attack(Player player, Monster target, int skill_id, int skill_level, int delay)
+	static int Mysticmuse_Attack(Player player, Monster target, int skill_id, int skill_level, int delay)
 	{
 		if (player.isSpawnProtected())
 			player.setSpawnProtection(false);
 		
-		if (!player.isDead() && !player.isAllSkillsDisabled() && !player.isAttackP())
+		if (!player.isDead() && !player.isAllSkillsDisabled() && !player.isAttackP() && target != null && !target.isDead())
 		{
-			checkRange(player, target);
+			if (!checkRange(player, target))
+				return 1200;
+			
 			if (!player.isDead() && player.isInsideRadius(target.getX(), target.getY(), target.getZ(), Config.PHANTOM_MAGE_RANGE, false, false) && GeoEngine.getInstance().canSeeTarget(player, target) && !(target._inEventTvT && (TvT.is_started() || TvT.is_teleport())) && !(target._inEventCTF && (CTF.is_started() || CTF.is_teleport())))
 			{
 				player.stopMove(null);
 				player.getAI().setIntention(CtrlIntention.FOLLOW, null);
 				player.broadcastPacket(new MagicSkillUse(player, target, skill_id, skill_level, Config.PHANTOM_SPELLSINGER_EFFECT, 0, false));
 				player.getActingPlayer().getAI().clientStartAutoAttack();
-				
-			//	if (player.getPvpFlag() == 0)
-			//	{
-			//		player.setPvpFlag(1);
-			//		player.broadcastUserInfo();					
-			//	}
 				
 				double mDef = target.getMDef(player, null);
 				double damage = 91 * Math.sqrt(Config.POWER_PHANTOM) / mDef * 1000;
@@ -1063,84 +931,59 @@ public class Phantom_Farm
 				else
 					target.reduceCurrentHp(damage / 2, player, null);
 				
-				try
-				{
-					Thread.sleep(delay);
-				}
-				catch (InterruptedException e)
-				{
-				}
 				player.getAI().setIntention(CtrlIntention.FOLLOW, null);
+				return delay;
 			}
 		}
+		return 500;
 	}
 	
 	static void Mysticmuse_Attack_Target(Player player, Monster target)
 	{
-		boolean doAtack = true;
+		if (player == null || !player.isOnline() || player.isDead() || player.isAttackP())
+			return;
 		
-		while (doAtack)
+		if (target == null || target.isDead() || player.getTarget() == null || (target._inEventTvT && TvT.is_started()) || (target._inEventCTF && CTF.is_started()))
 		{
-			if (player.isAttackP())
-				doAtack = false;
-			else if (!target.isDead() && player.getTarget() != null && GeoEngine.getInstance().canSeeTarget(player, target))
+			player.stopMove(null);
+			player.setTarget(null);
+			if (Rnd.get(100) < 60)
 			{
-				doAtack = true;
-				Mysticmuse_Attack(player, target, 1235, 1, Config.PHANTOM_SPELLSINGER_DANO_INTERVAL);
-			}
-			else if (!player.isDead() && player.getTarget() != null && !target.isDead() && !(target._inEventTvT && TvT.is_started()) && !(target._inEventCTF && CTF.is_started()) && !GeoEngine.getInstance().canSeeTarget(player, target))
-			{
-				doAtack = false;
-				Seguir(player, target);
-			}
-			else if (!player.isDead() && (target.isDead() || player.getTarget() == null || (target._inEventTvT && TvT.is_started()) || (target._inEventCTF && CTF.is_started())))
-			{
-				doAtack = false;
-				player.stopMove(null);
-				player.setTarget(null);
-				
-				if (Rnd.get(100) < 60)
-				{
-					player.rndWalkMonster();
-					try
-					{
-						Thread.sleep(2500);
-					}
-					catch (InterruptedException e)
-					{
-					}
-				}
-				doCastlist(player);
+				player.rndWalkMonster();
+				scheduleNext(player, () -> doCastlist(player), 2500);
 			}
 			else
-				doAtack = false;
+				scheduleNext(player, () -> doCastlist(player), 500);
+			return;
 		}
+		
+		if (GeoEngine.getInstance().canSeeTarget(player, target))
+		{
+			final int delay = Mysticmuse_Attack(player, target, 1235, 1, Config.PHANTOM_SPELLSINGER_DANO_INTERVAL);
+			scheduleNext(player, () -> Mysticmuse_Attack_Target(player, target), Math.max(100, delay));
+		}
+		else
+			Seguir(player, target);
 	}
 	
-	static void Stormscream_Attack(Player player, Monster target, int skill_id, int skill_level, int delay)
+	static int Stormscream_Attack(Player player, Monster target, int skill_id, int skill_level, int delay)
 	{
 		if (player.isSpawnProtected())
 			player.setSpawnProtection(false);
 		
-		if (!player.isDead() && !player.isAllSkillsDisabled() && !player.isAttackP())
+		if (!player.isDead() && !player.isAllSkillsDisabled() && !player.isAttackP() && target != null && !target.isDead())
 		{
-			checkRange(player, target);
+			if (!checkRange(player, target))
+				return 1200;
+			
 			if (!player.isDead() && player.isInsideRadius(target.getX(), target.getY(), target.getZ(), Config.PHANTOM_MAGE_RANGE, false, false) && GeoEngine.getInstance().canSeeTarget(player, target) && !(target._inEventTvT && (TvT.is_started() || TvT.is_teleport())) && !(target._inEventCTF && (CTF.is_started() || CTF.is_teleport())))
 			{
 				player.stopMove(null);
 				player.getAI().setIntention(CtrlIntention.FOLLOW, null);
 				player.broadcastPacket(new MagicSkillUse(player, target, skill_id, skill_level, Config.PHANTOM_SPELLHOLLER_EFFECT, 0, false));
-				if (Config.ALLOW_PHANTOM_PLAYERS_EFFECT_SHOT){
-				//player.broadcastPacket(new MagicSkillUse(player, player, 2166, 1, 0, 0));
-				player.broadcastPacket(new MagicSkillUse(player, player, 2164, 1, 0, 0));
-				}
+				if (Config.ALLOW_PHANTOM_PLAYERS_EFFECT_SHOT)
+					player.broadcastPacket(new MagicSkillUse(player, player, 2164, 1, 0, 0));
 				player.getActingPlayer().getAI().clientStartAutoAttack();
-				
-			//	if (player.getPvpFlag() == 0)
-			//	{
-			//		player.setPvpFlag(1);
-			//		player.broadcastUserInfo();					
-			//	}
 				
 				double mDef = target.getMDef(player, null);
 				double damage = 91 * Math.sqrt(Config.POWER_PHANTOM) / mDef * 1000;
@@ -1150,77 +993,53 @@ public class Phantom_Farm
 				else
 					target.reduceCurrentHp(damage / 2, player, null);
 				
-				try
-				{
-					Thread.sleep(delay);
-				}
-				catch (InterruptedException e)
-				{
-				}
 				player.getAI().setIntention(CtrlIntention.FOLLOW, null);
+				return delay;
 			}
 		}
+		return 500;
 	}
 	
 	static void Stormscream_Attack_Target(Player player, Monster target)
 	{
-		boolean doAtack = true;
+		if (player == null || !player.isOnline() || player.isDead() || player.isAttackP())
+			return;
 		
-		while (doAtack)
+		if (target == null || target.isDead() || player.getTarget() == null || (target._inEventTvT && TvT.is_started()) || (target._inEventCTF && CTF.is_started()))
 		{
-			if (player.isAttackP())
-				doAtack = false;
-			else if (!target.isDead() && player.getTarget() != null && GeoEngine.getInstance().canSeeTarget(player, target))
+			player.stopMove(null);
+			player.setTarget(null);
+			if (Rnd.get(100) < 60)
 			{
-				doAtack = true;
-				Stormscream_Attack(player, target, 1239, 1, Config.PHANTOM_SPELLHOLLER_DANO_INTERVAL);
-			}
-			else if (!player.isDead() && player.getTarget() != null && !target.isDead() && !(target._inEventTvT && TvT.is_started()) && !(target._inEventCTF && CTF.is_started()) && !GeoEngine.getInstance().canSeeTarget(player, target))
-			{
-				doAtack = false;
-				Seguir(player, target);
-			}
-			else if (!player.isDead() && (target.isDead() || player.getTarget() == null || (target._inEventTvT && TvT.is_started()) || (target._inEventCTF && CTF.is_started())))
-			{
-				doAtack = false;
-				player.stopMove(null);
-				player.setTarget(null);
-				if (Rnd.get(100) < 60)
-				{
-					player.rndWalkMonster();
-					try
-					{
-						Thread.sleep(2500);
-					}
-					catch (InterruptedException e)
-					{
-					}
-				}
-				doCastlist(player);
+				player.rndWalkMonster();
+				scheduleNext(player, () -> doCastlist(player), 2500);
 			}
 			else
-				doAtack = false;
+				scheduleNext(player, () -> doCastlist(player), 500);
+			return;
 		}
+		
+		if (GeoEngine.getInstance().canSeeTarget(player, target))
+		{
+			final int delay = Stormscream_Attack(player, target, 1239, 1, Config.PHANTOM_SPELLHOLLER_DANO_INTERVAL);
+			scheduleNext(player, () -> Stormscream_Attack_Target(player, target), Math.max(100, delay));
+		}
+		else
+			Seguir(player, target);
 	}
 	
-	
-	static void checkRange(Player player, Monster target)
+	static boolean checkRange(Player player, Monster target)
 	{
-		if (player.isDead())
-			return;
+		if (player.isDead() || target == null)
+			return false;
 		
 		if (!player.isInsideRadius(target.getX(), target.getY(), target.getZ(), Config.PHANTOM_MAGE_RANGE, false, false) && !player.isMovementDisabled())
 		{
 			player.abortCast();
 			player.getAI().setIntention(CtrlIntention.FOLLOW, target);
-			try
-			{
-				Thread.sleep(1200);
-			}
-			catch (InterruptedException e)
-			{
-			}
+			return false;
 		}
+		return true;
 	}
 	
 	public static int getRandomClan()
@@ -1250,8 +1069,11 @@ public class Phantom_Farm
 		@Override
 		public void run()
 		{
+			if (_phantom == null)
+				return;
 			if (_phantom.isFarmArchMage() || _phantom.isFarmMysticMuse() || _phantom.isFarmStormScream())
 			{
+				removePhantom(_phantom);
 				PhantomOld fakePlayer = (PhantomOld) _phantom;
 				fakePlayer.despawnPlayer();
 			}
@@ -1259,7 +1081,7 @@ public class Phantom_Farm
 	}
 	public static void startAttack(Player paramPlayer)
 	{
-		ThreadPool.schedule(new PhantomAtack(paramPlayer), Rnd.get(2100, 5200));
+		scheduleNext(paramPlayer, new PhantomAtack(paramPlayer), Rnd.get(2100, 5200));
 	}
 	
 	static class PhantomAtack implements Runnable
@@ -1274,19 +1096,17 @@ public class Phantom_Farm
 		@Override
 		public void run()
 		{
+			if (_phantom == null || !_phantom.isOnline())
+				return;
 			if (!_phantom.isDead())
 				doCastlist(_phantom);
 		}
 	}
-
 	
-	@SuppressWarnings("null")
-	public
-	static Location getRandomLoc()
+	public static Location getRandomLoc()
 	{
-		Location loc = null;
-		if (loc == null)
-			loc = _PhantomsTownLoc.get(Rnd.get(0, _locsCount));
-		return loc;
+		if (_PhantomsTownLoc.isEmpty())
+			return null;
+		return _PhantomsTownLoc.get(Rnd.get(0, _PhantomsTownLoc.size() - 1));
 	}
 }
