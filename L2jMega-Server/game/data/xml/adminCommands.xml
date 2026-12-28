@@ -428,5 +428,40 @@
 	<aCar name="admin_tvt_maxplayers" accessLevel="7"/>
 	<aCar name="admin_tvtkick" accessLevel="7"/>
 	<aCar name="admin_tvt_interval" accessLevel="7"/>
+	
+	
+	<aCar name="admin_ctf" accessLevel="7"/>
+	<aCar name="admin_ctf_edit" accessLevel="7"/>
+	<aCar name="admin_ctf_name" accessLevel="7"/>
+	<aCar name="admin_ctf_desc" accessLevel="7"/>
+	<aCar name="admin_ctf_join_loc" accessLevel="7"/>
+	<aCar name="admin_ctf_minlvl" accessLevel="7"/>
+	<aCar name="admin_ctf_maxlvl" accessLevel="7"/>
+	<aCar name="admin_ctf_npc" accessLevel="7"/>
+	<aCar name="admin_ctf_npc_pos" accessLevel="7"/>
+	<aCar name="admin_ctf_reward" accessLevel="7"/>
+	<aCar name="admin_ctf_reward_amount" accessLevel="7"/>
+	<aCar name="admin_ctf_team_add" accessLevel="7"/>
+	<aCar name="admin_ctf_team_remove" accessLevel="7"/>
+	<aCar name="admin_ctf_team_pos" accessLevel="7"/>
+	<aCar name="admin_ctf_team_color" accessLevel="7"/>
+	<aCar name="admin_ctf_join" accessLevel="7"/>
+	<aCar name="admin_ctf_teleport" accessLevel="7"/>
+	<aCar name="admin_ctf_start" accessLevel="7"/>
+	<aCar name="admin_ctf_abort" accessLevel="7"/>
+	<aCar name="admin_ctf_finish" accessLevel="7"/>
+	<aCar name="admin_ctf_sit" accessLevel="7"/>
+	<aCar name="admin_ctf_dump" accessLevel="7"/>
+	<aCar name="admin_ctf_save" accessLevel="7"/>
+	<aCar name="admin_ctf_load" accessLevel="7"/>
+	<aCar name="admin_ctf_jointime" accessLevel="7"/>
+	<aCar name="admin_ctf_eventtime" accessLevel="7"/>
+	<aCar name="admin_ctf_autoevent" accessLevel="7"/>
+	<aCar name="admin_ctf_startevent" accessLevel="7"/>
+	<aCar name="admin_ctf_minplayers" accessLevel="7"/>
+	<aCar name="admin_ctf_maxplayers" accessLevel="7"/>
+	<aCar name="admin_ctfkick" accessLevel="7"/>
+	<aCar name="admin_ctf_interval" accessLevel="7"/>
+	<aCar name="admin_ctf_control" accessLevel="7"/>
 
 </list>
