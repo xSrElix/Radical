@@ -34,7 +34,11 @@ import com.l2jmega.gameserver.skills.AbnormalEffect;
 import com.l2jmega.gameserver.templates.StatsSet;
 
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Frintezza AI Modernized (Java 21) + PvP Mode.
@@ -1067,9 +1071,37 @@ public class Frintezza extends L2AttackableAIScript
 	private static int _Scarlet_h = 0;
 	private static int _SecondMorph = 0;
 	private static int _ThirdMorph = 0;
-	private static int _KillHallAlarmDevice = 0;
-	private static int _KillDarkChoirPlayer = 0;
-	private static int _KillDarkChoirCaptain = 0;
+	private static final int ROOM1_ALARM_DEVICE_ID = 18328;
+	private static final int ROOM1_ALARM_DEVICE_COUNT = 4;
+	private static final int[] ROOM1_INNER_DOORS =
+	{
+		25150051, 25150052, 25150053, 25150054,
+		25150055, 25150056, 25150057, 25150058
+	};
+	private static final int ROOM1_EXIT_DOOR = 25150042;
+	private static final int ROOM2_ENTRY_DOOR = 25150043;
+	private static final int ROOM2_EXIT_DOOR = 25150045;
+	private static final int BOSS_ENTRY_DOOR = 25150046;
+	
+	private static final AtomicInteger _KillHallAlarmDevice = new AtomicInteger(0);
+	private static final AtomicInteger _Room1CentralKilled = new AtomicInteger(0);
+	private static final AtomicInteger _Room1CentralTotal = new AtomicInteger(0);
+	private static final AtomicBoolean _Room1SpawnComplete = new AtomicBoolean(false);
+	private static final AtomicBoolean _Room1GatesOpened = new AtomicBoolean(false);
+	private static final AtomicBoolean _Room1ExitOpened = new AtomicBoolean(false);
+	private static final Set<Integer> _Room1CentralMobs = ConcurrentHashMap.newKeySet();
+	private static final Set<Integer> _Room1AlarmDevices = ConcurrentHashMap.newKeySet();
+	private static final int ROOM2_CHOIR_PLAYER_ID = 18339;
+	private static final int ROOM2_CHOIR_CAPTAIN_ID = 18334;
+	private static final int ROOM2_CHOIR_PLAYER_REQUIRED = 2;
+	private static final int ROOM2_CHOIR_CAPTAIN_REQUIRED = 8;
+	
+	private static final AtomicInteger _KillDarkChoirPlayer = new AtomicInteger(0);
+	private static final AtomicInteger _KillDarkChoirCaptain = new AtomicInteger(0);
+	private static final AtomicBoolean _Room2Wave2Opened = new AtomicBoolean(false);
+	private static final AtomicBoolean _Room2ExitOpened = new AtomicBoolean(false);
+	private static final Set<Integer> _Room2ChoirPlayers = ConcurrentHashMap.newKeySet();
+	private static final Set<Integer> _Room2ChoirCaptains = ConcurrentHashMap.newKeySet();
 	
 	private static L2BossZone _Zone;
 	private GrandBoss frintezza;
@@ -1175,59 +1207,59 @@ public class Frintezza extends L2AttackableAIScript
 		}
 		else if (event.equalsIgnoreCase("room1_spawn"))
 		{
+			if (GrandBossManager.getInstance().getBossStatus(FRINTEZZA) != WAITING)
+				return null;
+			
 			var cs = new CreatureSay(0, 1, "Hall Alarm Device", "Intruders! Sound the alarm!");
 			_Zone.broadcastPacket(cs);
-			for (int i = 0; i <= 17; i++)
-			{
-				Npc mob = addSpawn(_mobLoc[i][0], _mobLoc[i][1], _mobLoc[i][2], _mobLoc[i][3], _mobLoc[i][4], false, 0L, false);
-				_Room1Mobs.add(mob);
-			}
+			// Alarm devices (indices 0..3) stay isolated behind closed inner doors
+			spawnRoom1Range(0, 3, false);
+			// Central hall initial wave (indices 4..17)
+			spawnRoom1Range(4, 17, true);
 			startQuestTimer("room1_spawn2", 1000L, npc, null, false);
 			startQuestTimer("room1_spawn3", 2000L, npc, null, false);
 			startQuestTimer("room1_spawn4", 3000L, npc, null, false);
 		}
 		else if (event.equalsIgnoreCase("room1_spawn2"))
 		{
-			for (int i = 18; i <= 26; i++)
-			{
-				Npc mob = addSpawn(_mobLoc[i][0], _mobLoc[i][1], _mobLoc[i][2], _mobLoc[i][3], _mobLoc[i][4], false, 0L, false);
-				_Room1Mobs.add(mob);
-			}
+			if (GrandBossManager.getInstance().getBossStatus(FRINTEZZA) != WAITING)
+				return null;
+			
+			spawnRoom1Range(18, 26, true);
 		}
 		else if (event.equalsIgnoreCase("room1_spawn3"))
 		{
-			for (int i = 27; i <= 32; i++)
-			{
-				Npc mob = addSpawn(_mobLoc[i][0], _mobLoc[i][1], _mobLoc[i][2], _mobLoc[i][3], _mobLoc[i][4], false, 0L, false);
-				_Room1Mobs.add(mob);
-			}
+			if (GrandBossManager.getInstance().getBossStatus(FRINTEZZA) != WAITING)
+				return null;
+			
+			spawnRoom1Range(27, 32, true);
 		}
 		else if (event.equalsIgnoreCase("room1_spawn4"))
 		{
-			for (int i = 33; i <= 40; i++)
-			{
-				Npc mob = addSpawn(_mobLoc[i][0], _mobLoc[i][1], _mobLoc[i][2], _mobLoc[i][3], _mobLoc[i][4], false, 0L, false);
-				_Room1Mobs.add(mob);
-			}
+			if (GrandBossManager.getInstance().getBossStatus(FRINTEZZA) != WAITING)
+				return null;
+			
+			spawnRoom1Range(33, 40, true);
+			_Room1SpawnComplete.set(true);
+			checkRoom1CentralWaveCleared();
 		}
 		else if (event.equalsIgnoreCase("room2_spawn"))
 		{
-			for (int i = 41; i <= 44; i++)
-			{
-				Npc mob = addSpawn(_mobLoc[i][0], _mobLoc[i][1], _mobLoc[i][2], _mobLoc[i][3], _mobLoc[i][4], false, 0L, false);
-				_Room2Mobs.add(mob);
-			}
+			if (GrandBossManager.getInstance().getBossStatus(FRINTEZZA) != WAITING)
+				return null;
+			
+			spawnRoom2Range(41, 44);
 		}
 		else if (event.equalsIgnoreCase("room2_spawn2"))
 		{
-			for (int i = 45; i <= 131; i++)
-			{
-				Npc mob = addSpawn(_mobLoc[i][0], _mobLoc[i][1], _mobLoc[i][2], _mobLoc[i][3], _mobLoc[i][4], false, 0L, false);
-				_Room2Mobs.add(mob);
-			}
+			if (GrandBossManager.getInstance().getBossStatus(FRINTEZZA) != WAITING)
+				return null;
+			
+			spawnRoom2Range(45, 131);
 		}
 		else if (event.equalsIgnoreCase("room1_del"))
 		{
+			cancelRoom1SpawnTimers();
 			for (Npc mob : _Room1Mobs)
 			{
 				if (mob != null)
@@ -1236,9 +1268,12 @@ public class Frintezza extends L2AttackableAIScript
 				}
 			}
 			_Room1Mobs.clear();
+			_Room1CentralMobs.clear();
+			_Room1AlarmDevices.clear();
 		}
 		else if (event.equalsIgnoreCase("room2_del"))
 		{
+			cancelRoom2SpawnTimers();
 			for (Npc mob : _Room2Mobs)
 			{
 				if (mob != null)
@@ -1247,6 +1282,8 @@ public class Frintezza extends L2AttackableAIScript
 				}
 			}
 			_Room2Mobs.clear();
+			_Room2ChoirPlayers.clear();
+			_Room2ChoirCaptains.clear();
 		}
 		else if (event.equalsIgnoreCase("rooms_del"))
 		{
@@ -1317,21 +1354,12 @@ public class Frintezza extends L2AttackableAIScript
 			_DeathHandled = 0;
 			_SecondMorph = 0;
 			_ThirdMorph = 0;
-			_KillHallAlarmDevice = 0;
-			_KillDarkChoirPlayer = 0;
-			_KillDarkChoirCaptain = 0;
+			resetRoomState();
 			_PlayersInside.clear();
 		}
 		else if (event.equalsIgnoreCase("close"))
 		{
-			for (int i = 25150051; i <= 25150058; i++)
-				closeDoor(i);
-			for (int i = 25150061; i <= 25150070; i++)
-				closeDoor(i);
-			closeDoor(25150042);
-			closeDoor(25150043);
-			closeDoor(25150045);
-			closeDoor(25150046);
+			closeAllDoors();
 		}
 		else if (event.equalsIgnoreCase("loc_check"))
 		{
@@ -2312,13 +2340,21 @@ public class Frintezza extends L2AttackableAIScript
 		
 		if (status == DORMANT)
 		{
-			startQuestTimer("close", 0L, npc, null, false);
+			cancelRoom1SpawnTimers();
+			cancelRoom2SpawnTimers();
+			cancelQuestTimers("room_final");
+			cancelQuestTimers("frintezza_despawn");
+			cancelQuestTimers("monitor_activity");
+			
+			resetRoomState();
+			closeAllDoors();
+			
+			GrandBossManager.getInstance().setBossStatus(FRINTEZZA, WAITING);
+			
 			startQuestTimer("room1_spawn", 5000, npc, null, false);
 			startQuestTimer("room_final", 3600000, null, null, false);
 			startQuestTimer("frintezza_despawn", 60000, null, null, true);
 			startQuestTimer("monitor_activity", 60000L, npc, null, false);
-			
-			GrandBossManager.getInstance().setBossStatus(FRINTEZZA, WAITING);
 			
 			announceGlobal("The Imperial Tomb barrier has been breached! Frintezza is under attack!");
 		}
@@ -2463,12 +2499,15 @@ public class Frintezza extends L2AttackableAIScript
 				respawnTime *= 3600000L;
 			}
 			
+			cancelRoom1SpawnTimers();
+			cancelRoom2SpawnTimers();
 			cancelQuestTimers("spawn_minion");
 			cancelQuestTimers("frintezza_despawn");
 			cancelQuestTimers("monitor_activity");
 			cancelQuestTimers("loc_check");
 			cancelQuestTimers("room_final");
 			cancelQuestTimers("check_hp");
+			resetRoomState();
 			
 			startQuestTimer("stop_effect", 0L, npc, null, false);
 			startQuestTimer("close", 0L, null, null, false);
@@ -2491,57 +2530,163 @@ public class Frintezza extends L2AttackableAIScript
 		{
 			Minions.remove(npc);
 		}
-		else if (npc.getNpcId() == 18328)
+		else if (_Room1CentralMobs.remove(npc.getObjectId()))
 		{
-			_KillHallAlarmDevice += 1;
-			if (_KillHallAlarmDevice == 3)
-			{
-				for (int i = 25150051; i <= 25150058; i++)
-					openDoor(i);
-				_Zone.broadcastPacket(new NpcSay(npc.getObjectId(), Say2.SHOUT, npc.getNpcId(), "Alarms destroyed! The path is clear!"));
-				announceGlobal("The Hall Alarms have been destroyed! The challengers advance!");
-			}
-			else if (_KillHallAlarmDevice == 4)
-			{
-				startQuestTimer("room1_del", 100L, npc, null, false);
-				startQuestTimer("room2_spawn", 100L, npc, null, false);
-				openDoor(25150042);
-				openDoor(25150043);
-			}
+			_Room1CentralKilled.incrementAndGet();
+			checkRoom1CentralWaveCleared();
 		}
-		else if (npc.getNpcId() == 18339)
+		else if (npc.getNpcId() == ROOM1_ALARM_DEVICE_ID)
 		{
-			_KillDarkChoirPlayer += 1;
-			if (_KillDarkChoirPlayer == 2)
+			if (_Room1AlarmDevices.remove(npc.getObjectId()))
 			{
-				closeDoor(25150042);
-				closeDoor(25150043);
-				for (int i = 25150061; i <= 25150070; i++)
-					openDoor(i);
-				startQuestTimer("room2_spawn2", 1000L, npc, null, false);
-			}
-		}
-		else if (npc.getNpcId() == 18334)
-		{
-			_KillDarkChoirCaptain += 1;
-			if (_KillDarkChoirCaptain == 8)
-			{
-				startQuestTimer("room2_del", 100L, npc, null, false);
-				openDoor(25150045);
-				openDoor(25150046);
-				
-				announceGlobal("The Dark Choir Captains have fallen! Frintezza awaits!");
-				
-				startQuestTimer("waiting", Config.WAIT_TIME_FRINTEZZA, npc, null, false);
-				if (GrandBossManager.getInstance().getBossStatus(FRINTEZZA) == WAITING)
+				int killed = _KillHallAlarmDevice.incrementAndGet();
+				if (killed >= ROOM1_ALARM_DEVICE_COUNT && _Room1ExitOpened.compareAndSet(false, true))
 				{
-					GrandBossManager._announce = true;
-					ThreadPool.schedule(() -> waiter(Config.WAIT_TIME_FRINTEZZA), 1);
+					_Zone.broadcastPacket(new NpcSay(npc.getObjectId(), Say2.SHOUT, npc.getNpcId(), "Alarms destroyed! The path is clear!"));
+					announceGlobal("The Hall Alarms have been destroyed! The challengers advance!");
+					startQuestTimer("room1_del", 100L, npc, null, false);
+					startQuestTimer("room2_spawn", 100L, npc, null, false);
+					openDoor(ROOM1_EXIT_DOOR);
+					openDoor(ROOM2_ENTRY_DOOR);
 				}
-				cancelQuestTimers("room_final");
+			}
+		}
+		else if (npc.getNpcId() == ROOM2_CHOIR_PLAYER_ID)
+		{
+			if (_Room2ChoirPlayers.remove(npc.getObjectId()))
+			{
+				int killed = _KillDarkChoirPlayer.incrementAndGet();
+				if (killed >= ROOM2_CHOIR_PLAYER_REQUIRED && _Room2Wave2Opened.compareAndSet(false, true))
+				{
+					closeDoor(ROOM1_EXIT_DOOR);
+					closeDoor(ROOM2_ENTRY_DOOR);
+					for (int i = 25150061; i <= 25150070; i++)
+						openDoor(i);
+					startQuestTimer("room2_spawn2", 1000L, npc, null, false);
+				}
+			}
+		}
+		else if (npc.getNpcId() == ROOM2_CHOIR_CAPTAIN_ID)
+		{
+			if (_Room2ChoirCaptains.remove(npc.getObjectId()))
+			{
+				int killed = _KillDarkChoirCaptain.incrementAndGet();
+				if (killed >= ROOM2_CHOIR_CAPTAIN_REQUIRED && _Room2ExitOpened.compareAndSet(false, true))
+				{
+					startQuestTimer("room2_del", 100L, npc, null, false);
+					openDoor(ROOM2_EXIT_DOOR);
+					openDoor(BOSS_ENTRY_DOOR);
+					
+					announceGlobal("The Dark Choir Captains have fallen! Frintezza awaits!");
+					
+					startQuestTimer("waiting", Config.WAIT_TIME_FRINTEZZA, npc, null, false);
+					if (GrandBossManager.getInstance().getBossStatus(FRINTEZZA) == WAITING)
+					{
+						GrandBossManager._announce = true;
+						ThreadPool.schedule(() -> waiter(Config.WAIT_TIME_FRINTEZZA), 1);
+					}
+					cancelQuestTimers("room_final");
+				}
 			}
 		}
 		return super.onKill(npc, killer, isPet);
+	}
+	
+	private void spawnRoom1Range(int startIndex, int endIndex, boolean isCentral)
+	{
+		for (int i = startIndex; i <= endIndex; i++)
+		{
+			Npc mob = addSpawn(_mobLoc[i][0], _mobLoc[i][1], _mobLoc[i][2], _mobLoc[i][3], _mobLoc[i][4], false, 0L, false);
+			if (mob == null)
+				continue;
+			
+			_Room1Mobs.add(mob);
+			if (isCentral)
+			{
+				_Room1CentralMobs.add(mob.getObjectId());
+				_Room1CentralTotal.incrementAndGet();
+			}
+			else if (mob.getNpcId() == ROOM1_ALARM_DEVICE_ID)
+			{
+				_Room1AlarmDevices.add(mob.getObjectId());
+			}
+		}
+	}
+	
+	private static void checkRoom1CentralWaveCleared()
+	{
+		if (_Room1SpawnComplete.get() && _Room1CentralMobs.isEmpty() && _Room1GatesOpened.compareAndSet(false, true))
+		{
+			for (int doorId : ROOM1_INNER_DOORS)
+				openDoor(doorId);
+			closeDoor(ROOM1_EXIT_DOOR);
+			_Zone.broadcastPacket(new CreatureSay(0, Say2.SHOUT, "Hall Alarm Device", "The central hall has been cleared! The side corridors are now open!"));
+		}
+	}
+	
+	private void spawnRoom2Range(int startIndex, int endIndex)
+	{
+		for (int i = startIndex; i <= endIndex; i++)
+		{
+			Npc mob = addSpawn(_mobLoc[i][0], _mobLoc[i][1], _mobLoc[i][2], _mobLoc[i][3], _mobLoc[i][4], false, 0L, false);
+			if (mob == null)
+				continue;
+			
+			_Room2Mobs.add(mob);
+			if (mob.getNpcId() == ROOM2_CHOIR_PLAYER_ID)
+			{
+				_Room2ChoirPlayers.add(mob.getObjectId());
+			}
+			else if (mob.getNpcId() == ROOM2_CHOIR_CAPTAIN_ID)
+			{
+				_Room2ChoirCaptains.add(mob.getObjectId());
+			}
+		}
+	}
+	
+	private static void resetRoomState()
+	{
+		_KillHallAlarmDevice.set(0);
+		_Room1CentralKilled.set(0);
+		_Room1CentralTotal.set(0);
+		_Room1SpawnComplete.set(false);
+		_Room1GatesOpened.set(false);
+		_Room1ExitOpened.set(false);
+		_Room1CentralMobs.clear();
+		_Room1AlarmDevices.clear();
+		
+		_KillDarkChoirPlayer.set(0);
+		_KillDarkChoirCaptain.set(0);
+		_Room2Wave2Opened.set(false);
+		_Room2ExitOpened.set(false);
+		_Room2ChoirPlayers.clear();
+		_Room2ChoirCaptains.clear();
+	}
+	
+	private void cancelRoom1SpawnTimers()
+	{
+		cancelQuestTimers("room1_spawn");
+		cancelQuestTimers("room1_spawn2");
+		cancelQuestTimers("room1_spawn3");
+		cancelQuestTimers("room1_spawn4");
+	}
+	
+	private void cancelRoom2SpawnTimers()
+	{
+		cancelQuestTimers("room2_spawn");
+		cancelQuestTimers("room2_spawn2");
+	}
+	
+	private static void closeAllDoors()
+	{
+		for (int doorId : ROOM1_INNER_DOORS)
+			closeDoor(doorId);
+		for (int i = 25150061; i <= 25150070; i++)
+			closeDoor(i);
+		closeDoor(ROOM1_EXIT_DOOR);
+		closeDoor(ROOM2_ENTRY_DOOR);
+		closeDoor(ROOM2_EXIT_DOOR);
+		closeDoor(BOSS_ENTRY_DOOR);
 	}
 	
 	private static void openDoor(int doorId)
@@ -2564,6 +2709,8 @@ public class Frintezza extends L2AttackableAIScript
 		
 		for (String timer : new String[]
 		{
+			"room1_spawn", "room1_spawn2", "room1_spawn3", "room1_spawn4",
+			"room2_spawn", "room2_spawn2", "room1_del", "room2_del", "rooms_del", "minions_despawn", "clean",
 			"waiting", "loc_check", "room_final", "spawn_minion", "monitor_activity", "frintezza_despawn",
 			"attack_stop", "songs_play", "songs_effect", "stop_effect", "float_effect",
 			"skill01", "skill02", "skill03", "check_hp", "bomber", "action", "spawn_cubes",
@@ -2594,7 +2741,8 @@ public class Frintezza extends L2AttackableAIScript
 		
 		_Zone.oustAllPlayers();
 		
-		startQuestTimer("close", 0L, npc, null, false);
+		closeAllDoors();
+		resetRoomState();
 		startQuestTimer("room1_del", 0L, npc, null, false);
 		startQuestTimer("room2_del", 0L, npc, null, false);
 		startQuestTimer("rooms_del", 0L, npc, null, false);
