@@ -17,6 +17,7 @@ import com.l2jmega.events.Arena9x9;
 import com.l2jmega.events.ArenaTask;
 import com.l2jmega.events.CTF;
 import com.l2jmega.events.PartyZoneTask;
+import com.l2jmega.events.pvpevent.PvPEvent;
 import com.l2jmega.gameserver.data.CharTemplateTable;
 import com.l2jmega.gameserver.data.PlayerNameTable;
 import com.l2jmega.gameserver.idfactory.IdFactory;
@@ -48,6 +49,8 @@ public final class PhantomEventBridge
 	private final Set<Integer> _bossEventRegistered = ConcurrentHashMap.newKeySet();
 	private final Set<Integer> _tournamentSpawned = ConcurrentHashMap.newKeySet();
 	private final Set<Integer> _partyZoneSpawned = ConcurrentHashMap.newKeySet();
+	private final Set<Integer> _pvpEventSpawned = ConcurrentHashMap.newKeySet();
+	private final Set<Integer> _revivingBots = ConcurrentHashMap.newKeySet();
 	private final Set<Integer> _onDemandSpawned = ConcurrentHashMap.newKeySet();
 	private ScheduledFuture<?> _bridgeTask;
 	
@@ -85,6 +88,8 @@ public final class PhantomEventBridge
 		_bossEventRegistered.remove(id);
 		_tournamentSpawned.remove(id);
 		_partyZoneSpawned.remove(id);
+		_pvpEventSpawned.remove(id);
+		_revivingBots.remove(id);
 		_onDemandSpawned.remove(id);
 		
 		try
@@ -120,6 +125,40 @@ public final class PhantomEventBridge
 			handleTournament(available);
 		if (Config.ENABLE_PHANTOM_PARTY_ZONE)
 			handlePartyZone();
+		if (Config.ENABLE_PHANTOM_PVPEVENT)
+			handlePvPEvent();
+	}
+	
+	private void handlePvPEvent()
+	{
+		if (!PvPEvent.getInstance().isActive())
+		{
+			if (!_pvpEventSpawned.isEmpty())
+				despawnOnDemandSet(_pvpEventSpawned);
+			return;
+		}
+		if (!_pvpEventSpawned.isEmpty())
+			return;
+		
+		final int targetCount = Math.max(Config.PHANTOM_PVPEVENT_MIN_BOTS, Config.PHANTOM_PVPEVENT_MAX_BOTS);
+		int x = 82698, y = 148638, z = -3473;
+		if (Config.MONSTER_LOCS != null && Config.MONSTER_LOCS_COUNT > 0)
+		{
+			final int[] loc = Config.MONSTER_LOCS[0];
+			x = loc[0]; y = loc[1]; z = loc[2];
+		}
+		int spawned = 0;
+		for (int i = 0; i < targetCount; i++)
+		{
+			final PhantomOld bot = spawnEventPhantom(x, y, z);
+			if (bot == null)
+				continue;
+			_pvpEventSpawned.add(bot.getObjectId());
+			PhantomCombatEngine.findAndEngage(bot, PhantomCombatEngine.Mode.PVP);
+			spawned++;
+		}
+		if (spawned > 0 && Config.PHANTOM_CONSOLE_LOGS)
+			_log.info("[Phantom][PvPEvent] " + spawned + " bots enviados para o PvPEvent.");
 	}
 	
 	private void handlePartyZone()
@@ -131,7 +170,50 @@ public final class PhantomEventBridge
 			return;
 		}
 		if (!_partyZoneSpawned.isEmpty())
+		{
+			// Auto-revive dead PartyZone bots after 4-6s, rebuff and teleport once back to their party/spot
+			for (int id : new ArrayList<>(_partyZoneSpawned))
+			{
+				final Player p = World.getInstance().getPlayer(id);
+				if (!(p instanceof PhantomOld) || !p.isOnline() || !p.isDead())
+					continue;
+				if (!_revivingBots.add(id))
+					continue;
+				final PhantomOld deadBot = (PhantomOld) p;
+				ThreadPool.schedule(() ->
+				{
+					try
+					{
+						if (deadBot.isOnline() && deadBot.isDead() && PartyZoneTask.isStarted())
+						{
+							deadBot.doRevive();
+							PhantomClassProfile.applyArchetypeBuffs(deadBot, PhantomClassProfile.getProfile(deadBot.getClassId()).archetype);
+							deadBot.heal();
+							int rx = deadBot.getX(), ry = deadBot.getY(), rz = deadBot.getZ();
+							if (deadBot.getParty() != null && deadBot.getParty().getLeader() != null && deadBot.getParty().getLeader() != deadBot && !deadBot.getParty().getLeader().isDead())
+							{
+								rx = deadBot.getParty().getLeader().getX();
+								ry = deadBot.getParty().getLeader().getY();
+								rz = deadBot.getParty().getLeader().getZ();
+							}
+							else if (Config.MONSTER_LOCS != null && Config.MONSTER_LOCS_COUNT > 0)
+							{
+								final int[] loc = Config.MONSTER_LOCS[Rnd.get(Config.MONSTER_LOCS_COUNT)];
+								rx = loc[0]; ry = loc[1]; rz = loc[2];
+							}
+							deadBot.teleToLocation(rx + Rnd.get(-100, 100), ry + Rnd.get(-100, 100), rz + 10, 0);
+							final PhantomCombatEngine.Mode mode = (Rnd.get(100) < Config.PHANTOM_PARTY_ZONE_PVP_CHANCE) ? PhantomCombatEngine.Mode.PVP : PhantomCombatEngine.Mode.FARM;
+							PhantomCombatEngine.findAndEngage(deadBot, mode);
+						}
+					}
+					finally
+					{
+						_revivingBots.remove(id);
+					}
+				}, Rnd.get(4000, 6000));
+			}
 			return;
+		}
 		
 		if (Config.MONSTER_LOCS == null || Config.MONSTER_LOCS_COUNT <= 0)
 			return;
@@ -153,10 +235,11 @@ public final class PhantomEventBridge
 				members.add(bot);
 				totalSpawned++;
 			}
-			// Group into a real L2Party (zero friendly fire, shared heals/buffs)
+			// Group into a real L2Party (zero friendly fire, shared heals/buffs, coordinated mob assist)
 			PhantomPartyManager.getInstance().formPartyFromList(members);
+			final PhantomCombatEngine.Mode mode = (Rnd.get(100) < Config.PHANTOM_PARTY_ZONE_PVP_CHANCE) ? PhantomCombatEngine.Mode.PVP : PhantomCombatEngine.Mode.FARM;
 			for (PhantomOld bot : members)
-				PhantomCombatEngine.findAndEngage(bot, PhantomCombatEngine.Mode.PVP);
+				PhantomCombatEngine.findAndEngage(bot, mode);
 		}
 		
 		if (totalSpawned > 0 && Config.PHANTOM_CONSOLE_LOGS)
@@ -202,6 +285,7 @@ public final class PhantomEventBridge
 			
 			phantom.spawnMe(x + Rnd.get(-60, 60), y + Rnd.get(-60, 60), z);
 			phantom.onPlayerEnter();
+			PhantomClanManager.getInstance().assignClanOnSpawn(phantom);
 			PhantomClassProfile.maintainSummonerPet(phantom, profile);
 			phantom.heal();
 			
@@ -405,6 +489,7 @@ public final class PhantomEventBridge
 		}
 		
 		int cursor = 0;
+		java.util.Collections.shuffle(available);
 		final int limit = Math.min(available.size(), maxBots);
 		
 		if (Config.PHANTOM_TOURNAMENT_MODES.contains("1x1") && cursor + 1 <= limit)

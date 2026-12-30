@@ -148,7 +148,8 @@ public final class PhantomClanManager
 	}
 	
 	/**
-	 * Assigns valid pledge and alliance crests already loaded in CrestCache (zero disk I/O).
+	 * Assigns distinct pledge and alliance crests (auto-generating valid DDS crests from the
+	 * existing template in CrestCache if fewer files exist than phantom clans/alliances).
 	 */
 	private void applyConfiguredCrests(List<Clan> managedClans)
 	{
@@ -160,20 +161,51 @@ public final class PhantomClanManager
 		if (pledgeCrests.isEmpty() && allyCrests.isEmpty())
 			return;
 		
+		final byte[] pledgeTemplate = !pledgeCrests.isEmpty() ? CrestCache.getInstance().getCrest(CrestType.PLEDGE, pledgeCrests.get(0)) : null;
+		final byte[] allyTemplate = !allyCrests.isEmpty() ? CrestCache.getInstance().getCrest(CrestType.ALLY, allyCrests.get(0)) : null;
+		
+		// Distinct RGB565 palettes for auto-generated DDS crests (offset 128 is pixel block start in DXT1 DDS)
+		final int[][] colors = {
+			{ 0xF8, 0x00 }, // Red
+			{ 0x07, 0xE0 }, // Green
+			{ 0x00, 0x1F }, // Blue
+			{ 0xFF, 0xE0 }, // Yellow
+			{ 0xF8, 0x1F }, // Magenta
+			{ 0x07, 0xFF }  // Cyan
+		};
+		
 		int assignedClans = 0;
 		for (int i = 0; i < managedClans.size(); i++)
 		{
 			final Clan clan = managedClans.get(i);
 			boolean changed = false;
-			if (!pledgeCrests.isEmpty() && clan.getCrestId() == 0)
+			if (pledgeTemplate != null)
 			{
-				clan.setCrestId(pledgeCrests.get(i % pledgeCrests.size()));
-				changed = true;
+				final int desiredId = (i < pledgeCrests.size()) ? pledgeCrests.get(i) : (268900000 + i + 1);
+				if (CrestCache.getInstance().getCrest(CrestType.PLEDGE, desiredId) == null)
+				{
+					final byte[] copy = buildTintedDds(pledgeTemplate, colors[i % colors.length]);
+					CrestCache.getInstance().saveCrest(CrestType.PLEDGE, desiredId, copy);
+				}
+				if (clan.getCrestId() != desiredId)
+				{
+					clan.setCrestId(desiredId);
+					changed = true;
+				}
 			}
-			if (!allyCrests.isEmpty() && clan.getAllyId() > 0 && clan.getAllyCrestId() == 0)
+			if (allyTemplate != null && clan.getAllyId() > 0)
 			{
-				clan.setAllyCrestId(allyCrests.get(i % allyCrests.size()));
-				changed = true;
+				final int desiredAllyCrestId = 268950000 + (clan.getAllyId() % 10000);
+				if (CrestCache.getInstance().getCrest(CrestType.ALLY, desiredAllyCrestId) == null)
+				{
+					final byte[] copy = buildTintedDds(allyTemplate, colors[(i + 2) % colors.length]);
+					CrestCache.getInstance().saveCrest(CrestType.ALLY, desiredAllyCrestId, copy);
+				}
+				if (clan.getAllyCrestId() != desiredAllyCrestId)
+				{
+					clan.setAllyCrestId(desiredAllyCrestId);
+					changed = true;
+				}
 			}
 			if (changed)
 			{
@@ -182,7 +214,21 @@ public final class PhantomClanManager
 			}
 		}
 		if (assignedClans > 0 && Config.PHANTOM_CONSOLE_LOGS)
-			_log.info("[Phantom][Clan] Crests aplicadas em " + assignedClans + " clans/aliancas.");
+			_log.info("[Phantom][Clan] Crests distintas aplicadas em " + assignedClans + " clans/aliancas.");
+	}
+	
+	private static byte[] buildTintedDds(byte[] template, int[] rgb565)
+	{
+		final byte[] data = template.clone();
+		// Update DXT1 8-byte color endpoints starting at DDS pixel offset 128
+		for (int pos = 128; pos + 7 < data.length; pos += 8)
+		{
+			data[pos] = (byte) rgb565[1];
+			data[pos + 1] = (byte) rgb565[0];
+			data[pos + 2] = (byte) (rgb565[1] ^ 0x3F);
+			data[pos + 3] = (byte) (rgb565[0] ^ 0x18);
+		}
+		return data;
 	}
 	
 	public boolean isPhantomClan(int clanId)

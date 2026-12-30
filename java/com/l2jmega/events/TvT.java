@@ -906,18 +906,13 @@ public class TvT implements EventTask
 						}
 					}, 5000);
 					
-					if (player.isPhantomMysticMuseTvT() || player.isPhantomStormScreamTvT() || player.isPhantomArchMageTvT())
+					if (player.isPhantom())
 					{
-						ThreadPool.schedule(new Runnable()
+						ThreadPool.schedule(() ->
 						{
-							
-							@Override
-							public void run()
-							{
-								if (!player.isDead())
-									Phantom_TvT.doCastlist(player);
-							}
-						}, Rnd.get(2100, 5200));
+							if (player.isOnline() && !player.isDead() && TvT.is_started())
+								Phantom_TvT.doCastlist(player);
+						}, Rnd.get(1500, 3500));
 					}
 				}
 			}

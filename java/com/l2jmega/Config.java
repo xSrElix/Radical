@@ -1774,6 +1774,7 @@ public final class Config
 	public static boolean ENABLE_PHANTOM_PARTY_ZONE = false;
 	public static int PHANTOM_PARTY_ZONE_MIN_PARTIES = 2;
 	public static int PHANTOM_PARTY_ZONE_MAX_PARTIES = 5;
+	public static int PHANTOM_PARTY_ZONE_PVP_CHANCE = 25;
 	
 	// Optional TvT / CTF .ini overrides (0 = keep SQL value)
 	public static int TVT_JOIN_TIME_OVERRIDE = 0;
@@ -5983,6 +5984,7 @@ public final class Config
 		ENABLE_PHANTOM_PARTY_ZONE = Boolean.parseBoolean(Phanton.getProperty("EnablePhantomPartyZone", "False").trim());
 		PHANTOM_PARTY_ZONE_MIN_PARTIES = Math.max(1, parseIntSafe(Phanton.getProperty("PhantomPartyZoneMinParties", "2"), 2));
 		PHANTOM_PARTY_ZONE_MAX_PARTIES = Math.max(PHANTOM_PARTY_ZONE_MIN_PARTIES, parseIntSafe(Phanton.getProperty("PhantomPartyZoneMaxParties", "5"), 5));
+		PHANTOM_PARTY_ZONE_PVP_CHANCE = Math.max(0, Math.min(100, parseIntSafe(Phanton.getProperty("PhantomPartyZonePvpChance", "25"), 25)));
 		
 	}
 	

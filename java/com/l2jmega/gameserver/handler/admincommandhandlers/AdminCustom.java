@@ -242,21 +242,21 @@ public class AdminCustom implements IAdminCommandHandler
         }
         else if (command.equals("admin_pvpevent_start"))
         {
-            com.l2jmega.events.pvpevent.PvPEvent.getInstance().startPartyEvent();
-            activeChar.sendMessage("SYS: PvPEvent iniciado manualmente.");
+            com.l2jmega.events.pvpevent.PvPEventManager.getInstance().startEvent();
+            activeChar.sendMessage("SYS: PvPEvent iniciado manualmente (com anuncio global e timer).");
             _log.info("[Admin] PvPEvent iniciado manualmente por " + activeChar.getName());
         }
         else if (command.equals("admin_pvpevent_stop"))
         {
-            com.l2jmega.events.pvpevent.PvPEvent.getInstance().endPartyEvent();
+            com.l2jmega.events.pvpevent.PvPEventManager.getInstance().endEvent();
             activeChar.sendMessage("SYS: PvPEvent encerrado manualmente.");
             _log.info("[Admin] PvPEvent encerrado manualmente por " + activeChar.getName());
         }
         else if (command.equals("admin_bossevent_start"))
         {
             com.l2jmega.gameserver.instancemanager.bossInstancedEvent.BossEvent.getInstance().startRegistration();
-            activeChar.sendMessage("SYS: Registro do BossEvent iniciado manualmente.");
-            _log.info("[Admin] BossEvent iniciado manualmente por " + activeChar.getName());
+            activeChar.sendMessage("SYS: Registro do BossEvent iniciado! Teleporte em " + Config.BOSS_EVENT_REGISTRATION_TIME + "s.");
+            _log.info("[Admin] BossEvent iniciado manualmente por " + activeChar.getName() + " (teleporte em " + Config.BOSS_EVENT_REGISTRATION_TIME + "s).");
         }
         else if (command.equals("admin_bossevent_stop"))
         {

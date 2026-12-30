@@ -469,19 +469,22 @@ public class Arena2x2 implements Runnable
 			}
 		}
 		
+		private static void onArenaMemberAttack(Player p, boolean val)
+		{
+			p.setArenaAttack(val);
+			if (val && p.isPhantom())
+				p.getAppearance().setVisible();
+			p.broadcastUserInfo();
+			if (val && p.isPhantom())
+				phantom.PhantomCombatEngine.findAndEngage(p, phantom.PhantomCombatEngine.Mode.PVP);
+		}
+		
 		public void setArenaAttack(boolean val)
 		{
 			if (leader != null && leader.isOnline())
-			{
-				leader.setArenaAttack(val);
-				leader.broadcastUserInfo();
-			}
-			
+				onArenaMemberAttack(leader, val);
 			if (assist != null && assist.isOnline())
-			{
-				assist.setArenaAttack(val);
-				assist.broadcastUserInfo();
-			}
+				onArenaMemberAttack(assist, val);
 		}
 		
 		public void removePet()

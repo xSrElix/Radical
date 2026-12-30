@@ -901,6 +901,22 @@ public class CTF implements EventTask
 	protected static void afterTeleportOperations()
 	{
 		spawnAllFlags();
+		
+		// Start CTF AI for all participating Phantoms
+		synchronized (_players)
+		{
+			for (Player player : _players)
+			{
+				if (player != null && player.isOnline() && player.isPhantom())
+				{
+					ThreadPool.schedule(() ->
+					{
+						if (player.isOnline() && !player.isDead() && CTF.is_started())
+							phantom.PhantomCombatEngine.findAndEngage(player, phantom.PhantomCombatEngine.Mode.CTF);
+					}, Rnd.get(1500, 3500));
+				}
+			}
+		}
 	}
 	
 	/**
@@ -1132,7 +1148,7 @@ public class CTF implements EventTask
 				if (player.getParty() != null)
 				{
 					final L2Party party = player.getParty();
-					party.removePartyMember(player, null);
+					party.removePartyMember(player, com.l2jmega.gameserver.model.L2Party.MessageType.Disconnected);
 				}
 				
 				if (player._haveFlagCTF)
@@ -1146,6 +1162,7 @@ public class CTF implements EventTask
 			@Override
 			public void run()
 			{
+				final java.util.List<PhantomOld> toDespawn = new java.util.ArrayList<>();
 				synchronized (_players)
 				{
 					sit();
@@ -1161,16 +1178,13 @@ public class CTF implements EventTask
 								if (player.isOnline())
 								{
 									if (player.isPhantom())
-										player.teleToLocation(0, 0, 0, 50);
-									else
-										player.teleToLocation(player.getLastX(), player.getLastY(), player.getLastZ(), 50);
-									
-									if (player.isPhantom())
 									{
-										PhantomOld fakePlayer = (PhantomOld) player;
-										fakePlayer.despawnPlayer();
+										toDespawn.add((PhantomOld) player);
 									}
-									
+									else
+									{
+										player.teleToLocation(player.getLastX(), player.getLastY(), player.getLastZ(), 50);
+									}
 								}
 								else
 								{
@@ -1188,12 +1202,28 @@ public class CTF implements EventTask
 					}
 					catch (final Exception e)
 					{
-						LOGGER.info(e.getMessage());
+						LOGGER.log(java.util.logging.Level.WARNING, "CTF teleportFinish() error: ", e);
 					}
 				}
 				cleanCTF();
+				if (!toDespawn.isEmpty())
+					despawnBatchAsync(toDespawn, 0);
 			}
 		}, 20000);
+	}
+	
+	private static void despawnBatchAsync(final java.util.List<PhantomOld> phantoms, final int startIndex)
+	{
+		final int batchSize = 5;
+		final int endIndex = Math.min(phantoms.size(), startIndex + batchSize);
+		for (int i = startIndex; i < endIndex; i++)
+		{
+			final PhantomOld p = phantoms.get(i);
+			if (p != null && p.isOnline())
+				p.despawnPlayer();
+		}
+		if (endIndex < phantoms.size())
+			ThreadPool.schedule(() -> despawnBatchAsync(phantoms, endIndex), 150L);
 	}
 	
 	protected static class AutoEventTask implements Runnable

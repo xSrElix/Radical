@@ -80,6 +80,7 @@ public class BossEvent
         lastAttacker = null;
         eventPlayers.clear();
         spawnNpc();
+        announce("Registration opened! Register at the Boss Event NPC! (" + Config.BOSS_EVENT_REGISTRATION_TIME + "s)", true);
 
         // === AQUI COMEÇA A CONTAGEM OFICIAL (A ÚNICA!) ===
         startCountDown(Config.BOSS_EVENT_REGISTRATION_TIME, true);
@@ -179,6 +180,17 @@ public class BossEvent
             SpawnTable.getInstance().addNewSpawn(bossSpawn, false);
             bossSpawn.doSpawn(false);  // <-- boolean
             objectId = bossSpawn.getNpc().getObjectId();
+            
+            // Start combat AI for all registered Phantoms inside the BossEvent arena
+            final com.l2jmega.gameserver.model.actor.Npc spawnedBoss = bossSpawn.getNpc();
+            for (Player p : eventPlayers)
+            {
+                if (p != null && p.isOnline() && p.isPhantom() && !p.isDead())
+                {
+                    p.setTarget(spawnedBoss);
+                    phantom.PhantomCombatEngine.findAndEngage(p, phantom.PhantomCombatEngine.Mode.FARM);
+                }
+            }
         }
         catch (Exception e)
         {

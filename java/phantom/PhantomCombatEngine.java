@@ -21,6 +21,7 @@ public final class PhantomCombatEngine
 	{
 		PVP,
 		TVT,
+		CTF,
 		FARM
 	}
 	
@@ -72,6 +73,17 @@ public final class PhantomCombatEngine
 		return true;
 	}
 	
+	public static boolean isValidCtfTarget(final Player player, final Player candidate)
+	{
+		if (player == null || candidate == null || candidate == player || candidate.isDead() || candidate.isSpawnProtected() || candidate.isPhantomAntBot())
+			return false;
+		if (candidate.getAppearance().getInvisible())
+			return false;
+		if (!candidate._inEventCTF || player._teamNameCTF == null || player._teamNameCTF.equals(candidate._teamNameCTF))
+			return false;
+		return true;
+	}
+	
 	public static boolean findAndEngage(final Player player, final Mode mode)
 	{
 		if (player == null || !player.isOnline() || player.isDead() || player.isAttackP())
@@ -84,11 +96,70 @@ public final class PhantomCombatEngine
 			cancelAndRelease(player);
 			return false;
 		}
+		if (mode == Mode.CTF && (!player._inEventCTF || !CTF.is_started()))
+		{
+			cancelAndRelease(player);
+			return false;
+		}
 		
 		if (mode == Mode.FARM)
 			return findAndEngageFarm(player);
+		if (mode == Mode.CTF)
+			return findAndEngageCtf(player);
 		
 		return findAndEngagePlayerTarget(player, mode);
+	}
+	
+	private static boolean findAndEngageCtf(final Player player)
+	{
+		final int myTeamIdx = CTF._teams.indexOf(player._teamNameCTF);
+		if (myTeamIdx < 0)
+		{
+			cancelAndRelease(player);
+			return false;
+		}
+		
+		// 1. Carrying enemy flag -> sprint straight to own base flag to score
+		if (player._haveFlagCTF && myTeamIdx < CTF._flagsX.size())
+		{
+			player.setRunning();
+			player.getAI().setIntention(CtrlIntention.MOVE_TO, new com.l2jmega.gameserver.model.location.Location(
+				CTF._flagsX.get(myTeamIdx), CTF._flagsY.get(myTeamIdx), CTF._flagsZ.get(myTeamIdx)));
+			scheduleNext(player, () -> findAndEngage(player, Mode.CTF), PhantomClassProfile.humanDelay(900, 1400));
+			return true;
+		}
+		
+		// 2. If recently attacked, fight back in self-defense
+		if (player instanceof PhantomOld)
+		{
+			final Player attacker = PhantomClassProfile.getPriorityAttacker((PhantomOld) player);
+			if (attacker != null && isValidCtfTarget(player, attacker))
+			{
+				PhantomClassProfile.assignTarget((PhantomOld) player, attacker);
+				player.setTarget(attacker);
+				final int delay = PhantomClassProfile.executeCombatTick((PhantomOld) player, attacker);
+				scheduleNext(player, () -> findAndEngage(player, Mode.CTF), Math.max(450, delay));
+				return true;
+			}
+		}
+		
+		// 3. Prioritise enemy flag capture or escort ally carrier based on PhantomCTFFlagPriority
+		if (Rnd.get(100) < Config.PHANTOM_CTF_FLAG_PRIORITY)
+		{
+			for (int i = 0; i < CTF._teams.size() && i < CTF._flagsX.size(); i++)
+			{
+				if (i == myTeamIdx)
+					continue;
+				player.setRunning();
+				player.getAI().setIntention(CtrlIntention.MOVE_TO, new com.l2jmega.gameserver.model.location.Location(
+					CTF._flagsX.get(i) + Rnd.get(-60, 60), CTF._flagsY.get(i) + Rnd.get(-60, 60), CTF._flagsZ.get(i)));
+				scheduleNext(player, () -> findAndEngage(player, Mode.CTF), PhantomClassProfile.humanDelay(1200, 1800));
+				return true;
+			}
+		}
+		
+		// 4. Otherwise engage nearest enemy player in CTF
+		return findAndEngagePlayerTarget(player, Mode.CTF);
 	}
 	
 	/**
@@ -109,6 +180,11 @@ public final class PhantomCombatEngine
 			if (mode == Mode.TVT)
 			{
 				if (!isValidTvtTarget(player, candidate))
+					continue;
+			}
+			else if (mode == Mode.CTF)
+			{
+				if (!isValidCtfTarget(player, candidate))
 					continue;
 			}
 			else
@@ -237,6 +313,8 @@ public final class PhantomCombatEngine
 		final Player activeTarget;
 		if (mode == Mode.TVT)
 			activeTarget = (priority != null && isValidTvtTarget(phantom, priority)) ? priority : target;
+		else if (mode == Mode.CTF)
+			activeTarget = (priority != null && isValidCtfTarget(phantom, priority)) ? priority : target;
 		else
 			activeTarget = (priority != null && isValidPvpTarget(phantom, priority)) ? priority : target;
 		
@@ -269,6 +347,34 @@ public final class PhantomCombatEngine
 	
 	private static boolean findAndEngageFarm(final Player player)
 	{
+		// Assist party leader's mob target so the entire L2Party focuses the same monster
+		if (player.getParty() != null && player.getParty().getLeader() != null && player.getParty().getLeader() != player)
+		{
+			final com.l2jmega.gameserver.model.WorldObject leaderTarget = player.getParty().getLeader().getTarget();
+			if (leaderTarget instanceof Monster && !((Monster) leaderTarget).isDead())
+			{
+				final Monster mob = (Monster) leaderTarget;
+				player.setTarget(mob);
+				player.setRunning();
+				scheduleNext(player, () -> farmTick(player, mob), PhantomClassProfile.humanDelay(550, 1050));
+				return true;
+			}
+		}
+		
+		// If attacked by a rival player in PartyZone / Farm, defend yourself (or dispute spot by config chance)
+		if (player instanceof PhantomOld)
+		{
+			final Player attacker = PhantomClassProfile.getPriorityAttacker((PhantomOld) player);
+			if (attacker != null && isValidPvpTarget(player, attacker))
+			{
+				PhantomClassProfile.assignTarget((PhantomOld) player, attacker);
+				player.setTarget(attacker);
+				final int delay = PhantomClassProfile.executeCombatTick((PhantomOld) player, attacker);
+				scheduleNext(player, () -> findAndEngage(player, Mode.FARM), Math.max(450, delay));
+				return true;
+			}
+		}
+		
 		final int px = player.getX();
 		final int py = player.getY();
 		Monster best = null;

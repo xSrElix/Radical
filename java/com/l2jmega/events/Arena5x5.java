@@ -812,37 +812,23 @@ public class Arena5x5 implements Runnable
 			}
 		}
 		
+		private static void onArenaMemberAttack(Player p, boolean val)
+		{
+			p.setArenaAttack(val);
+			if (val && p.isPhantom())
+				p.getAppearance().setVisible();
+			p.broadcastUserInfo();
+			if (val && p.isPhantom())
+				phantom.PhantomCombatEngine.findAndEngage(p, phantom.PhantomCombatEngine.Mode.PVP);
+		}
+		
 		public void setArenaAttack(boolean val)
 		{
-			if (leader != null && leader.isOnline())
-			{
-				leader.setArenaAttack(val);
-				leader.broadcastUserInfo();
-			}
-			
-			if (assist != null && assist.isOnline())
-			{
-				assist.setArenaAttack(val);
-				assist.broadcastUserInfo();
-			}
-			
-			if (assist2 != null && assist2.isOnline())
-			{
-				assist2.setArenaAttack(val);
-				assist2.broadcastUserInfo();
-			}
-			
-			if (assist3 != null && assist3.isOnline())
-			{
-				assist3.setArenaAttack(val);
-				assist3.broadcastUserInfo();
-			}
-			
-			if (assist4 != null && assist4.isOnline())
-			{
-				assist4.setArenaAttack(val);
-				assist4.broadcastUserInfo();
-			}
+			if (leader != null && leader.isOnline()) onArenaMemberAttack(leader, val);
+			if (assist != null && assist.isOnline()) onArenaMemberAttack(assist, val);
+			if (assist2 != null && assist2.isOnline()) onArenaMemberAttack(assist2, val);
+			if (assist3 != null && assist3.isOnline()) onArenaMemberAttack(assist3, val);
+			if (assist4 != null && assist4.isOnline()) onArenaMemberAttack(assist4, val);
 		}
 		
 		@SuppressWarnings("unused")

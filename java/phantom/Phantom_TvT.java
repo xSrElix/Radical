@@ -93,10 +93,15 @@ public class Phantom_TvT
 		parceArmors();
 	}
 	
+	static final java.util.concurrent.atomic.AtomicBoolean _spawning = new java.util.concurrent.atomic.AtomicBoolean(false);
+	
 	public static void init()
 	{
+		if (!_spawning.compareAndSet(false, true))
+			return;
 		_instance = new Phantom_TvT();
 		_instance.load();
+		ThreadPool.schedule(() -> _spawning.set(false), 30000L);
 	}
 	
 	static int getFaceEquipe()

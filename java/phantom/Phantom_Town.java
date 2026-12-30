@@ -349,7 +349,12 @@ public class Phantom_Town
 		if (Config.PLAYER_SPAWN_PROTECTION > 0)
 			activeChar.setSpawnProtection(true);
 		
-		 if (Rnd.get(100) < Config.PHANTOM_PLAYERS_CREST && Config.ALLOW_PHANTOM_CREST)
+		if (Config.ENABLE_PHANTOM_CLANS)
+		{
+			PhantomClanManager.getInstance().assignClanOnSpawn(activeChar);
+			activeChar.broadcastUserInfo();
+		}
+		else if (Rnd.get(100) < Config.PHANTOM_PLAYERS_CREST && Config.ALLOW_PHANTOM_CREST)
 		 {
 		 activeChar.setClan(ClanTable.getInstance().getClan(getRandomClan()));
 		 activeChar.getAppearance().setNameColor(Integer.decode("0x" + getNameColor()));

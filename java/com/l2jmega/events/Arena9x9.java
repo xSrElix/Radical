@@ -1243,61 +1243,27 @@ public class Arena9x9 implements Runnable
 			}
 		}
 		
+		private static void onArenaMemberAttack(Player p, boolean val)
+		{
+			p.setArenaAttack(val);
+			if (val && p.isPhantom())
+				p.getAppearance().setVisible();
+			p.broadcastUserInfo();
+			if (val && p.isPhantom())
+				phantom.PhantomCombatEngine.findAndEngage(p, phantom.PhantomCombatEngine.Mode.PVP);
+		}
+		
 		public void setArenaAttack(boolean val)
 		{
-			if (leader != null && leader.isOnline())
-			{
-				leader.setArenaAttack(val);
-				leader.broadcastUserInfo();
-			}
-			
-			if (assist != null && assist.isOnline())
-			{
-				assist.setArenaAttack(val);
-				assist.broadcastUserInfo();
-			}
-			
-			if (assist2 != null && assist2.isOnline())
-			{
-				assist2.setArenaAttack(val);
-				assist2.broadcastUserInfo();
-			}
-			
-			if (assist3 != null && assist3.isOnline())
-			{
-				assist3.setArenaAttack(val);
-				assist3.broadcastUserInfo();
-			}
-			
-			if (assist4 != null && assist4.isOnline())
-			{
-				assist4.setArenaAttack(val);
-				assist4.broadcastUserInfo();
-			}
-			
-			if (assist5 != null && assist5.isOnline())
-			{
-				assist5.setArenaAttack(val);
-				assist5.broadcastUserInfo();
-			}
-			
-			if (assist6 != null && assist6.isOnline())
-			{
-				assist6.setArenaAttack(val);
-				assist6.broadcastUserInfo();
-			}
-			
-			if (assist7 != null && assist7.isOnline())
-			{
-				assist7.setArenaAttack(val);
-				assist7.broadcastUserInfo();
-			}
-			
-			if (assist8 != null && assist8.isOnline())
-			{
-				assist8.setArenaAttack(val);
-				assist8.broadcastUserInfo();
-			}
+			if (leader != null && leader.isOnline()) onArenaMemberAttack(leader, val);
+			if (assist != null && assist.isOnline()) onArenaMemberAttack(assist, val);
+			if (assist2 != null && assist2.isOnline()) onArenaMemberAttack(assist2, val);
+			if (assist3 != null && assist3.isOnline()) onArenaMemberAttack(assist3, val);
+			if (assist4 != null && assist4.isOnline()) onArenaMemberAttack(assist4, val);
+			if (assist5 != null && assist5.isOnline()) onArenaMemberAttack(assist5, val);
+			if (assist6 != null && assist6.isOnline()) onArenaMemberAttack(assist6, val);
+			if (assist7 != null && assist7.isOnline()) onArenaMemberAttack(assist7, val);
+			if (assist8 != null && assist8.isOnline()) onArenaMemberAttack(assist8, val);
 		}
 		
 		@SuppressWarnings("unused")
