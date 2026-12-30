@@ -195,6 +195,15 @@ public class ClanTable
 	}
 	
 	/**
+	 * Registers a clan directly in the internal map (thread-safe).
+	 */
+	public void registerClan(Clan clan)
+	{
+		if (clan != null)
+			_clans.put(clan.getClanId(), clan);
+	}
+	
+	/**
 	 * Instantly delete related clan. Run different clanId related queries, remove clan from _clans, inform clan members, delete clans from pending sieges.
 	 * @param clanId 
 	 */

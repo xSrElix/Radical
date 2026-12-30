@@ -868,7 +868,7 @@ public class Clan
 	{
 		try (Connection con = L2DatabaseFactory.getInstance().getConnection(); PreparedStatement ps = con.prepareStatement(UPDATE_CLAN))
 		{
-			ps.setInt(1, _leader.getObjectId());
+			ps.setInt(1, _leader != null ? _leader.getObjectId() : 0);
 			ps.setInt(2, _allyId);
 			ps.setString(3, _allyName);
 			ps.setInt(4, _reputationScore);
@@ -896,7 +896,7 @@ public class Clan
 			ps.setInt(4, _castleId);
 			ps.setInt(5, _allyId);
 			ps.setString(6, _allyName);
-			ps.setInt(7, _leader.getObjectId());
+			ps.setInt(7, _leader != null ? _leader.getObjectId() : 0);
 			ps.setInt(8, _crestId);
 			ps.setInt(9, _crestLargeId);
 			ps.setInt(10, _allyCrestId);

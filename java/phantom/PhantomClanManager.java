@@ -90,7 +90,7 @@ public final class PhantomClanManager
 			final Clan clan = new Clan(clanId, clanName);
 			clan.setLevel(Config.PHANTOM_CLAN_INITIAL_LEVEL);
 			clan.store();
-			ClanTable.getInstance().getClans().add(clan);
+			ClanTable.getInstance().registerClan(clan);
 			return clan;
 		}
 		catch (Exception e)
