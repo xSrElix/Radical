@@ -1837,6 +1837,17 @@ public class TvT implements EventTask
 				}
 			}
 			
+			// Optional overrides from TvT.ini (applied only when > 0)
+			if (Config.TVT_JOIN_TIME_OVERRIDE > 0) _joinTime = Config.TVT_JOIN_TIME_OVERRIDE;
+			if (Config.TVT_EVENT_TIME_OVERRIDE > 0) _eventTime = Config.TVT_EVENT_TIME_OVERRIDE;
+			if (Config.TVT_MIN_PLAYERS_OVERRIDE > 0) _minPlayers = Config.TVT_MIN_PLAYERS_OVERRIDE;
+			if (Config.TVT_MAX_PLAYERS_OVERRIDE > 0) _maxPlayers = Config.TVT_MAX_PLAYERS_OVERRIDE;
+			if (Config.TVT_MIN_LVL_OVERRIDE > 0) _minlvl = Config.TVT_MIN_LVL_OVERRIDE;
+			if (Config.TVT_MAX_LVL_OVERRIDE > 0) _maxlvl = Config.TVT_MAX_LVL_OVERRIDE;
+			if (Config.TVT_REWARD_ID_OVERRIDE > 0) _rewardId = Config.TVT_REWARD_ID_OVERRIDE;
+			if (Config.TVT_REWARD_AMOUNT_OVERRIDE > 0) _rewardAmount = Config.TVT_REWARD_AMOUNT_OVERRIDE;
+			if (Config.TVT_INTERVAL_OVERRIDE > 0) _intervalBetweenMatchs = Config.TVT_INTERVAL_OVERRIDE;
+			
 			int index = -1;
 			if (teams > 0)
 				index = 0;

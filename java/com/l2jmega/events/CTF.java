@@ -1904,6 +1904,17 @@ public class CTF implements EventTask
 				}
 			}
 			
+			// Optional overrides from CTF.ini (applied only when > 0)
+			if (Config.CTF_JOIN_TIME_OVERRIDE > 0) _joinTime = Config.CTF_JOIN_TIME_OVERRIDE;
+			if (Config.CTF_EVENT_TIME_OVERRIDE > 0) _eventTime = Config.CTF_EVENT_TIME_OVERRIDE;
+			if (Config.CTF_MIN_PLAYERS_OVERRIDE > 0) _minPlayers = Config.CTF_MIN_PLAYERS_OVERRIDE;
+			if (Config.CTF_MAX_PLAYERS_OVERRIDE > 0) _maxPlayers = Config.CTF_MAX_PLAYERS_OVERRIDE;
+			if (Config.CTF_MIN_LVL_OVERRIDE > 0) _minlvl = Config.CTF_MIN_LVL_OVERRIDE;
+			if (Config.CTF_MAX_LVL_OVERRIDE > 0) _maxlvl = Config.CTF_MAX_LVL_OVERRIDE;
+			if (Config.CTF_REWARD_ID_OVERRIDE > 0) _rewardId = Config.CTF_REWARD_ID_OVERRIDE;
+			if (Config.CTF_REWARD_AMOUNT_OVERRIDE > 0) _rewardAmount = Config.CTF_REWARD_AMOUNT_OVERRIDE;
+			if (Config.CTF_INTERVAL_OVERRIDE > 0) _intervalBetweenMatches = Config.CTF_INTERVAL_OVERRIDE;
+			
 			int index = -1;
 			if (teams > 0)
 				index = 0;

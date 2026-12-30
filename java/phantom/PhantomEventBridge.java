@@ -16,6 +16,7 @@ import com.l2jmega.events.Arena5x5;
 import com.l2jmega.events.Arena9x9;
 import com.l2jmega.events.ArenaTask;
 import com.l2jmega.events.CTF;
+import com.l2jmega.events.PartyZoneTask;
 import com.l2jmega.gameserver.data.CharTemplateTable;
 import com.l2jmega.gameserver.data.PlayerNameTable;
 import com.l2jmega.gameserver.idfactory.IdFactory;
@@ -46,6 +47,7 @@ public final class PhantomEventBridge
 	private final Set<Integer> _ctfRegistered = ConcurrentHashMap.newKeySet();
 	private final Set<Integer> _bossEventRegistered = ConcurrentHashMap.newKeySet();
 	private final Set<Integer> _tournamentSpawned = ConcurrentHashMap.newKeySet();
+	private final Set<Integer> _partyZoneSpawned = ConcurrentHashMap.newKeySet();
 	private final Set<Integer> _onDemandSpawned = ConcurrentHashMap.newKeySet();
 	private ScheduledFuture<?> _bridgeTask;
 	
@@ -61,7 +63,7 @@ public final class PhantomEventBridge
 	public synchronized void init()
 	{
 		if (!Config.ENABLE_PHANTOM_OLYMPIAD && !Config.ENABLE_PHANTOM_CTF && !Config.ENABLE_PHANTOM_TOURNAMENT
-			&& !Config.ENABLE_PHANTOM_PVPEVENT && !Config.ENABLE_PHANTOM_BOSSEVENT)
+			&& !Config.ENABLE_PHANTOM_PVPEVENT && !Config.ENABLE_PHANTOM_BOSSEVENT && !Config.ENABLE_PHANTOM_PARTY_ZONE)
 			return;
 		
 		if (_bridgeTask != null && !_bridgeTask.isCancelled())
@@ -82,6 +84,7 @@ public final class PhantomEventBridge
 		_ctfRegistered.remove(id);
 		_bossEventRegistered.remove(id);
 		_tournamentSpawned.remove(id);
+		_partyZoneSpawned.remove(id);
 		_onDemandSpawned.remove(id);
 		
 		try
@@ -115,6 +118,49 @@ public final class PhantomEventBridge
 			handleBossEvent(available);
 		if (Config.ENABLE_PHANTOM_TOURNAMENT)
 			handleTournament(available);
+		if (Config.ENABLE_PHANTOM_PARTY_ZONE)
+			handlePartyZone();
+	}
+	
+	private void handlePartyZone()
+	{
+		if (!PartyZoneTask.isStarted())
+		{
+			if (!_partyZoneSpawned.isEmpty())
+				despawnOnDemandSet(_partyZoneSpawned);
+			return;
+		}
+		if (!_partyZoneSpawned.isEmpty())
+			return;
+		
+		if (Config.MONSTER_LOCS == null || Config.MONSTER_LOCS_COUNT <= 0)
+			return;
+		
+		final int partiesToSpawn = Math.max(Config.PHANTOM_PARTY_ZONE_MIN_PARTIES, Config.PHANTOM_PARTY_ZONE_MAX_PARTIES);
+		final int partySize = Math.max(2, Math.min(9, Config.PHANTOM_PARTY_MAX_SIZE));
+		int totalSpawned = 0;
+		
+		for (int pIdx = 0; pIdx < partiesToSpawn; pIdx++)
+		{
+			final int[] loc = Config.MONSTER_LOCS[pIdx % Config.MONSTER_LOCS_COUNT];
+			final List<PhantomOld> members = new ArrayList<>(partySize);
+			for (int m = 0; m < partySize; m++)
+			{
+				final PhantomOld bot = spawnEventPhantom(loc[0], loc[1], loc[2]);
+				if (bot == null)
+					continue;
+				_partyZoneSpawned.add(bot.getObjectId());
+				members.add(bot);
+				totalSpawned++;
+			}
+			// Group into a real L2Party (zero friendly fire, shared heals/buffs)
+			PhantomPartyManager.getInstance().formPartyFromList(members);
+			for (PhantomOld bot : members)
+				PhantomCombatEngine.findAndEngage(bot, PhantomCombatEngine.Mode.PVP);
+		}
+		
+		if (totalSpawned > 0 && Config.PHANTOM_CONSOLE_LOGS)
+			_log.info("[Phantom][PartyZone] " + partiesToSpawn + " parties reais (" + totalSpawned + " bots) enviadas ao Party Zone.");
 	}
 	
 	private PhantomOld spawnEventPhantom(int x, int y, int z)

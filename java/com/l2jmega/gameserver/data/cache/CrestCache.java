@@ -140,6 +140,24 @@ public class CrestCache
 	}
 	
 	/**
+	 * Returns all crest IDs currently loaded in memory matching the specified {@link CrestType}.
+	 */
+	public final java.util.List<Integer> getCrestIdsByType(CrestType type)
+	{
+		final java.util.List<Integer> ids = new java.util.ArrayList<>();
+		if (type == null)
+			return ids;
+		final int expectedSize = type.getSize();
+		for (Map.Entry<Integer, byte[]> entry : _crests.entrySet())
+		{
+			final byte[] data = entry.getValue();
+			if (data != null && data.length == expectedSize)
+				ids.add(entry.getKey());
+		}
+		return ids;
+	}
+	
+	/**
 	 * Removes the crest from both memory and file system.
 	 * @param type : The {@link CrestType} to refer on. Size integrity check is made based on it.
 	 * @param id : The crest id to delete.

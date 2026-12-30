@@ -53,6 +53,27 @@ public final class PhantomPartyManager
 			_activePhantoms.add(phantom.getObjectId());
 	}
 	
+	/**
+	 * Groups the given online Phantoms into a real L2Party so members share buffs/heals
+	 * and never trigger friendly fire against each other.
+	 */
+	public L2Party formPartyFromList(List<PhantomOld> members)
+	{
+		if (members == null || members.size() < 2)
+			return null;
+		final PhantomOld leader = members.get(0);
+		if (leader == null || !leader.isOnline())
+			return null;
+		final L2Party party = leader.getParty() != null ? leader.getParty() : new L2Party(leader, L2Party.ITEM_LOOTER);
+		for (int i = 1; i < members.size(); i++)
+		{
+			final PhantomOld member = members.get(i);
+			if (member != null && member.isOnline() && member.getParty() == null)
+				party.addPartyMember(member);
+		}
+		return party;
+	}
+	
 	public void onPhantomDespawn(PhantomOld phantom)
 	{
 		if (phantom == null)

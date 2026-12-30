@@ -67,6 +67,11 @@ public abstract class PartyZoneTask
 		return _started;
 	}
 	
+	public static boolean isStarted()
+	{
+		return _started;
+	}
+	
 	/**
 	 * Waiter.
 	 * @param interval the interval

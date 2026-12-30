@@ -12,6 +12,8 @@ import java.util.logging.Logger;
 import com.l2jmega.Config;
 import com.l2jmega.commons.random.Rnd;
 import com.l2jmega.gameserver.data.SkillTable;
+import com.l2jmega.gameserver.data.cache.CrestCache;
+import com.l2jmega.gameserver.data.cache.CrestCache.CrestType;
 import com.l2jmega.gameserver.data.sql.ClanTable;
 import com.l2jmega.gameserver.idfactory.IdFactory;
 import com.l2jmega.gameserver.model.L2Skill;
@@ -77,6 +79,8 @@ public final class PhantomClanManager
 		}
 		
 		applyConfiguredAlliances();
+		if (Config.PHANTOM_CLAN_ENABLE_CRESTS)
+			applyConfiguredCrests(managedClans);
 		_initialized = true;
 		if (Config.PHANTOM_CONSOLE_LOGS)
 			_log.info("[Phantom][Clan] " + managedClans.size() + " clans reais inicializados.");
@@ -141,6 +145,44 @@ public final class PhantomClanManager
 				}
 			}
 		}
+	}
+	
+	/**
+	 * Assigns valid pledge and alliance crests already loaded in CrestCache (zero disk I/O).
+	 */
+	private void applyConfiguredCrests(List<Clan> managedClans)
+	{
+		if (managedClans.isEmpty())
+			return;
+		
+		final List<Integer> pledgeCrests = CrestCache.getInstance().getCrestIdsByType(CrestType.PLEDGE);
+		final List<Integer> allyCrests = CrestCache.getInstance().getCrestIdsByType(CrestType.ALLY);
+		if (pledgeCrests.isEmpty() && allyCrests.isEmpty())
+			return;
+		
+		int assignedClans = 0;
+		for (int i = 0; i < managedClans.size(); i++)
+		{
+			final Clan clan = managedClans.get(i);
+			boolean changed = false;
+			if (!pledgeCrests.isEmpty() && clan.getCrestId() == 0)
+			{
+				clan.setCrestId(pledgeCrests.get(i % pledgeCrests.size()));
+				changed = true;
+			}
+			if (!allyCrests.isEmpty() && clan.getAllyId() > 0 && clan.getAllyCrestId() == 0)
+			{
+				clan.setAllyCrestId(allyCrests.get(i % allyCrests.size()));
+				changed = true;
+			}
+			if (changed)
+			{
+				clan.updateClanInDB();
+				assignedClans++;
+			}
+		}
+		if (assignedClans > 0 && Config.PHANTOM_CONSOLE_LOGS)
+			_log.info("[Phantom][Clan] Crests aplicadas em " + assignedClans + " clans/aliancas.");
 	}
 	
 	public boolean isPhantomClan(int clanId)

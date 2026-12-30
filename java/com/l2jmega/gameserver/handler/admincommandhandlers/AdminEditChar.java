@@ -715,7 +715,12 @@ public class AdminEditChar implements IAdminCommandHandler
 	    String account = "OFFLINE_FARM";
 	    String ip = "OFFLINE";
 
-	    if (player.getClient() != null)
+	    if (player.isPhantom())
+	    {
+	        account = player.getAccountName() != null ? player.getAccountName() : "Phantom_Bot";
+	        ip = "127.0.0.1 (Bot AI)";
+	    }
+	    else if (player.getClient() != null)
 	    {
 	        String clientInfo = player.getClient().toString();
 	        try

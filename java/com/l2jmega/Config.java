@@ -1715,6 +1715,7 @@ public final class Config
 	public static int PHANTOM_CLAN_INITIAL_LEVEL = 5;
 	public static int PHANTOM_CLAN_MAX_MEMBERS = 25;
 	public static int PHANTOM_CLAN_JOIN_CHANCE = 85;
+	public static boolean PHANTOM_CLAN_ENABLE_CRESTS = true;
 	public static boolean PHANTOM_ASSIST_CLAN_ALLY = true;
 	
 	public static boolean ENABLE_PHANTOM_PARTY = false;
@@ -1769,6 +1770,31 @@ public final class Config
 	public static int PHANTOM_GRANDBOSS_MAX_MEMBERS = 27;
 	public static int PHANTOM_GRANDBOSS_TIMEOUT = 1800;
 	public static boolean PHANTOM_GRANDBOSS_ALLOW_ZONE_ENTRY = true;
+	
+	public static boolean ENABLE_PHANTOM_PARTY_ZONE = false;
+	public static int PHANTOM_PARTY_ZONE_MIN_PARTIES = 2;
+	public static int PHANTOM_PARTY_ZONE_MAX_PARTIES = 5;
+	
+	// Optional TvT / CTF .ini overrides (0 = keep SQL value)
+	public static int TVT_JOIN_TIME_OVERRIDE = 0;
+	public static int TVT_EVENT_TIME_OVERRIDE = 0;
+	public static int TVT_MIN_PLAYERS_OVERRIDE = 0;
+	public static int TVT_MAX_PLAYERS_OVERRIDE = 0;
+	public static int TVT_MIN_LVL_OVERRIDE = 0;
+	public static int TVT_MAX_LVL_OVERRIDE = 0;
+	public static int TVT_REWARD_ID_OVERRIDE = 0;
+	public static int TVT_REWARD_AMOUNT_OVERRIDE = 0;
+	public static int TVT_INTERVAL_OVERRIDE = 0;
+	
+	public static int CTF_JOIN_TIME_OVERRIDE = 0;
+	public static int CTF_EVENT_TIME_OVERRIDE = 0;
+	public static int CTF_MIN_PLAYERS_OVERRIDE = 0;
+	public static int CTF_MAX_PLAYERS_OVERRIDE = 0;
+	public static int CTF_MIN_LVL_OVERRIDE = 0;
+	public static int CTF_MAX_LVL_OVERRIDE = 0;
+	public static int CTF_REWARD_ID_OVERRIDE = 0;
+	public static int CTF_REWARD_AMOUNT_OVERRIDE = 0;
+	public static int CTF_INTERVAL_OVERRIDE = 0;
 	
 	//----------------------------------------
 	//   PvPZone.properties
@@ -5285,6 +5311,15 @@ public final class Config
 		final ExProperties tvt = initProperties(Config.TVT_FILE);
 		
 		TVT_EVENT_ENABLED = Boolean.parseBoolean(tvt.getProperty("TVTEventEnabled", "false"));
+		TVT_JOIN_TIME_OVERRIDE = parseIntSafe(tvt.getProperty("TvTJoinTime", "0"), 0);
+		TVT_EVENT_TIME_OVERRIDE = parseIntSafe(tvt.getProperty("TvTEventTime", "0"), 0);
+		TVT_MIN_PLAYERS_OVERRIDE = parseIntSafe(tvt.getProperty("TvTMinPlayers", "0"), 0);
+		TVT_MAX_PLAYERS_OVERRIDE = parseIntSafe(tvt.getProperty("TvTMaxPlayers", "0"), 0);
+		TVT_MIN_LVL_OVERRIDE = parseIntSafe(tvt.getProperty("TvTMinLevel", "0"), 0);
+		TVT_MAX_LVL_OVERRIDE = parseIntSafe(tvt.getProperty("TvTMaxLevel", "0"), 0);
+		TVT_REWARD_ID_OVERRIDE = parseIntSafe(tvt.getProperty("TvTRewardId", "0"), 0);
+		TVT_REWARD_AMOUNT_OVERRIDE = parseIntSafe(tvt.getProperty("TvTRewardAmount", "0"), 0);
+		TVT_INTERVAL_OVERRIDE = parseIntSafe(tvt.getProperty("TvTIntervalBetweenMatches", "0"), 0);
 		
 		TVT_SKILL_PROTECT = Boolean.parseBoolean(tvt.getProperty("TvTSkillProtect", "false"));
 		for (String id : tvt.getProperty("TvTDisableSkillList", "0").split(","))
@@ -5333,6 +5368,15 @@ public final class Config
 		final ExProperties CTFSettings = initProperties(Config.CTF_FILE);
 		
 		CTF_EVENT_ENABLED = Boolean.parseBoolean(CTFSettings.getProperty("CTFEventEnabled", "false"));
+		CTF_JOIN_TIME_OVERRIDE = parseIntSafe(CTFSettings.getProperty("CTFJoinTime", "0"), 0);
+		CTF_EVENT_TIME_OVERRIDE = parseIntSafe(CTFSettings.getProperty("CTFEventTime", "0"), 0);
+		CTF_MIN_PLAYERS_OVERRIDE = parseIntSafe(CTFSettings.getProperty("CTFMinPlayers", "0"), 0);
+		CTF_MAX_PLAYERS_OVERRIDE = parseIntSafe(CTFSettings.getProperty("CTFMaxPlayers", "0"), 0);
+		CTF_MIN_LVL_OVERRIDE = parseIntSafe(CTFSettings.getProperty("CTFMinLevel", "0"), 0);
+		CTF_MAX_LVL_OVERRIDE = parseIntSafe(CTFSettings.getProperty("CTFMaxLevel", "0"), 0);
+		CTF_REWARD_ID_OVERRIDE = parseIntSafe(CTFSettings.getProperty("CTFRewardId", "0"), 0);
+		CTF_REWARD_AMOUNT_OVERRIDE = parseIntSafe(CTFSettings.getProperty("CTFRewardAmount", "0"), 0);
+		CTF_INTERVAL_OVERRIDE = parseIntSafe(CTFSettings.getProperty("CTFIntervalBetweenMatches", "0"), 0);
 		
 		CTF_EVEN_TEAMS = CTFSettings.getProperty("CTFEvenTeams", "BALANCE");
 		CTF_ALLOW_INTERFERENCE = Boolean.parseBoolean(CTFSettings.getProperty("CTFAllowInterference", "False"));
@@ -5844,6 +5888,7 @@ public final class Config
 		PHANTOM_CLAN_INITIAL_LEVEL = Math.max(0, Math.min(8, Phanton.getProperty("PhantomClanInitialLevel", 5)));
 		PHANTOM_CLAN_MAX_MEMBERS = Math.max(1, Phanton.getProperty("PhantomClanMaxMembers", 25));
 		PHANTOM_CLAN_JOIN_CHANCE = Math.max(0, Math.min(100, Phanton.getProperty("PhantomClanJoinChance", 85)));
+		PHANTOM_CLAN_ENABLE_CRESTS = Boolean.parseBoolean(Phanton.getProperty("PhantomClanEnableCrests", "True").trim());
 		PHANTOM_ASSIST_CLAN_ALLY = Boolean.parseBoolean(Phanton.getProperty("PhantomAssistClanAlly", "True"));
 		
 		ENABLE_PHANTOM_PARTY = Boolean.parseBoolean(Phanton.getProperty("EnablePhantomParty", "False"));
@@ -5934,6 +5979,10 @@ public final class Config
 		PHANTOM_GRANDBOSS_MAX_MEMBERS = Math.max(PHANTOM_GRANDBOSS_MIN_MEMBERS, Phanton.getProperty("PhantomGrandBossMaxMembers", 27));
 		PHANTOM_GRANDBOSS_TIMEOUT = Math.max(120, Phanton.getProperty("PhantomGrandBossTimeout", 1800));
 		PHANTOM_GRANDBOSS_ALLOW_ZONE_ENTRY = Boolean.parseBoolean(Phanton.getProperty("PhantomGrandBossAllowZoneEntry", "True"));
+		
+		ENABLE_PHANTOM_PARTY_ZONE = Boolean.parseBoolean(Phanton.getProperty("EnablePhantomPartyZone", "False").trim());
+		PHANTOM_PARTY_ZONE_MIN_PARTIES = Math.max(1, parseIntSafe(Phanton.getProperty("PhantomPartyZoneMinParties", "2"), 2));
+		PHANTOM_PARTY_ZONE_MAX_PARTIES = Math.max(PHANTOM_PARTY_ZONE_MIN_PARTIES, parseIntSafe(Phanton.getProperty("PhantomPartyZoneMaxParties", "5"), 5));
 		
 	}
 	
