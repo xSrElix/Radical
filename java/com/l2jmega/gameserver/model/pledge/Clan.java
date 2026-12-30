@@ -328,7 +328,7 @@ public class Clan
 	 */
 	public int getLeaderId()
 	{
-		return _leader.getObjectId();
+		return (_leader == null) ? 0 : _leader.getObjectId();
 	}
 	
 	/**

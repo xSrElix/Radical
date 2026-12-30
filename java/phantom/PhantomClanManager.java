@@ -249,17 +249,26 @@ public final class PhantomClanManager
 		final ClanMember member = new ClanMember(clan, phantom);
 		member.setPlayerInstance(phantom);
 		
-		phantom.setClan(clan);
-		phantom.setPledgeClass(ClanMember.calculatePledgeClass(phantom));
-		
 		final Set<Integer> online = _onlineClanMembers.computeIfAbsent(clanId, k -> ConcurrentHashMap.newKeySet());
 		online.add(phantom.getObjectId());
 		
+		final boolean becomeLeader;
 		final PhantomOld currentLeader = _clanLeaders.get(clanId);
 		if (currentLeader == null || !currentLeader.isOnline())
 		{
 			_clanLeaders.put(clanId, phantom);
 			clan.setLeader(member);
+			becomeLeader = true;
+		}
+		else
+		{
+			becomeLeader = false;
+		}
+		
+		phantom.setClan(clan);
+		phantom.setPledgeClass(ClanMember.calculatePledgeClass(phantom));
+		if (becomeLeader)
+		{
 			phantom.setClanPrivileges(Clan.CP_ALL);
 			grantLeaderSiegeSkills(phantom);
 		}
