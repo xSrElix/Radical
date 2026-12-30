@@ -280,7 +280,6 @@ import com.l2jmega.commons.math.MathUtil;
 import com.l2jmega.commons.random.Rnd;
 import Base.AutoFarm.AutofarmPlayerRoutine;
 
-import phantom.Phantom_Archers;
 import phantom.Phantom_Attack;
 import phantom.Phantom_Farm;
 import phantom.Phantom_Town;
@@ -13441,21 +13440,6 @@ public class Player extends Playable
 				}
 			}
 			Phantom_Attack.doCastlist(this);
-		}
-		if (isPhantomArcher())
-		{
-			if (!isDead())
-			{
-				rndWalkMonster();
-				try
-				{
-					Thread.sleep(1000);
-				}
-				catch (InterruptedException e)
-				{
-				}
-			}
-			Phantom_Archers.doCastlist(this);
 		}
 		else if (isPhantomArchMageTvT() || isPhantomMysticMuseTvT() || isPhantomStormScreamTvT())
 		{

@@ -389,96 +389,21 @@ public class Phantom_Farm
 	
 	public static boolean doCastlist(final Player player)
 	{
-		if (player == null || !player.isOnline() || player.isDead())
-			return false;
-		
-		final int px = player.getX();
-		final int py = player.getY();
-		Monster bestVisible = null;
-		double bestVisibleDistSq = 6000.0 * 6000.0;
-		Monster bestAny = null;
-		double bestAnyDistSq = 6000.0 * 6000.0;
-		
-		for (Monster mob : player.getKnownType(Monster.class))
-		{
-			if (mob == null || mob.isDead())
-				continue;
-			final double dx = mob.getX() - px;
-			final double dy = mob.getY() - py;
-			final double distSq = dx * dx + dy * dy;
-			if (distSq >= bestAnyDistSq)
-				continue;
-			
-			if (distSq < bestVisibleDistSq && GeoEngine.getInstance().canSeeTarget(player, mob))
-			{
-				bestVisibleDistSq = distSq;
-				bestVisible = mob;
-			}
-			bestAnyDistSq = distSq;
-			bestAny = mob;
-		}
-		
-		final Monster target = bestVisible != null ? bestVisible : bestAny;
-		if (target == null)
-		{
-			player.stopMove(null);
-			player.setTarget(null);
-			player.getAI().setIntention(CtrlIntention.FOLLOW, null);
-			
-			if (Rnd.get(100) < 90)
-			{
-				player.rndWalkMonster();
-				scheduleNext(player, () -> doCastlist(player), 2000);
-			}
-			else
-				scheduleNext(player, () -> doCastlist(player), 1000);
-			
-			return false;
-		}
-		
-		player.setTarget(target);
-		player.setRunning();
-		scheduleNext(player, () -> doCast(player, target), 1000);
-		return true;
+		return PhantomCombatEngine.findAndEngage(player, PhantomCombatEngine.Mode.FARM);
 	}
 	
 	static void Seguir(final Player player, final Monster target)
 	{
 		if (player == null || !player.isOnline() || player.isDead() || player.isAttackP())
 			return;
-		
 		if (target != null && !target.isDead())
 			player.getAI().setIntention(CtrlIntention.FOLLOW, target);
-		
-		scheduleNext(player, () -> doCastlist(player), 1200);
+		PhantomCombatEngine.scheduleNext(player, () -> doCastlist(player), 1200);
 	}
 	
 	static void doCast(final Player player, final Monster target)
 	{
-		if (player == null || !player.isOnline() || player.isDead())
-			return;
-		
-		if (target == null || target.isDead() || player.getTarget() == null || (target._inEventTvT && TvT.is_started()) || (target._inEventCTF && CTF.is_started()))
-		{
-			player.stopMove(null);
-			player.setTarget(null);
-			scheduleNext(player, () -> doCastlist(player), PhantomClassProfile.humanDelay(450, 950));
-			return;
-		}
-		
-		if (player instanceof PhantomOld)
-		{
-			final PhantomOld phantom = (PhantomOld) player;
-			final int delay = PhantomClassProfile.executeCombatTick(phantom, target);
-			if (delay > 0)
-			{
-				if (target.isDead() || phantom.getTarget() == null)
-					scheduleNext(phantom, () -> doCastlist(phantom), delay);
-				else
-					scheduleNext(phantom, () -> doCast(phantom, target), delay);
-			}
-			return;
-		}
+		PhantomCombatEngine.findAndEngage(player, PhantomCombatEngine.Mode.FARM);
 	}
 	
 	static int Mage_Surrender(Player player, Monster target, int skill_id, int skill_level, int delay, int random)

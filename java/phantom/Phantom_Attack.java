@@ -366,90 +366,21 @@ public class Phantom_Attack
 	
 	public static boolean doCastlist(final Player player)
 	{
-		if (player == null || !player.isOnline() || player.isDead() || player.isAttackP())
-			return false;
-		
-		final List<Player> candidates = new ArrayList<>();
-		for (Player candidate : player.getKnownType(Player.class))
-		{
-			if (!isValidTarget(player, candidate))
-				continue;
-			candidates.add(candidate);
-		}
-		
-		final Player target = PhantomClassProfile.selectBalancedTarget(player, candidates);
-		if (target == null)
-		{
-			if (player instanceof PhantomOld)
-				PhantomClassProfile.releaseTarget((PhantomOld) player);
-			player.stopMove(null);
-			player.setTarget(null);
-			player.getAI().setIntention(CtrlIntention.FOLLOW, null);
-			
-			if (Rnd.get(100) < Config.PHANTOM_MAGE_RANDOM_WALK)
-			{
-				if (player.isSpawnProtected())
-					player.setSpawnProtection(false);
-				player.rndWalkMonster();
-				scheduleNext(player, () -> doCastlist(player), PhantomClassProfile.humanDelay(1600, 2400));
-			}
-			else
-				scheduleNext(player, () -> doCastlist(player), PhantomClassProfile.humanDelay(800, 1400));
-			
-			return false;
-		}
-		
-		if (player instanceof PhantomOld)
-			PhantomClassProfile.assignTarget((PhantomOld) player, target);
-		player.setTarget(target);
-		player.setRunning();
-		scheduleNext(player, () -> doCast(player, target), PhantomClassProfile.humanDelay(650, 1350));
-		return true;
+		return PhantomCombatEngine.findAndEngage(player, PhantomCombatEngine.Mode.PVP);
+	}
+	
+	static void doCast(final Player player, final Player target)
+	{
+		PhantomCombatEngine.findAndEngage(player, PhantomCombatEngine.Mode.PVP);
 	}
 	
 	static void Seguir(final Player player, final Player target)
 	{
 		if (player == null || !player.isOnline() || player.isDead() || player.isAttackP())
 			return;
-		
 		if (target != null && target.isOnline() && !target.isDead())
 			player.getAI().setIntention(CtrlIntention.FOLLOW, target);
-		
-		scheduleNext(player, () -> doCastlist(player), 1200);
-	}
-	
-	static void doCast(final Player player, final Player target)
-	{
-		if (player == null || !player.isOnline() || player.isDead())
-			return;
-		
-		if (player instanceof PhantomOld)
-		{
-			final PhantomOld phantom = (PhantomOld) player;
-			final Player priority = PhantomClassProfile.getPriorityAttacker(phantom);
-			final Player activeTarget = (priority != null && isValidTarget(phantom, priority)) ? priority : target;
-			if (activeTarget == null || !activeTarget.isOnline() || activeTarget.isDead() || (activeTarget._inEventTvT && TvT.is_started()) || (activeTarget._inEventCTF && CTF.is_started()) || PhantomClassProfile.shouldSwitchTarget(phantom, activeTarget))
-			{
-				PhantomClassProfile.releaseTarget(phantom);
-				phantom.stopMove(null);
-				phantom.setTarget(null);
-				scheduleNext(phantom, () -> doCastlist(phantom), PhantomClassProfile.humanDelay(350, 850));
-				return;
-			}
-			PhantomClassProfile.assignTarget(phantom, activeTarget);
-			final int delay = PhantomClassProfile.executeCombatTick(phantom, activeTarget);
-			if (delay > 0)
-			{
-				if (activeTarget.isDead() || phantom.getTarget() == null)
-				{
-					PhantomClassProfile.releaseTarget(phantom);
-					scheduleNext(phantom, () -> doCastlist(phantom), delay);
-				}
-				else
-					scheduleNext(phantom, () -> doCast(phantom, activeTarget), delay);
-			}
-			return;
-		}
+		PhantomCombatEngine.scheduleNext(player, () -> doCastlist(player), 1200);
 	}
 	
 	static int Mage_Surrender(Player player, Player target, int skill_id, int skill_level, int delay, int random)

@@ -1,0 +1,320 @@
+package phantom;
+
+import com.l2jmega.Config;
+import com.l2jmega.commons.concurrent.ThreadPool;
+import com.l2jmega.commons.random.Rnd;
+import com.l2jmega.events.CTF;
+import com.l2jmega.events.TvT;
+import com.l2jmega.gameserver.geoengine.GeoEngine;
+import com.l2jmega.gameserver.model.actor.ai.CtrlIntention;
+import com.l2jmega.gameserver.model.actor.instance.Monster;
+import com.l2jmega.gameserver.model.actor.instance.Player;
+
+/**
+ * Unified, allocation-free combat AI engine for Phantom players across Open PvP, TvT and Farm.
+ * Uses the existing per-phantom async scheduler (PhantomOld.scheduleAiTask), O(1) Anti-Zerg
+ * tracking and GeoEngine short-circuiting to minimize CPU and GC overhead.
+ */
+public final class PhantomCombatEngine
+{
+	public enum Mode
+	{
+		PVP,
+		TVT,
+		FARM
+	}
+	
+	private PhantomCombatEngine()
+	{
+	}
+	
+	public static void scheduleNext(final Player player, final Runnable task, final long delayMs)
+	{
+		if (player == null || !player.isOnline())
+			return;
+		if (player instanceof PhantomOld)
+			((PhantomOld) player).scheduleAiTask(task, Math.max(100L, delayMs));
+		else
+			ThreadPool.schedule(task, Math.max(100L, delayMs));
+	}
+	
+	private static void cancelAndRelease(final Player player)
+	{
+		if (player instanceof PhantomOld)
+		{
+			final PhantomOld phantom = (PhantomOld) player;
+			PhantomClassProfile.releaseTarget(phantom);
+			phantom.cancelAiTask();
+		}
+	}
+	
+	public static boolean isValidPvpTarget(final Player player, final Player candidate)
+	{
+		if (player == null || candidate == null || candidate == player || candidate.isDead() || candidate.isSpawnProtected() || candidate.isPhantomAntBot())
+			return false;
+		if (candidate.isGM() && candidate.getAppearance().getInvisible())
+			return false;
+		if (candidate.getPvpFlag() <= 0 && candidate.getKarma() <= 0)
+			return false;
+		if ((candidate._inEventTvT && (TvT.is_started() || TvT.is_teleport())) || (candidate._inEventCTF && (CTF.is_started() || CTF.is_teleport())))
+			return false;
+		return !PhantomClassProfile.isAlly(player, candidate);
+	}
+	
+	public static boolean isValidTvtTarget(final Player player, final Player candidate)
+	{
+		if (player == null || candidate == null || candidate == player || candidate.isDead() || candidate.isSpawnProtected() || candidate.isPhantomAntBot())
+			return false;
+		if (candidate.getAppearance().getInvisible())
+			return false;
+		if (!candidate._inEventTvT || player._teamNameTvT == null || player._teamNameTvT.equals(candidate._teamNameTvT))
+			return false;
+		return true;
+	}
+	
+	public static boolean findAndEngage(final Player player, final Mode mode)
+	{
+		if (player == null || !player.isOnline() || player.isDead() || player.isAttackP())
+		{
+			cancelAndRelease(player);
+			return false;
+		}
+		if (mode == Mode.TVT && (!player._inEventTvT || !TvT.is_started()))
+		{
+			cancelAndRelease(player);
+			return false;
+		}
+		
+		if (mode == Mode.FARM)
+			return findAndEngageFarm(player);
+		
+		return findAndEngagePlayerTarget(player, mode);
+	}
+	
+	/**
+	 * Allocation-free target selection for Open PvP and TvT with Anti-Zerg O(1) lookup
+	 * and GeoEngine short-circuiting.
+	 */
+	private static boolean findAndEngagePlayerTarget(final Player player, final Mode mode)
+	{
+		final int px = player.getX();
+		final int py = player.getY();
+		final int currentTrackedId = (player instanceof PhantomOld) ? ((PhantomOld) player).getTrackedTargetId() : 0;
+		
+		Player best = null;
+		double bestScore = Double.MAX_VALUE;
+		
+		for (Player candidate : player.getKnownType(Player.class))
+		{
+			if (mode == Mode.TVT)
+			{
+				if (!isValidTvtTarget(player, candidate))
+					continue;
+			}
+			else
+			{
+				if (!isValidPvpTarget(player, candidate))
+					continue;
+			}
+			
+			final double dx = candidate.getX() - px;
+			final double dy = candidate.getY() - py;
+			final double dist = Math.hypot(dx, dy);
+			if (dist >= 6000.0)
+				continue;
+			
+			double score = dist;
+			
+			if (candidate.isInvul())
+				score += 5000.0;
+			
+			int attackers = PhantomClassProfile.getAttackerCount(candidate.getObjectId());
+			if (currentTrackedId == candidate.getObjectId() && attackers > 0)
+				attackers--;
+			
+			if (attackers >= Config.PHANTOM_MAX_ATTACKERS_PER_TARGET)
+				score += 2200.0 + ((attackers - Config.PHANTOM_MAX_ATTACKERS_PER_TARGET) * 900.0);
+			else
+				score += attackers * 220.0;
+			
+			score += Rnd.get(0, 450);
+			
+			// Short-circuit: skip expensive GeoEngine raycast if candidate cannot beat bestScore
+			if (score >= bestScore)
+				continue;
+			
+			if (dist > 1800.0 || !GeoEngine.getInstance().canSeeTarget(player, candidate))
+				score += 1800.0;
+			
+			if (score < bestScore)
+			{
+				bestScore = score;
+				best = candidate;
+			}
+		}
+		
+		if (best == null)
+		{
+			if (player instanceof PhantomOld)
+				PhantomClassProfile.releaseTarget((PhantomOld) player);
+			player.stopMove(null);
+			player.setTarget(null);
+			player.getAI().setIntention(CtrlIntention.FOLLOW, null);
+			
+			if (Rnd.get(100) < Config.PHANTOM_MAGE_RANDOM_WALK)
+			{
+				if (player.isSpawnProtected())
+					player.setSpawnProtection(false);
+				player.rndWalkMonster();
+				scheduleNext(player, () -> findAndEngage(player, mode), PhantomClassProfile.humanDelay(1600, 2400));
+			}
+			else
+			{
+				scheduleNext(player, () -> findAndEngage(player, mode), PhantomClassProfile.humanDelay(800, 1400));
+			}
+			return false;
+		}
+		
+		final Player target = best;
+		if (player instanceof PhantomOld)
+			PhantomClassProfile.assignTarget((PhantomOld) player, target);
+		player.setTarget(target);
+		player.setRunning();
+		scheduleNext(player, () -> combatTick(player, target, mode), PhantomClassProfile.humanDelay(650, 1350));
+		return true;
+	}
+	
+	private static void combatTick(final Player player, final Player target, final Mode mode)
+	{
+		if (player == null || !player.isOnline() || player.isDead())
+		{
+			cancelAndRelease(player);
+			return;
+		}
+		if (mode == Mode.TVT && (!player._inEventTvT || !TvT.is_started()))
+		{
+			cancelAndRelease(player);
+			return;
+		}
+		
+		if (!(player instanceof PhantomOld))
+			return;
+		
+		final PhantomOld phantom = (PhantomOld) player;
+		final Player priority = PhantomClassProfile.getPriorityAttacker(phantom);
+		final Player activeTarget;
+		if (mode == Mode.TVT)
+			activeTarget = (priority != null && isValidTvtTarget(phantom, priority)) ? priority : target;
+		else
+			activeTarget = (priority != null && isValidPvpTarget(phantom, priority)) ? priority : target;
+		
+		if (activeTarget == null || !activeTarget.isOnline() || activeTarget.isDead()
+			|| (mode == Mode.PVP && ((activeTarget._inEventTvT && TvT.is_started()) || (activeTarget._inEventCTF && CTF.is_started())))
+			|| PhantomClassProfile.shouldSwitchTarget(phantom, activeTarget))
+		{
+			PhantomClassProfile.releaseTarget(phantom);
+			phantom.stopMove(null);
+			phantom.setTarget(null);
+			scheduleNext(phantom, () -> findAndEngage(phantom, mode), PhantomClassProfile.humanDelay(350, 850));
+			return;
+		}
+		
+		PhantomClassProfile.assignTarget(phantom, activeTarget);
+		final int delay = PhantomClassProfile.executeCombatTick(phantom, activeTarget);
+		if (delay > 0)
+		{
+			if (activeTarget.isDead() || phantom.getTarget() == null)
+			{
+				PhantomClassProfile.releaseTarget(phantom);
+				scheduleNext(phantom, () -> findAndEngage(phantom, mode), delay);
+			}
+			else
+			{
+				scheduleNext(phantom, () -> combatTick(phantom, activeTarget, mode), delay);
+			}
+		}
+	}
+	
+	private static boolean findAndEngageFarm(final Player player)
+	{
+		final int px = player.getX();
+		final int py = player.getY();
+		Monster best = null;
+		double bestScore = 6000.0;
+		
+		for (Monster mob : player.getKnownType(Monster.class))
+		{
+			if (mob == null || mob.isDead())
+				continue;
+			final double dx = mob.getX() - px;
+			final double dy = mob.getY() - py;
+			final double dist = Math.hypot(dx, dy);
+			if (dist >= bestScore)
+				continue;
+			
+			double score = dist;
+			if (dist > 1500.0 || !GeoEngine.getInstance().canSeeTarget(player, mob))
+				score += 1800.0;
+			
+			if (score < bestScore)
+			{
+				bestScore = score;
+				best = mob;
+			}
+		}
+		
+		if (best == null)
+		{
+			player.stopMove(null);
+			player.setTarget(null);
+			player.getAI().setIntention(CtrlIntention.FOLLOW, null);
+			
+			if (Rnd.get(100) < 90)
+			{
+				player.rndWalkMonster();
+				scheduleNext(player, () -> findAndEngage(player, Mode.FARM), PhantomClassProfile.humanDelay(1600, 2400));
+			}
+			else
+			{
+				scheduleNext(player, () -> findAndEngage(player, Mode.FARM), PhantomClassProfile.humanDelay(800, 1400));
+			}
+			return false;
+		}
+		
+		final Monster target = best;
+		player.setTarget(target);
+		player.setRunning();
+		scheduleNext(player, () -> farmTick(player, target), PhantomClassProfile.humanDelay(650, 1250));
+		return true;
+	}
+	
+	private static void farmTick(final Player player, final Monster target)
+	{
+		if (player == null || !player.isOnline() || player.isDead())
+		{
+			cancelAndRelease(player);
+			return;
+		}
+		
+		if (target == null || target.isDead() || player.getTarget() == null || (target._inEventTvT && TvT.is_started()) || (target._inEventCTF && CTF.is_started()))
+		{
+			player.stopMove(null);
+			player.setTarget(null);
+			scheduleNext(player, () -> findAndEngage(player, Mode.FARM), PhantomClassProfile.humanDelay(450, 950));
+			return;
+		}
+		
+		if (!(player instanceof PhantomOld))
+			return;
+		
+		final PhantomOld phantom = (PhantomOld) player;
+		final int delay = PhantomClassProfile.executeCombatTick(phantom, target);
+		if (delay > 0)
+		{
+			if (target.isDead() || phantom.getTarget() == null)
+				scheduleNext(phantom, () -> findAndEngage(phantom, Mode.FARM), delay);
+			else
+				scheduleNext(phantom, () -> farmTick(phantom, target), delay);
+		}
+	}
+}

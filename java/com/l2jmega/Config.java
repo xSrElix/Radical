@@ -1642,8 +1642,6 @@ public final class Config
 	public static long FARM_DISCONNETC_DELAY;
 	public static long DISCONNETC_DELAY;
 	public static boolean PHANTOM_PLAYERS_ARGUMENT_ANIM;
-	public static int PHANTOM_ATK_SPEED;
-	public static int PHANTOM_SPEED;
 	public static int PHANTOM_PLAYERS_ENCHANT_MIN;
 	public static int PHANTOM_PLAYERS_ENCHANT_MAX;
 	public static String NAME_COLOR;
@@ -1668,14 +1666,9 @@ public final class Config
 	public static int PHANTOM_MAGE_RANDOM_WALK;
 	public static int PHANTOM_MAGE_RANGE;
 	public static int POWER_PHANTOM;
-	public static int PDEF_PHANTOM;
-	public static int MDEF_PHANTOM;
-	public static int ATKSPEED_PHANTOM;
 	public static float POWER_PHANTOM_ARCHER;
 	public static int PHANTOM_ARCHER_CRITICO_CHANCE;
 	public static int CHANCE_MOVE_ARCHER;
-	public static int PDEF_PHANTOM_ARCHER;
-	public static int MDEF_PHANTOM_ARCHER;
 	
 	public static int PHANTOM_ARCHMAGE_PERCENTAGE;
 	public static int PHANTOM_ARCHMAGE_DANO_INTERVAL;
@@ -5683,9 +5676,6 @@ public final class Config
 		PHANTOM_PLAYERS_ENCHANT_MIN = Integer.parseInt(arrayOfString1[0]);
 		PHANTOM_PLAYERS_ENCHANT_MAX = Integer.parseInt(arrayOfString1[1]);
 		
-		PHANTOM_SPEED = Phanton.getProperty("RunSpeed", 73);
-		PHANTOM_ATK_SPEED = Phanton.getProperty("Atack_RunSpeed", 73);
-		
 		NAME_COLOR = Phanton.getProperty("NameColor", "FFFFFF");
 		TITLE_COLOR = Phanton.getProperty("TitleColor", "FFFFFF");
 		
@@ -5755,14 +5745,9 @@ public final class Config
 		PHANTOM_MAGE_RANGE = Phanton.getProperty("MageRange", 50);
 		
 		POWER_PHANTOM = Phanton.getProperty("PowerSkill_Phantom", 555);
-		PDEF_PHANTOM = Phanton.getProperty("Pdef_Phantom", 550);
-		MDEF_PHANTOM = Phanton.getProperty("Mdef_Phantom", 2700);
-		ATKSPEED_PHANTOM = Phanton.getProperty("AtkSpeed_Archers", 1000);
 		POWER_PHANTOM_ARCHER = Float.parseFloat(Phanton.getProperty("Power_Archer", "10.0"));
 		PHANTOM_ARCHER_CRITICO_CHANCE = Phanton.getProperty("Archer_Crit", 50);
 		CHANCE_MOVE_ARCHER = Phanton.getProperty("Move_Archer", 70);
-		PDEF_PHANTOM_ARCHER = Phanton.getProperty("Pdef_PhantomArcher", 850);
-		MDEF_PHANTOM_ARCHER = Phanton.getProperty("Mdef_PhantomArcher", 600);
 		
 		PHANTOM_ARCHMAGE_PERCENTAGE = Phanton.getProperty("ArchMage_Crit", 50);
 		PHANTOM_ARCHMAGE_DANO_INTERVAL = Phanton.getProperty("ArchMage_Interval_Dano", 50);

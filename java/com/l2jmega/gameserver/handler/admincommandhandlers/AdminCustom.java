@@ -42,7 +42,6 @@ import com.l2jmega.commons.concurrent.ThreadPool;
 import com.l2jmega.commons.random.Rnd;
 import com.l2jmega.commons.util.StringUtil;
 
-import phantom.Phantom_Archers;
 import phantom.Phantom_Attack;
 import phantom.Phantom_Farm;
 import phantom.Phantom_Town;
@@ -231,9 +230,9 @@ public class AdminCustom implements IAdminCommandHandler
                 @Override
                 public void run()
                 {
-                    Phantom_Archers.init();
-                    _log.info("[Phantom Archers]: Starded!");
-                    activeChar.sendMessage("SYS: Voce Ativou phanton Archers...");
+                    Phantom_Attack.init();
+                    _log.info("[Phantom Combat]: Started (23 classes pool)!");
+                    activeChar.sendMessage("SYS: Voce Ativou Phantom Combat (23 classes)...");
                 }
             }, 1);    
         }
