@@ -1,14 +1,9 @@
-<?xml version='1.0' encoding='utf-8'?>
+﻿<?xml version='1.0' encoding='utf-8'?>
 <list>
 		
     <aCar name="admin_takecontrol" accessLevel="7" />
 	<aCar name="admin_releasecontrol" accessLevel="7"/>
-	<aCar name="admin_fakes" accessLevel="7"/>
 	
-	<aCar name="admin_spawnrandom" accessLevel="7"/>
-	<aCar name="admin_deletefake" accessLevel="7"/>
-	<aCar name="admin_spawnenchanter" accessLevel="7"/>
-	<aCar name="admin_spawnwalker" accessLevel="7"/>
 
 		
     <aCar name="admin_balance" accessLevel="7" />
@@ -69,8 +64,6 @@
 	<aCar name="admin_removereuse" accessLevel="7"/>
 
 	<!-- CACHE -->
-	<aCar name="admin_reload_cache_path" accessLevel="7"/>
-	<aCar name="admin_reload_cache_file" accessLevel="7"/>
 
 	<!-- CAMERA -->
 	<aCar name="admin_camera" accessLevel="7"/>
@@ -126,8 +119,6 @@
 	<aCar name="admin_party_info" accessLevel="7"/>
 	<aCar name="admin_clan_info" accessLevel="7"/>
 	<aCar name="admin_remove_clan_penalty" accessLevel="7"/>
-	<!-- <aCar name="admin_charquestmenu" accessLevel="7"/> -->
-	<!-- <aCar name="admin_setcharquest" accessLevel="7"/> -->
 
 	<!-- EDIT NPC -->
 	<aCar name="admin_show_droplist" accessLevel="7"/>
@@ -154,8 +145,6 @@
 	<aCar name="admin_social_menu" accessLevel="7"/>
 	<aCar name="admin_effect" accessLevel="7"/>
 	<aCar name="admin_effect_menu" accessLevel="7"/>
-	<aCar name="admin_special" accessLevel="7"/>
-	<aCar name="admin_special_menu" accessLevel="7"/>
 	<aCar name="admin_abnormal" accessLevel="7"/>
 	<aCar name="admin_abnormal_menu" accessLevel="7"/>
 	<aCar name="admin_jukebox" accessLevel="7"/>
@@ -178,7 +167,6 @@
 	<aCar name="admin_seten" accessLevel="7"/>
 	<aCar name="admin_setun" accessLevel="7"/>
 	<aCar name="admin_setba" accessLevel="7"/>
-	<aCar name="admin_setbe" accessLevel="7"/>
 	<aCar name="admin_enchant" accessLevel="7"/>
 
 	<!-- EXP & SP -->
@@ -272,7 +260,6 @@
 	<aCar name="admin_accept_petition" accessLevel="7"/>
 	<aCar name="admin_reject_petition" accessLevel="7"/>
 	<aCar name="admin_reset_petitions" accessLevel="7"/>
-	<!-- <aCar name="admin_force_peti" accessLevel="7"/> -->
 
 	<!-- PFORGE -->
 	<aCar name="admin_forge" accessLevel="7"/>
@@ -311,7 +298,6 @@
 	<aCar name="admin_spawn_doors" accessLevel="7"/>
 	<aCar name="admin_endsiege" accessLevel="7"/>
 	<aCar name="admin_startsiege" accessLevel="7"/>
-	<!-- <aCar name="admin_setsiegetime" accessLevel="7"/> -->
 	<aCar name="admin_setcastle" accessLevel="7"/>
 	<aCar name="admin_removecastle" accessLevel="7"/>
 	<aCar name="admin_clanhall" accessLevel="7"/>
@@ -381,7 +367,6 @@
 	<aCar name="admin_ban_ip" accessLevel="7"/>
 	<aCar name="admin_clanfull" accessLevel="7"/>
 	<aCar name="admin_remove_hero" accessLevel="7"/>
-	<aCar name="admin_sethero" accessLevel="7"/>
 	<aCar name="admin_masshero" accessLevel="7"/>
 	<aCar name="admin_donate" accessLevel="7"/>
 	<aCar name="admin_givedonate" accessLevel="7"/>
@@ -464,8 +449,41 @@
 	<aCar name="admin_ctf_startevent" accessLevel="7"/>
 	<aCar name="admin_ctf_minplayers" accessLevel="7"/>
 	<aCar name="admin_ctf_maxplayers" accessLevel="7"/>
-	<aCar name="admin_ctfkick" accessLevel="7"/>
 	<aCar name="admin_ctf_interval" accessLevel="7"/>
 	<aCar name="admin_ctf_control" accessLevel="7"/>
 
+
+	<!-- Phantoms & Coordenadas -->
+	<aCar name="admin_attack" accessLevel="7"/>
+	<aCar name="admin_stop" accessLevel="7"/>
+	<aCar name="admin_spawn_phantomtvt" accessLevel="7"/>
+	<aCar name="admin_spawn_archer" accessLevel="7"/>
+	<aCar name="admin_spawn_clan" accessLevel="7"/>
+	<aCar name="admin_walk" accessLevel="7"/>
+	<aCar name="admin_save" accessLevel="7"/>
+	<aCar name="admin_remove" accessLevel="7"/>
+	<aCar name="admin_end" accessLevel="7"/>
+
+	<!-- Eventos (CTF / MassPvP / VoteZone) -->
+	<aCar name="admin_masspvp" accessLevel="7"/>
+	<aCar name="admin_votezone" accessLevel="7"/>
+	<aCar name="admin_ctf_team_flag" accessLevel="7"/>
+	<aCar name="admin_ctf_tele_flag" accessLevel="7"/>
+	<aCar name="admin_ctf_tele_npc" accessLevel="7"/>
+	<aCar name="admin_ctf_tele_team" accessLevel="7"/>
+
+	<!-- Custom (AIO / VIP / DressMe) -->
+	<aCar name="admin_setaio" accessLevel="7"/>
+	<aCar name="admin_remove_aio" accessLevel="7"/>
+	<aCar name="admin_remove_vip" accessLevel="7"/>
+	<aCar name="admin_reload_dressme" accessLevel="7"/>
+
+	<!-- Utilitarios / Admin -->
+	<aCar name="admin_clear_all" accessLevel="7"/>
+	<aCar name="admin_droplist" accessLevel="7"/>
+	<aCar name="admin_giran" accessLevel="7"/>
+	<aCar name="admin_pesquisa" accessLevel="7"/>
+	<aCar name="admin_search" accessLevel="7"/>
+	<aCar name="admin_quiet" accessLevel="7"/>
+	<aCar name="admin_recallall" accessLevel="7"/>
 </list>
