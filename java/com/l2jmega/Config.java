@@ -1766,6 +1766,14 @@ public final class Config
 	public static int PHANTOM_SIEGE_MAX_BOTS_PER_CLAN = 20;
 	public static boolean PHANTOM_SIEGE_CAN_CAPTURE_CASTLE = true;
 	
+	public static boolean ENABLE_PHANTOM_GRANDBOSS = false;
+	public static int PHANTOM_GRANDBOSS_CHECK_INTERVAL = 180;
+	public static List<Integer> PHANTOM_GRANDBOSS_ALLOWED_IDS = new ArrayList<>();
+	public static int PHANTOM_GRANDBOSS_MIN_MEMBERS = 12;
+	public static int PHANTOM_GRANDBOSS_MAX_MEMBERS = 27;
+	public static int PHANTOM_GRANDBOSS_TIMEOUT = 1800;
+	public static boolean PHANTOM_GRANDBOSS_ALLOW_ZONE_ENTRY = true;
+	
 	//----------------------------------------
 	//   PvPZone.properties
 	//----------------------------------------
@@ -5877,7 +5885,31 @@ public final class Config
 		PHANTOM_SIEGE_MAX_BOTS_PER_CLAN = Math.max(PHANTOM_SIEGE_MIN_BOTS_PER_CLAN, Phanton.getProperty("PhantomSiegeMaxBotsPerClan", 20));
 		PHANTOM_SIEGE_CAN_CAPTURE_CASTLE = Boolean.parseBoolean(Phanton.getProperty("PhantomSiegeCanCaptureCastle", "True"));
 		
-	}	
+		ENABLE_PHANTOM_GRANDBOSS = Boolean.parseBoolean(Phanton.getProperty("EnablePhantomGrandBoss", "False"));
+		PHANTOM_GRANDBOSS_CHECK_INTERVAL = Math.max(30, Phanton.getProperty("PhantomGrandBossCheckInterval", 180));
+		PHANTOM_GRANDBOSS_ALLOWED_IDS = new ArrayList<>();
+		for (String idStr : Phanton.getProperty("PhantomGrandBossAllowedIds", "29001,29006,29014,29022,29020,29019,29068,29028").split(","))
+		{
+			final String trimmed = idStr.trim();
+			if (!trimmed.isEmpty())
+			{
+				try { PHANTOM_GRANDBOSS_ALLOWED_IDS.add(Integer.parseInt(trimmed)); } catch (NumberFormatException ignored) {}
+			}
+		}
+		PHANTOM_GRANDBOSS_MIN_MEMBERS = Math.max(1, Phanton.getProperty("PhantomGrandBossMinMembers", 12));
+		PHANTOM_GRANDBOSS_MAX_MEMBERS = Math.max(PHANTOM_GRANDBOSS_MIN_MEMBERS, Phanton.getProperty("PhantomGrandBossMaxMembers", 27));
+		PHANTOM_GRANDBOSS_TIMEOUT = Math.max(120, Phanton.getProperty("PhantomGrandBossTimeout", 1800));
+		PHANTOM_GRANDBOSS_ALLOW_ZONE_ENTRY = Boolean.parseBoolean(Phanton.getProperty("PhantomGrandBossAllowZoneEntry", "True"));
+		
+	}
+	
+	/**
+	 * Public safe reload helper for PhantomPlayers.ini without restarting active async tasks.
+	 */
+	public static void reloadPhantom()
+	{
+		load_Phantom();
+	}
 	
 	/**
 	 * Loads PvpZone settings.

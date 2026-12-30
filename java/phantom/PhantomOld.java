@@ -211,6 +211,7 @@ public class PhantomOld extends Player
 			PhantomPartyManager.getInstance().onPhantomDespawn(this);
 			PhantomClanManager.getInstance().onPhantomDespawn(this);
 			PhantomSiegeManager.getInstance().onPhantomDespawn(this);
+			PhantomGrandBossManager.getInstance().onPhantomDespawn(this);
 			PhantomEventBridge.getInstance().onPhantomDespawn(this);
 			
 			// abort cast & attack and remove the target. Cancels movement aswell.

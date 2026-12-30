@@ -470,6 +470,7 @@ public class GameServer
 		phantom.PhantomClanManager.getInstance().init();
 		phantom.PhantomPartyManager.getInstance().init();
 		phantom.PhantomRaidBossManager.getInstance().init();
+		phantom.PhantomGrandBossManager.getInstance().init();
 		phantom.PhantomSiegeManager.getInstance().init();
 		phantom.PhantomEventBridge.getInstance().init();
 	    

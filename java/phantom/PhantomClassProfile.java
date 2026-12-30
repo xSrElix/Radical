@@ -953,10 +953,6 @@ public final class PhantomClassProfile
 			
 			double score = dist;
 			
-			// Line of sight preference
-			if (!GeoEngine.getInstance().canSeeTarget(self, candidate))
-				score += 1800.0;
-			
 			// Avoid invulnerable targets (Celestial/Medusa) when others exist
 			if (candidate.isInvul())
 				score += 5000.0;
@@ -973,6 +969,14 @@ public final class PhantomClassProfile
 			
 			// Balanced jitter so multiple bots don't pick the exact same target in the same tick
 			score += Rnd.get(0, 450);
+			
+			// Short-circuit: skip expensive GeoEngine raycast if score already cannot beat bestScore
+			if (score >= bestScore)
+				continue;
+			
+			// Line of sight preference
+			if (dist > 1800.0 || !GeoEngine.getInstance().canSeeTarget(self, candidate))
+				score += 1800.0;
 			
 			if (score < bestScore)
 			{

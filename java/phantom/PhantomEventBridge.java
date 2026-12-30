@@ -72,6 +72,11 @@ public final class PhantomEventBridge
 				CTF._playersShuffle.remove(phantom);
 			if (BossEvent.getInstance() != null)
 				BossEvent.getInstance().removePlayer(phantom);
+			Arena1x1.getInstance().remove(phantom);
+			Arena2x2.getInstance().remove(phantom);
+			Arena5x5.getInstance().remove(phantom);
+			Arena9x9.getInstance().remove(phantom);
+			OlympiadManager.getInstance().unRegisterNoble(phantom);
 		}
 		catch (Exception ignored)
 		{
@@ -144,30 +149,37 @@ public final class PhantomEventBridge
 	
 	private void handleTournament(List<PhantomOld> available)
 	{
-		if (Config.PHANTOM_TOURNAMENT_MODES.contains("1x1") && available.size() >= 1)
+		int cursor = 0;
+		final int maxBots = Math.min(available.size(), Config.PHANTOM_TOURNAMENT_MAX_BOTS);
+		
+		if (Config.PHANTOM_TOURNAMENT_MODES.contains("1x1") && cursor + 1 <= maxBots)
 		{
-			final PhantomOld p = available.get(0);
+			final PhantomOld p = available.get(cursor++);
 			if (!Arena1x1.getInstance().isRegistered(p))
 				Arena1x1.getInstance().register(p);
 		}
-		if (Config.PHANTOM_TOURNAMENT_MODES.contains("2x2") && available.size() >= 2)
+		if (Config.PHANTOM_TOURNAMENT_MODES.contains("2x2") && cursor + 2 <= maxBots)
 		{
-			final PhantomOld p1 = available.get(0);
-			final PhantomOld p2 = available.get(1);
+			final PhantomOld p1 = available.get(cursor++);
+			final PhantomOld p2 = available.get(cursor++);
 			if (!Arena2x2.getInstance().isRegistered(p1) && !Arena2x2.getInstance().isRegistered(p2))
 				Arena2x2.getInstance().register(p1, p2);
 		}
-		if (Config.PHANTOM_TOURNAMENT_MODES.contains("5x5") && available.size() >= 5)
+		if (Config.PHANTOM_TOURNAMENT_MODES.contains("5x5") && cursor + 5 <= maxBots)
 		{
-			final PhantomOld p1 = available.get(0);
+			final PhantomOld p1 = available.get(cursor);
 			if (!Arena5x5.getInstance().isRegistered(p1))
-				Arena5x5.getInstance().register(p1, available.get(1), available.get(2), available.get(3), available.get(4));
+				Arena5x5.getInstance().register(available.get(cursor), available.get(cursor + 1), available.get(cursor + 2), available.get(cursor + 3), available.get(cursor + 4));
+			cursor += 5;
 		}
-		if (Config.PHANTOM_TOURNAMENT_MODES.contains("9x9") && available.size() >= 9)
+		if (Config.PHANTOM_TOURNAMENT_MODES.contains("9x9") && cursor + 9 <= maxBots)
 		{
-			final PhantomOld p1 = available.get(0);
+			final PhantomOld p1 = available.get(cursor);
 			if (!Arena9x9.getInstance().isRegistered(p1))
-				Arena9x9.getInstance().register(p1, available.get(1), available.get(2), available.get(3), available.get(4), available.get(5), available.get(6), available.get(7), available.get(8));
+				Arena9x9.getInstance().register(
+					available.get(cursor), available.get(cursor + 1), available.get(cursor + 2),
+					available.get(cursor + 3), available.get(cursor + 4), available.get(cursor + 5),
+					available.get(cursor + 6), available.get(cursor + 7), available.get(cursor + 8));
 		}
 	}
 }

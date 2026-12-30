@@ -268,6 +268,14 @@ public final class PhantomClanManager
 		if (!isPhantomClan(clanId))
 			return;
 		
+		// Remove orphan SiegeFlag if no online members remain in the phantom clan
+		if ((online == null || online.isEmpty()) && clan.getFlag() != null)
+		{
+			final com.l2jmega.gameserver.model.actor.Npc flag = clan.getFlag();
+			flag.deleteMe();
+			clan.setFlag(null);
+		}
+		
 		final ClanMember member = clan.getClanMember(phantom.getObjectId());
 		if (member != null)
 			member.setPlayerInstance(null);
