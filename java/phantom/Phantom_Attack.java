@@ -95,30 +95,9 @@ public class Phantom_Attack
 	
 	private static void parceArmors()
 	{
-		if (!_sets.isEmpty())
-			_sets.clear();
-		
-		final File localFile = new File("./config/custom/phantom/mage_sets.ini");
-		if (!localFile.exists())
-			return;
-		
-		try (LineNumberReader localLineNumberReader = new LineNumberReader(new BufferedReader(new FileReader(localFile))))
-		{
-			String str;
-			while ((str = localLineNumberReader.readLine()) != null)
-			{
-				if ((str.trim().length() != 0) && (!str.startsWith("#")))
-				{
-					String[] arrayOfString = str.split(",");
-					_sets.add(new L2Set(Integer.parseInt(arrayOfString[0]), Integer.parseInt(arrayOfString[1]), Integer.parseInt(arrayOfString[2]), Integer.parseInt(arrayOfString[3]), Integer.parseInt(arrayOfString[4]), Integer.parseInt(arrayOfString[5]), Integer.parseInt(arrayOfString[6])));
-				}
-			}
-			_setsCount = _sets.size();
-		}
-		catch (Exception localException2)
-		{
-			localException2.printStackTrace();
-		}
+		// Legacy mage_sets.ini removed: combat phantoms use PhantomClassProfile.equipClassSet()
+		_sets.clear();
+		_setsCount = 0;
 	}
 	
 	private void cacheFantoms()
@@ -190,8 +169,6 @@ public class Phantom_Attack
 		public void run()
 		{
 			WhileLoop1.spawnArchmage();
-			WhileLoop2.spawnMysticmuse();
-			WhileLoop3.spawnStormscream();
 		}
 	}
 	
@@ -199,7 +176,7 @@ public class Phantom_Attack
 	{
 		public static void spawnArchmage()
 		{
-			spawnNext(Config.COUNT_PVP_ARCHMAGE);
+			spawnNext(Config.COUNT_PVP_TOTAL);
 		}
 		
 		private static void spawnNext(final int remaining)
@@ -215,32 +192,12 @@ public class Phantom_Attack
 	{
 		public static void spawnMysticmuse()
 		{
-			spawnNext(Config.COUNT_PVP_MYSTICMUSE);
-		}
-		
-		private static void spawnNext(final int remaining)
-		{
-			if (remaining <= 0)
-				return;
-			Acount_mysticmuse();
-			if (remaining > 1)
-				ThreadPool.schedule(() -> spawnNext(remaining - 1), Rnd.get(2100, 5200));
 		}
 	}
 	static class WhileLoop3
 	{
 		public static void spawnStormscream()
 		{
-			spawnNext(Config.COUNT_PVP_STORMSCREAM);
-		}
-		
-		private static void spawnNext(final int remaining)
-		{
-			if (remaining <= 0)
-				return;
-			Acount_stormscream();
-			if (remaining > 1)
-				ThreadPool.schedule(() -> spawnNext(remaining - 1), Rnd.get(2100, 5200));
 		}
 	}
 	

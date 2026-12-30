@@ -121,30 +121,9 @@ public class Phantom_TvT
 	
 	private static void parceArmors()
 	{
-		if (!_sets.isEmpty())
-			_sets.clear();
-		
-		final File localFile = new File("./config/custom/phantom/mage_sets.ini");
-		if (!localFile.exists())
-			return;
-		
-		try (LineNumberReader localLineNumberReader = new LineNumberReader(new BufferedReader(new FileReader(localFile))))
-		{
-			String str;
-			while ((str = localLineNumberReader.readLine()) != null)
-			{
-				if ((str.trim().length() != 0) && (!str.startsWith("#")))
-				{
-					String[] arrayOfString = str.split(",");
-					_sets.add(new L2Set(Integer.parseInt(arrayOfString[0]), Integer.parseInt(arrayOfString[1]), Integer.parseInt(arrayOfString[2]), Integer.parseInt(arrayOfString[3]), Integer.parseInt(arrayOfString[4]), Integer.parseInt(arrayOfString[5]), Integer.parseInt(arrayOfString[6])));
-				}
-			}
-			_setsCount = _sets.size();
-		}
-		catch (Exception localException2)
-		{
-			localException2.printStackTrace();
-		}
+		// Legacy mage_sets.ini removed: combat phantoms use PhantomClassProfile.equipClassSet()
+		_sets.clear();
+		_setsCount = 0;
 	}
 	
 	private void cacheFantoms()
@@ -234,8 +213,6 @@ public class Phantom_TvT
 		public void run()
 		{
 			WhileLoop1.spawnTvT1();
-			WhileLoop2.spawnTvT2();
-			WhileLoop3.spawnTvT3();
 		}
 	}
 	
@@ -243,7 +220,7 @@ public class Phantom_TvT
 	{
 		public static void spawnTvT1()
 		{
-			spawnNext(Config.COUNT_TVT_ARCHMAGE);
+			spawnNext(Config.COUNT_TVT_TOTAL);
 		}
 		
 		private static void spawnNext(final int remaining)
@@ -260,16 +237,6 @@ public class Phantom_TvT
 	{
 		public static void spawnTvT2()
 		{
-			spawnNext(Config.COUNT_TVT_MYSTICMUSE);
-		}
-		
-		private static void spawnNext(final int remaining)
-		{
-			if (remaining <= 0)
-				return;
-			spawnTvTMysticmuse();
-			if (remaining > 1)
-				ThreadPool.schedule(() -> spawnNext(remaining - 1), Rnd.get(2100, 5200));
 		}
 	}
 	
@@ -277,16 +244,6 @@ public class Phantom_TvT
 	{
 		public static void spawnTvT3()
 		{
-			spawnNext(Config.COUNT_TVT_STORMSCREAM);
-		}
-		
-		private static void spawnNext(final int remaining)
-		{
-			if (remaining <= 0)
-				return;
-			spawnTvTStormscream();
-			if (remaining > 1)
-				ThreadPool.schedule(() -> spawnNext(remaining - 1), Rnd.get(2100, 5200));
 		}
 	}
 	

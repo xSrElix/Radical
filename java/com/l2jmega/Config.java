@@ -1641,7 +1641,6 @@ public final class Config
 	public static long PHANTOM_DISCONNETC_DELAY;
 	public static long FARM_DISCONNETC_DELAY;
 	public static long DISCONNETC_DELAY;
-	public static boolean PHANTOM_PLAYERS_SOULSHOT_ANIM;
 	public static boolean PHANTOM_PLAYERS_ARGUMENT_ANIM;
 	public static int PHANTOM_ATK_SPEED;
 	public static int PHANTOM_SPEED;
@@ -1667,12 +1666,7 @@ public final class Config
 	
 	public static int PHANTOM_RANDOM_WALK;
 	public static int PHANTOM_MAGE_RANDOM_WALK;
-	public static int PHANTOM_MAGE_INTERVAL_WALK;
-	public static int PHANTOM_MAGE_INTERVAL_TARGET;
-	public static int PHANTOM_MAGE_INTERVAL_CHECK_TARGET;
 	public static int PHANTOM_MAGE_RANGE;
-	public static int PHANTOM_SURRENDER_INTERVAL;
-	public static int FARM_RANGE;
 	public static int POWER_PHANTOM;
 	public static int PDEF_PHANTOM;
 	public static int MDEF_PHANTOM;
@@ -1682,8 +1676,6 @@ public final class Config
 	public static int CHANCE_MOVE_ARCHER;
 	public static int PDEF_PHANTOM_ARCHER;
 	public static int MDEF_PHANTOM_ARCHER;
-	
-	public static boolean ALLOW_PHANTOM_RETAIL_ARMOR = false;
 	
 	public static int PHANTOM_ARCHMAGE_PERCENTAGE;
 	public static int PHANTOM_ARCHMAGE_DANO_INTERVAL;
@@ -1702,16 +1694,24 @@ public final class Config
 	public static List<Integer> LIST_CLAN_ID;
 	public static int PHANTOM_CHANCE_MALARIA;
 	public static int PHANTOM_CHANCE_TITLE;
-	public static int COUNT_TOWN;
-	public static int COUNT_FARM_ARCHMAGE;
-	public static int COUNT_FARM_MYSTICMUSE;
-	public static int COUNT_FARM_STORMSCREAM;
-	public static int COUNT_PVP_ARCHMAGE;
-	public static int COUNT_PVP_MYSTICMUSE;
-	public static int COUNT_PVP_STORMSCREAM;
-	public static int COUNT_TVT_ARCHMAGE;
-	public static int COUNT_TVT_MYSTICMUSE;
-	public static int COUNT_TVT_STORMSCREAM;
+	// Phantom Players (Unified Counts, Archetype Weights & Combat AI)
+	public static int COUNT_TOWN = 10;
+	public static int COUNT_FARM_TOTAL = 30;
+	public static int COUNT_PVP_TOTAL = 5;
+	public static int COUNT_TVT_TOTAL = 90;
+	
+	public static int PHANTOM_WEIGHT_MAGES = 25;
+	public static int PHANTOM_WEIGHT_ARCHERS = 15;
+	public static int PHANTOM_WEIGHT_DAGGERS = 15;
+	public static int PHANTOM_WEIGHT_FIGHTERS = 15;
+	public static int PHANTOM_WEIGHT_TANKS = 10;
+	public static int PHANTOM_WEIGHT_SUPPORTS = 10;
+	public static int PHANTOM_WEIGHT_SUMMONERS = 10;
+	
+	public static int PHANTOM_MAX_ATTACKERS_PER_TARGET = 3;
+	public static int PHANTOM_TARGET_SWITCH_CHANCE = 18;
+	public static int PHANTOM_MAGE_DC_CHANCE = 50;
+	public static boolean PHANTOM_KITING_ENABLED = true;
 	
 	// Phantom Ecosystem (Clans, Ally, Party, RaidBoss, Events, Siege)
 	public static boolean ENABLE_PHANTOM_CLANS = false;
@@ -5677,15 +5677,14 @@ public final class Config
 		
 		FARM_DISCONNETC_DELAY = TimeUnit.MINUTES.toMillis(Integer.parseInt(Phanton.getProperty("farm_disconect", "15")));
 		
-		PHANTOM_PLAYERS_SOULSHOT_ANIM = Boolean.parseBoolean(Phanton.getProperty("PhantomSoulshotAnimation", "True"));
 		PHANTOM_PLAYERS_ARGUMENT_ANIM = Boolean.parseBoolean(Phanton.getProperty("PhantomArgumentAnimation", "True"));
 		
 		String[] arrayOfString1 = Phanton.getProperty("FakeEnchant", "0,14").split(",");
 		PHANTOM_PLAYERS_ENCHANT_MIN = Integer.parseInt(arrayOfString1[0]);
 		PHANTOM_PLAYERS_ENCHANT_MAX = Integer.parseInt(arrayOfString1[1]);
 		
-		PHANTOM_SPEED = Phanton.getProperty("RunSpeed", 100);
-		PHANTOM_ATK_SPEED = Phanton.getProperty("Atack_RunSpeed", 100);
+		PHANTOM_SPEED = Phanton.getProperty("RunSpeed", 73);
+		PHANTOM_ATK_SPEED = Phanton.getProperty("Atack_RunSpeed", 73);
 		
 		NAME_COLOR = Phanton.getProperty("NameColor", "FFFFFF");
 		TITLE_COLOR = Phanton.getProperty("TitleColor", "FFFFFF");
@@ -5752,25 +5751,18 @@ public final class Config
 		
 		PHANTOM_RANDOM_WALK = Phanton.getProperty("town_Walk", 50);
 		PHANTOM_MAGE_RANDOM_WALK = Phanton.getProperty("MageRandon_Walk", 50);
-		PHANTOM_MAGE_INTERVAL_WALK = Phanton.getProperty("MageInterval_Walk", 50);
-		PHANTOM_MAGE_INTERVAL_TARGET = Phanton.getProperty("MageInterval_Target", 50);
-		PHANTOM_MAGE_INTERVAL_CHECK_TARGET = Phanton.getProperty("MageInterval_CheckTarget", 50);
 		
 		PHANTOM_MAGE_RANGE = Phanton.getProperty("MageRange", 50);
-		PHANTOM_SURRENDER_INTERVAL = Phanton.getProperty("Interval_Surrender", 50);
 		
-		FARM_RANGE = Phanton.getProperty("Distance_attack_farm", 50);
-		POWER_PHANTOM = Phanton.getProperty("PowerSkill_Phantom", 50);
-		PDEF_PHANTOM = Phanton.getProperty("Pdef_Phantom", 10);
-		MDEF_PHANTOM = Phanton.getProperty("Mdef_Phantom", 10);
-		ATKSPEED_PHANTOM = Phanton.getProperty("AtkSpeed_Archers", 10);
-		POWER_PHANTOM_ARCHER = Float.parseFloat(Phanton.getProperty("Power_Archer", "1.0"));
+		POWER_PHANTOM = Phanton.getProperty("PowerSkill_Phantom", 555);
+		PDEF_PHANTOM = Phanton.getProperty("Pdef_Phantom", 550);
+		MDEF_PHANTOM = Phanton.getProperty("Mdef_Phantom", 2700);
+		ATKSPEED_PHANTOM = Phanton.getProperty("AtkSpeed_Archers", 1000);
+		POWER_PHANTOM_ARCHER = Float.parseFloat(Phanton.getProperty("Power_Archer", "10.0"));
 		PHANTOM_ARCHER_CRITICO_CHANCE = Phanton.getProperty("Archer_Crit", 50);
-		CHANCE_MOVE_ARCHER = Phanton.getProperty("Move_Archer", 50);
-		PDEF_PHANTOM_ARCHER = Phanton.getProperty("Pdef_PhantomArcher", 10);
-		MDEF_PHANTOM_ARCHER = Phanton.getProperty("Mdef_PhantomArcher", 10);
-		
-		ALLOW_PHANTOM_RETAIL_ARMOR = Boolean.parseBoolean(Phanton.getProperty("AllowPhantom_Retail_Armor", "False"));
+		CHANCE_MOVE_ARCHER = Phanton.getProperty("Move_Archer", 70);
+		PDEF_PHANTOM_ARCHER = Phanton.getProperty("Pdef_PhantomArcher", 850);
+		MDEF_PHANTOM_ARCHER = Phanton.getProperty("Mdef_PhantomArcher", 600);
 		
 		PHANTOM_ARCHMAGE_PERCENTAGE = Phanton.getProperty("ArchMage_Crit", 50);
 		PHANTOM_ARCHMAGE_DANO_INTERVAL = Phanton.getProperty("ArchMage_Interval_Dano", 50);
@@ -5787,16 +5779,29 @@ public final class Config
 		PHANTOM_CHANCE_MALARIA = Phanton.getProperty("Phantom_Chance_MalariaEffect", 60);
 		PHANTOM_CHANCE_TITLE = Phanton.getProperty("Phantom_Chance_Title", 60);
 		
-		COUNT_TOWN = Phanton.getProperty("town_count", 0);
-		COUNT_FARM_ARCHMAGE = Phanton.getProperty("farm_archmage_count", 0);
-		COUNT_FARM_MYSTICMUSE = Phanton.getProperty("farm_mysticmuse_count", 0);
-		COUNT_FARM_STORMSCREAM = Phanton.getProperty("farm_stormscream_count", 0);
-		COUNT_PVP_ARCHMAGE = Phanton.getProperty("pvp_archmage_count", 0);
-		COUNT_PVP_MYSTICMUSE = Phanton.getProperty("pvp_mysticmuse_count", 0);
-		COUNT_PVP_STORMSCREAM = Phanton.getProperty("pvp_stormscream_count", 0);
-		COUNT_TVT_ARCHMAGE = Phanton.getProperty("tvt_archmage_count", 0);
-		COUNT_TVT_MYSTICMUSE = Phanton.getProperty("tvt_mysticmuse_count", 0);
-		COUNT_TVT_STORMSCREAM = Phanton.getProperty("tvt_stormscream_count", 0);
+		// Unified bot counts (with fallback to legacy keys if present)
+		COUNT_TOWN = Phanton.getProperty("TownBotCount", Phanton.getProperty("town_count", 10));
+		final int legacyFarm = Phanton.getProperty("farm_archmage_count", 0) + Phanton.getProperty("farm_mysticmuse_count", 0) + Phanton.getProperty("farm_stormscream_count", 0);
+		COUNT_FARM_TOTAL = Phanton.getProperty("FarmBotCount", legacyFarm > 0 ? legacyFarm : 30);
+		final int legacyPvp = Phanton.getProperty("pvp_archmage_count", 0) + Phanton.getProperty("pvp_mysticmuse_count", 0) + Phanton.getProperty("pvp_stormscream_count", 0);
+		COUNT_PVP_TOTAL = Phanton.getProperty("PvPBotCount", legacyPvp > 0 ? legacyPvp : 5);
+		final int legacyTvt = Phanton.getProperty("tvt_archmage_count", 0) + Phanton.getProperty("tvt_mysticmuse_count", 0) + Phanton.getProperty("tvt_stormscream_count", 0);
+		COUNT_TVT_TOTAL = Phanton.getProperty("TvTBotCount", legacyTvt > 0 ? legacyTvt : 90);
+		
+		// Archetype weights for the 23 combat classes
+		PHANTOM_WEIGHT_MAGES = Math.max(0, Phanton.getProperty("PhantomWeightMages", 25));
+		PHANTOM_WEIGHT_ARCHERS = Math.max(0, Phanton.getProperty("PhantomWeightArchers", 15));
+		PHANTOM_WEIGHT_DAGGERS = Math.max(0, Phanton.getProperty("PhantomWeightDaggers", 15));
+		PHANTOM_WEIGHT_FIGHTERS = Math.max(0, Phanton.getProperty("PhantomWeightFighters", 15));
+		PHANTOM_WEIGHT_TANKS = Math.max(0, Phanton.getProperty("PhantomWeightTanks", 10));
+		PHANTOM_WEIGHT_SUPPORTS = Math.max(0, Phanton.getProperty("PhantomWeightSupports", 10));
+		PHANTOM_WEIGHT_SUMMONERS = Math.max(0, Phanton.getProperty("PhantomWeightSummoners", 10));
+		
+		// AI, Anti-Zerg & Gear variation
+		PHANTOM_MAX_ATTACKERS_PER_TARGET = Math.max(1, Phanton.getProperty("PhantomMaxAttackersPerTarget", 3));
+		PHANTOM_TARGET_SWITCH_CHANCE = Math.max(0, Math.min(100, Phanton.getProperty("PhantomTargetSwitchChance", 18)));
+		PHANTOM_MAGE_DC_CHANCE = Math.max(0, Math.min(100, Phanton.getProperty("PhantomMageDarkCrystalChance", 50)));
+		PHANTOM_KITING_ENABLED = Boolean.parseBoolean(Phanton.getProperty("PhantomKitingEnabled", "True"));
 		
 		// Phantom Ecosystem (Clans, Ally, Party, RaidBoss, Events, Siege)
 		ENABLE_PHANTOM_CLANS = Boolean.parseBoolean(Phanton.getProperty("EnablePhantomClans", "False"));

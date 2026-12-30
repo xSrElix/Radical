@@ -394,6 +394,56 @@ public final class PhantomClassProfile
 	
 	public static ClassId getRandomCombatClass()
 	{
+		final int wMages = Config.PHANTOM_WEIGHT_MAGES;
+		final int wArchers = Config.PHANTOM_WEIGHT_ARCHERS;
+		final int wDaggers = Config.PHANTOM_WEIGHT_DAGGERS;
+		final int wFighters = Config.PHANTOM_WEIGHT_FIGHTERS;
+		final int wTanks = Config.PHANTOM_WEIGHT_TANKS;
+		final int wSupports = Config.PHANTOM_WEIGHT_SUPPORTS;
+		final int wSummoners = Config.PHANTOM_WEIGHT_SUMMONERS;
+		final int total = wMages + wArchers + wDaggers + wFighters + wTanks + wSupports + wSummoners;
+		
+		// Safe uniform fallback if all weights are <= 0 (avoids IllegalArgumentException)
+		if (total <= 0)
+			return ALL_COMBAT_CLASSES[Rnd.get(ALL_COMBAT_CLASSES.length)];
+		
+		int roll = Rnd.get(total);
+		if (roll < wMages)
+			return pickRandomFromArchetype(Archetype.MAGE);
+		roll -= wMages;
+		if (roll < wArchers)
+			return pickRandomFromArchetype(Archetype.ARCHER);
+		roll -= wArchers;
+		if (roll < wDaggers)
+			return pickRandomFromArchetype(Archetype.DAGGER);
+		roll -= wDaggers;
+		if (roll < wFighters)
+			return pickRandomFromArchetype(Archetype.WARRIOR);
+		roll -= wFighters;
+		if (roll < wTanks)
+			return pickRandomFromArchetype(Archetype.TANKER);
+		roll -= wTanks;
+		if (roll < wSupports)
+			return pickRandomFromArchetype(Archetype.SUPPORT);
+		return pickRandomFromArchetype(Archetype.SUMMONER);
+	}
+	
+	private static ClassId pickRandomFromArchetype(Archetype archetype)
+	{
+		int count = 0;
+		for (ClassId id : ALL_COMBAT_CLASSES)
+		{
+			if (getProfile(id).archetype == archetype)
+				count++;
+		}
+		if (count == 0)
+			return ALL_COMBAT_CLASSES[Rnd.get(ALL_COMBAT_CLASSES.length)];
+		int target = Rnd.get(count);
+		for (ClassId id : ALL_COMBAT_CLASSES)
+		{
+			if (getProfile(id).archetype == archetype && target-- == 0)
+				return id;
+		}
 		return ALL_COMBAT_CLASSES[Rnd.get(ALL_COMBAT_CLASSES.length)];
 	}
 	
@@ -425,7 +475,7 @@ public final class PhantomClassProfile
 		final Profile profile = getProfile(player.getClassId());
 		final GearSet set;
 		if (profile.archetype == Archetype.MAGE || profile.archetype == Archetype.SUPPORT || profile.archetype == Archetype.SUMMONER)
-			set = Rnd.nextBoolean() ? SET_MAGE_DC : SET_MAGE_MA; // Balanced 50% / 50% DC vs MA with Arcana Mace (Acumen) + Shield
+			set = (Rnd.get(100) < Config.PHANTOM_MAGE_DC_CHANCE) ? SET_MAGE_DC : SET_MAGE_MA; // Configurable DC vs MA with Arcana Mace (Acumen) + Shield
 		else
 			set = profile.gearSets[Rnd.get(profile.gearSets.length)];
 		
@@ -686,7 +736,7 @@ public final class PhantomClassProfile
 	 */
 	public static boolean tryKiting(PhantomOld player, Creature target, Profile profile)
 	{
-		if (!profile.isRanged())
+		if (!Config.PHANTOM_KITING_ENABLED || !profile.isRanged())
 			return false;
 		
 		final boolean isRobe = profile.archetype == Archetype.MAGE || profile.archetype == Archetype.SUPPORT;
@@ -962,8 +1012,8 @@ public final class PhantomClassProfile
 			if (currentTrackedId == candidate.getObjectId() && attackers > 0)
 				attackers--;
 			
-			if (attackers >= MAX_ATTACKERS_BEFORE_PENALTY)
-				score += 2200.0 + ((attackers - MAX_ATTACKERS_BEFORE_PENALTY) * 900.0);
+			if (attackers >= Config.PHANTOM_MAX_ATTACKERS_PER_TARGET)
+				score += 2200.0 + ((attackers - Config.PHANTOM_MAX_ATTACKERS_PER_TARGET) * 900.0);
 			else
 				score += attackers * 220.0;
 			
@@ -1008,7 +1058,7 @@ public final class PhantomClassProfile
 			phantom.setNextTargetSwitchTime(now + humanDelay(4000, 7000));
 			if (!GeoEngine.getInstance().canSeeTarget(phantom, activeTarget))
 				return true;
-			if (Rnd.get(100) < 18)
+			if (Rnd.get(100) < Config.PHANTOM_TARGET_SWITCH_CHANCE)
 				return true;
 		}
 		return false;
@@ -1141,7 +1191,7 @@ public final class PhantomClassProfile
 					&& !isAlly(player, allyAttacker)
 					&& !allyAttacker.isInvul() && !allyAttacker.isSpawnProtected()
 					&& System.currentTimeMillis() - allyPhantom.getLastAttackerTime() < 5000L
-					&& getAttackerCount(allyAttacker.getObjectId()) < MAX_ATTACKERS_BEFORE_PENALTY
+					&& getAttackerCount(allyAttacker.getObjectId()) < Config.PHANTOM_MAX_ATTACKERS_PER_TARGET
 					&& GeoEngine.getInstance().canSeeTarget(player, allyAttacker))
 					return allyAttacker;
 			}

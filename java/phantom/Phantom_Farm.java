@@ -128,30 +128,9 @@ public class Phantom_Farm
 	
 	private static void parceArmors()
 	{
-		if (!_sets.isEmpty())
-			_sets.clear();
-		
-		final File localFile = new File("./config/custom/phantom/mage_sets.ini");
-		if (!localFile.exists())
-			return;
-		
-		try (LineNumberReader localLineNumberReader = new LineNumberReader(new BufferedReader(new FileReader(localFile))))
-		{
-			String str;
-			while ((str = localLineNumberReader.readLine()) != null)
-			{
-				if ((str.trim().length() != 0) && (!str.startsWith("#")))
-				{
-					String[] arrayOfString = str.split(",");
-					_sets.add(new L2Set(Integer.parseInt(arrayOfString[0]), Integer.parseInt(arrayOfString[1]), Integer.parseInt(arrayOfString[2]), Integer.parseInt(arrayOfString[3]), Integer.parseInt(arrayOfString[4]), Integer.parseInt(arrayOfString[5]), Integer.parseInt(arrayOfString[6])));
-				}
-			}
-			_setsCount = _sets.size();
-		}
-		catch (Exception localException2)
-		{
-			localException2.printStackTrace();
-		}
+		// Legacy mage_sets.ini removed: combat phantoms use PhantomClassProfile.equipClassSet()
+		_sets.clear();
+		_setsCount = 0;
 	}
 	
 	private void cacheFantoms()
@@ -223,8 +202,6 @@ public class Phantom_Farm
 		public void run()
 		{
 			WhileLoop1.spawnfarm1();
-			WhileLoop2.spawnfarm2();
-			WhileLoop3.spawnfarm3();
 		}
 	}
 	
@@ -232,7 +209,7 @@ public class Phantom_Farm
 	{
 		public static void spawnfarm1()
 		{
-			spawnNext(Config.COUNT_FARM_ARCHMAGE);
+			spawnNext(Config.COUNT_FARM_TOTAL);
 		}
 		
 		private static void spawnNext(final int remaining)
@@ -249,16 +226,6 @@ public class Phantom_Farm
 	{
 		public static void spawnfarm2()
 		{
-			spawnNext(Config.COUNT_FARM_MYSTICMUSE);
-		}
-		
-		private static void spawnNext(final int remaining)
-		{
-			if (remaining <= 0)
-				return;
-			spawnFarmMysticmuse();
-			if (remaining > 1)
-				ThreadPool.schedule(() -> spawnNext(remaining - 1), Rnd.get(2100, 5200));
 		}
 	}
 	
@@ -266,16 +233,6 @@ public class Phantom_Farm
 	{
 		public static void spawnfarm3()
 		{
-			spawnNext(Config.COUNT_FARM_STORMSCREAM);
-		}
-		
-		private static void spawnNext(final int remaining)
-		{
-			if (remaining <= 0)
-				return;
-			spawnFarmStormscream();
-			if (remaining > 1)
-				ThreadPool.schedule(() -> spawnNext(remaining - 1), Rnd.get(2100, 5200));
 		}
 	}
 	

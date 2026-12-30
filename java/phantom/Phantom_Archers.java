@@ -99,58 +99,16 @@ public class Phantom_Archers
 	
 	private static void parceArmors()
 	{
-		if (!_sets.isEmpty())
-			_sets.clear();
-		
-		final File localFile = new File("./config/custom/phantom/mage_sets.ini");
-		if (!localFile.exists())
-			return;
-		
-		try (LineNumberReader localLineNumberReader = new LineNumberReader(new BufferedReader(new FileReader(localFile))))
-		{
-			String str;
-			while ((str = localLineNumberReader.readLine()) != null)
-			{
-				if ((str.trim().length() != 0) && (!str.startsWith("#")))
-				{
-					String[] arrayOfString = str.split(",");
-					_sets.add(new L2Set(Integer.parseInt(arrayOfString[0]), Integer.parseInt(arrayOfString[1]), Integer.parseInt(arrayOfString[2]), Integer.parseInt(arrayOfString[3]), Integer.parseInt(arrayOfString[4]), Integer.parseInt(arrayOfString[5]), Integer.parseInt(arrayOfString[6])));
-				}
-			}
-			_setsCount = _sets.size();
-		}
-		catch (Exception localException2)
-		{
-			localException2.printStackTrace();
-		}
+		// Legacy mage_sets.ini removed: combat phantoms use PhantomClassProfile.equipClassSet()
+		_sets.clear();
+		_setsCount = 0;
 	}
 	
 	private static void parceArchersArmors()
 	{
-		if (!_setsArchers.isEmpty())
-			_setsArchers.clear();
-		
-		final File localFile = new File("./config/custom/phantom/archers_sets.ini");
-		if (!localFile.exists())
-			return;
-		
-		try (LineNumberReader localLineNumberReader = new LineNumberReader(new BufferedReader(new FileReader(localFile))))
-		{
-			String str;
-			while ((str = localLineNumberReader.readLine()) != null)
-			{
-				if ((str.trim().length() != 0) && (!str.startsWith("#")))
-				{
-					String[] arrayOfString = str.split(",");
-					_setsArchers.add(new L2SetArchers(Integer.parseInt(arrayOfString[0]), Integer.parseInt(arrayOfString[1]), Integer.parseInt(arrayOfString[2]), Integer.parseInt(arrayOfString[3]), Integer.parseInt(arrayOfString[4]), Integer.parseInt(arrayOfString[5]), Integer.parseInt(arrayOfString[6])));
-				}
-			}
-			_setsCountArchers = _setsArchers.size();
-		}
-		catch (Exception localException2)
-		{
-			localException2.printStackTrace();
-		}
+		// Legacy archers_sets.ini removed: combat phantoms use PhantomClassProfile.equipClassSet()
+		_setsArchers.clear();
+		_setsCountArchers = 0;
 	}
 	
 	private void cacheFantoms()
