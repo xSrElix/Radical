@@ -157,8 +157,40 @@ public final class PhantomCombatEngine
 		{
 			if (player instanceof PhantomOld)
 				PhantomClassProfile.releaseTarget((PhantomOld) player);
-			player.stopMove(null);
 			player.setTarget(null);
+			
+			// In TvT, advance toward an alive enemy from the opposing team instead of standing idle at spawn
+			if (mode == Mode.TVT)
+			{
+				Player enemy = null;
+				double minDistSq = Double.MAX_VALUE;
+				synchronized (TvT._players)
+				{
+					for (Player p : TvT._players)
+					{
+						if (!isValidTvtTarget(player, p))
+							continue;
+						final double dSq = player.getPlanDistanceSq(p.getX(), p.getY());
+						if (dSq < minDistSq)
+						{
+							minDistSq = dSq;
+							enemy = p;
+						}
+					}
+				}
+				if (enemy != null)
+				{
+					player.setRunning();
+					player.getAI().setIntention(CtrlIntention.MOVE_TO, new com.l2jmega.gameserver.model.location.Location(
+						enemy.getX() + Rnd.get(-120, 120),
+						enemy.getY() + Rnd.get(-120, 120),
+						enemy.getZ()));
+					scheduleNext(player, () -> findAndEngage(player, mode), PhantomClassProfile.humanDelay(1200, 1800));
+					return false;
+				}
+			}
+			
+			player.stopMove(null);
 			player.getAI().setIntention(CtrlIntention.FOLLOW, null);
 			
 			if (Rnd.get(100) < Config.PHANTOM_MAGE_RANDOM_WALK)

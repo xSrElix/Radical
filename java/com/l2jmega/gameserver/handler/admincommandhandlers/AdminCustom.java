@@ -76,7 +76,11 @@ public class AdminCustom implements IAdminCommandHandler
         "admin_takecontrol",
         "admin_releasecontrol",
         "admin_spawn_archer",
-        "admin_walk"
+        "admin_walk",
+        "admin_pvpevent_start",
+        "admin_pvpevent_stop",
+        "admin_bossevent_start",
+        "admin_bossevent_stop"
     };
 
     protected static final Logger _log = Logger.getLogger(AdminCustom.class.getName());
@@ -235,6 +239,30 @@ public class AdminCustom implements IAdminCommandHandler
                     activeChar.sendMessage("SYS: Voce Ativou Phantom Combat (23 classes)...");
                 }
             }, 1);    
+        }
+        else if (command.equals("admin_pvpevent_start"))
+        {
+            com.l2jmega.events.pvpevent.PvPEvent.getInstance().startPartyEvent();
+            activeChar.sendMessage("SYS: PvPEvent iniciado manualmente.");
+            _log.info("[Admin] PvPEvent iniciado manualmente por " + activeChar.getName());
+        }
+        else if (command.equals("admin_pvpevent_stop"))
+        {
+            com.l2jmega.events.pvpevent.PvPEvent.getInstance().endPartyEvent();
+            activeChar.sendMessage("SYS: PvPEvent encerrado manualmente.");
+            _log.info("[Admin] PvPEvent encerrado manualmente por " + activeChar.getName());
+        }
+        else if (command.equals("admin_bossevent_start"))
+        {
+            com.l2jmega.gameserver.instancemanager.bossInstancedEvent.BossEvent.getInstance().startRegistration();
+            activeChar.sendMessage("SYS: Registro do BossEvent iniciado manualmente.");
+            _log.info("[Admin] BossEvent iniciado manualmente por " + activeChar.getName());
+        }
+        else if (command.equals("admin_bossevent_stop"))
+        {
+            com.l2jmega.gameserver.instancemanager.bossInstancedEvent.BossEvent.getInstance().finishEvent();
+            activeChar.sendMessage("SYS: BossEvent encerrado manualmente.");
+            _log.info("[Admin] BossEvent encerrado manualmente por " + activeChar.getName());
         }
         return true;
     }

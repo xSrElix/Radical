@@ -1759,6 +1759,7 @@ public final class Config
 	public static int PHANTOM_SIEGE_MAX_DEFENDER_CLANS = 2;
 	public static int PHANTOM_SIEGE_MIN_BOTS_PER_CLAN = 8;
 	public static int PHANTOM_SIEGE_MAX_BOTS_PER_CLAN = 20;
+	public static int PHANTOM_SIEGE_MAX_CASTLES_PER_CLAN = 1;
 	public static boolean PHANTOM_SIEGE_CAN_CAPTURE_CASTLE = true;
 	
 	public static boolean ENABLE_PHANTOM_GRANDBOSS = false;
@@ -5915,6 +5916,7 @@ public final class Config
 		PHANTOM_SIEGE_MAX_DEFENDER_CLANS = Math.max(0, Phanton.getProperty("PhantomSiegeMaxDefenderClans", 2));
 		PHANTOM_SIEGE_MIN_BOTS_PER_CLAN = Math.max(1, Phanton.getProperty("PhantomSiegeMinBotsPerClan", 8));
 		PHANTOM_SIEGE_MAX_BOTS_PER_CLAN = Math.max(PHANTOM_SIEGE_MIN_BOTS_PER_CLAN, Phanton.getProperty("PhantomSiegeMaxBotsPerClan", 20));
+		PHANTOM_SIEGE_MAX_CASTLES_PER_CLAN = Math.max(1, Phanton.getProperty("PhantomSiegeMaxCastlesPerClan", 1));
 		PHANTOM_SIEGE_CAN_CAPTURE_CASTLE = Boolean.parseBoolean(Phanton.getProperty("PhantomSiegeCanCaptureCastle", "True"));
 		
 		ENABLE_PHANTOM_GRANDBOSS = Boolean.parseBoolean(Phanton.getProperty("EnablePhantomGrandBoss", "False"));

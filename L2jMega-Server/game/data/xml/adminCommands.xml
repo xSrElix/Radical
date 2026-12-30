@@ -396,6 +396,10 @@
 	<aCar name="admin_partyzone" accessLevel="7"/>
 	
 	<aCar name="admin_tournament" accessLevel="7"/>
+	<aCar name="admin_pvpevent_start" accessLevel="7"/>
+	<aCar name="admin_pvpevent_stop" accessLevel="7"/>
+	<aCar name="admin_bossevent_start" accessLevel="7"/>
+	<aCar name="admin_bossevent_stop" accessLevel="7"/>
 	
 	<aCar name="admin_tvt" accessLevel="7"/>
 	<aCar name="admin_tvt_name" accessLevel="7"/>

@@ -1097,9 +1097,9 @@ public class TvT implements EventTask
 			@Override
 			public void run()
 			{
+				final java.util.List<PhantomOld> toDespawn = new java.util.ArrayList<>();
 				synchronized (_players)
 				{
-					
 					sit();
 					
 					try (java.sql.Connection con = L2DatabaseFactory.getInstance().getConnection();
@@ -1113,14 +1113,12 @@ public class TvT implements EventTask
 								if (player.isOnline())
 								{
 									if (player.isPhantom())
-										player.teleToLocation(0, 0, 0, 50);
-									else
-										player.teleToLocation(player.getLastX(), player.getLastY(), player.getLastZ(), 50);
-									
-									if (player.isPhantom())
 									{
-										PhantomOld fakePlayer = (PhantomOld) player;
-										fakePlayer.despawnPlayer();
+										toDespawn.add((PhantomOld) player);
+									}
+									else
+									{
+										player.teleToLocation(player.getLastX(), player.getLastY(), player.getLastZ(), 50);
 									}
 								}
 								else
@@ -1144,8 +1142,26 @@ public class TvT implements EventTask
 				}
 				
 				cleanTvT();
+				
+				// Despawn phantoms asynchronously in small batches outside synchronized (_players)
+				if (!toDespawn.isEmpty())
+					despawnBatchAsync(toDespawn, 0);
 			}
 		}, 20000);
+	}
+	
+	private static void despawnBatchAsync(final java.util.List<PhantomOld> phantoms, final int startIndex)
+	{
+		final int batchSize = 5;
+		final int endIndex = Math.min(phantoms.size(), startIndex + batchSize);
+		for (int i = startIndex; i < endIndex; i++)
+		{
+			final PhantomOld p = phantoms.get(i);
+			if (p != null && p.isOnline())
+				p.despawnPlayer();
+		}
+		if (endIndex < phantoms.size())
+			ThreadPool.schedule(() -> despawnBatchAsync(phantoms, endIndex), 150L);
 	}
 	
 	protected static class AutoEventTask implements Runnable

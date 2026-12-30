@@ -114,6 +114,20 @@ public final class PhantomSiegeManager
 		}
 	}
 	
+	private static int countRegisteredCastles(Clan clan)
+	{
+		if (clan == null)
+			return 0;
+		int count = 0;
+		for (Castle c : CastleManager.getInstance().getCastles())
+		{
+			final Siege s = c.getSiege();
+			if (s != null && s.checkSides(clan))
+				count++;
+		}
+		return count;
+	}
+	
 	private void handleRegistration(Castle castle, Siege siege, List<Clan> phantomClans)
 	{
 		int attCount = 0;
@@ -129,6 +143,8 @@ public final class PhantomSiegeManager
 		for (Clan clan : phantomClans)
 		{
 			if (clan.hasCastle() || siege.checkSides(clan))
+				continue;
+			if (countRegisteredCastles(clan) >= Config.PHANTOM_SIEGE_MAX_CASTLES_PER_CLAN)
 				continue;
 			
 			if (attCount < Config.PHANTOM_SIEGE_MAX_ATTACKER_CLANS)
