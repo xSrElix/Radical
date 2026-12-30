@@ -38,6 +38,10 @@ public class PhantomOld extends Player
 	private long _lastServitorHeal = 0L;
 	private Player _lastAttacker;
 	private long _lastAttackerTime = 0L;
+	private int _trackedTargetId = 0;
+	private long _nextTargetSwitchTime = 0L;
+	private int _lastOpenerTargetId = 0;
+	private long _lastOpenerTime = 0L;
 	
 	public synchronized void scheduleAiTask(Runnable task, long delayMs)
 	{
@@ -135,6 +139,42 @@ public class PhantomOld extends Player
 		return _lastAttackerTime;
 	}
 	
+	public int getTrackedTargetId()
+	{
+		return _trackedTargetId;
+	}
+	
+	public void setTrackedTargetId(int targetId)
+	{
+		_trackedTargetId = targetId;
+	}
+	
+	public long getNextTargetSwitchTime()
+	{
+		return _nextTargetSwitchTime;
+	}
+	
+	public void setNextTargetSwitchTime(long time)
+	{
+		_nextTargetSwitchTime = time;
+	}
+	
+	public int getLastOpenerTargetId()
+	{
+		return _lastOpenerTargetId;
+	}
+	
+	public long getLastOpenerTime()
+	{
+		return _lastOpenerTime;
+	}
+	
+	public void recordOpenerAttempt(int targetId, long time)
+	{
+		_lastOpenerTargetId = targetId;
+		_lastOpenerTime = time;
+	}
+	
 	@Override
 	public void reduceCurrentHp(double i, Creature attacker, com.l2jmega.gameserver.model.L2Skill skill)
 	{
@@ -165,6 +205,9 @@ public class PhantomOld extends Player
 			
 			// Cancel any scheduled phantom AI task
 			cancelAiTask();
+			
+			// Release Anti-Zerg target counter entry
+			PhantomClassProfile.releaseTarget(this);
 			
 			// abort cast & attack and remove the target. Cancels movement aswell.
 			abortAttack();

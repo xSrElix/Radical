@@ -489,36 +489,21 @@ public class Phantom_TvT
 		if (player == null || !player.isOnline() || !player._inEventTvT || !TvT.is_started() || player.isDead() || player.isAttackP())
 			return false;
 		
-		final int px = player.getX();
-		final int py = player.getY();
-		Player bestVisible = null;
-		double bestVisibleDistSq = 6000.0 * 6000.0;
-		Player bestAny = null;
-		double bestAnyDistSq = 6000.0 * 6000.0;
-		
+		final List<Player> candidates = new ArrayList<>();
 		for (Player candidate : player.getKnownType(Player.class))
 		{
 			if (candidate == null || candidate == player || candidate.isDead() || candidate.isSpawnProtected() || candidate.isPhantomAntBot() || candidate.getAppearance().getInvisible())
 				continue;
 			if (!candidate._inEventTvT || candidate._teamNameTvT.equals(player._teamNameTvT))
 				continue;
-			final double dx = candidate.getX() - px;
-			final double dy = candidate.getY() - py;
-			final double distSq = dx * dx + dy * dy;
-			if (distSq >= bestAnyDistSq)
-				continue;
-			if (distSq < bestVisibleDistSq && GeoEngine.getInstance().canSeeTarget(player, candidate))
-			{
-				bestVisibleDistSq = distSq;
-				bestVisible = candidate;
-			}
-			bestAnyDistSq = distSq;
-			bestAny = candidate;
+			candidates.add(candidate);
 		}
 		
-		final Player target = bestVisible != null ? bestVisible : bestAny;
+		final Player target = PhantomClassProfile.selectBalancedTarget(player, candidates);
 		if (target == null)
 		{
+			if (player instanceof PhantomOld)
+				PhantomClassProfile.releaseTarget((PhantomOld) player);
 			player.stopMove(null);
 			player.setTarget(null);
 			player.getAI().setIntention(CtrlIntention.FOLLOW, null);
@@ -528,17 +513,19 @@ public class Phantom_TvT
 				if (player.isSpawnProtected())
 					player.setSpawnProtection(false);
 				player.rndWalkMonster();
-				scheduleNext(player, () -> doCastlist(player), 2000);
+				scheduleNext(player, () -> doCastlist(player), PhantomClassProfile.humanDelay(1600, 2400));
 			}
 			else
-				scheduleNext(player, () -> doCastlist(player), 1000);
+				scheduleNext(player, () -> doCastlist(player), PhantomClassProfile.humanDelay(800, 1400));
 			
 			return false;
 		}
 		
+		if (player instanceof PhantomOld)
+			PhantomClassProfile.assignTarget((PhantomOld) player, target);
 		player.setTarget(target);
 		player.setRunning();
-		scheduleNext(player, () -> doCast(player, target), 1000);
+		scheduleNext(player, () -> doCast(player, target), PhantomClassProfile.humanDelay(650, 1350));
 		return true;
 	}
 	
@@ -563,18 +550,23 @@ public class Phantom_TvT
 			final PhantomOld phantom = (PhantomOld) player;
 			final Player priority = PhantomClassProfile.getPriorityAttacker(phantom);
 			final Player activeTarget = (priority != null && priority._inEventTvT && !priority._teamNameTvT.equals(phantom._teamNameTvT)) ? priority : target;
-			if (activeTarget == null || !activeTarget.isOnline() || activeTarget.isDead())
+			if (activeTarget == null || !activeTarget.isOnline() || activeTarget.isDead() || PhantomClassProfile.shouldSwitchTarget(phantom, activeTarget))
 			{
+				PhantomClassProfile.releaseTarget(phantom);
 				phantom.stopMove(null);
 				phantom.setTarget(null);
 				scheduleNext(phantom, () -> doCastlist(phantom), PhantomClassProfile.humanDelay(350, 850));
 				return;
 			}
+			PhantomClassProfile.assignTarget(phantom, activeTarget);
 			final int delay = PhantomClassProfile.executeCombatTick(phantom, activeTarget);
 			if (delay > 0)
 			{
-				if (activeTarget.isDead())
+				if (activeTarget.isDead() || phantom.getTarget() == null)
+				{
+					PhantomClassProfile.releaseTarget(phantom);
 					scheduleNext(phantom, () -> doCastlist(phantom), delay);
+				}
 				else
 					scheduleNext(phantom, () -> doCast(phantom, activeTarget), delay);
 			}

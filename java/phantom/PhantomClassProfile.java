@@ -4,6 +4,8 @@ import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import com.l2jmega.Config;
 import com.l2jmega.commons.random.Rnd;
@@ -43,6 +45,7 @@ public final class PhantomClassProfile
 	
 	public static final class GearSet
 	{
+		public final int helmet;
 		public final int chest;
 		public final int legs;
 		public final int gloves;
@@ -50,8 +53,9 @@ public final class PhantomClassProfile
 		public final int weapon;
 		public final int shield;
 		
-		public GearSet(int chest, int legs, int gloves, int boots, int weapon, int shield)
+		public GearSet(int helmet, int chest, int legs, int gloves, int boots, int weapon, int shield)
 		{
+			this.helmet = helmet;
 			this.chest = chest;
 			this.legs = legs;
 			this.gloves = gloves;
@@ -92,19 +96,23 @@ public final class PhantomClassProfile
 		}
 	}
 	
-	// Authentic Interlude armor/weapon sets (S/A grade)
-	private static final GearSet SET_MAGE_DC = new GearSet(2407, 512, 5767, 5779, 5643, 0);        // Dark Crystal Robe + Arcana Mace/SOES A
-	private static final GearSet SET_MAGE_MA = new GearSet(6383, 512, 6384, 6385, 6587, 6377);     // Major Arcana + Imperial Staff + Shield
-	private static final GearSet SET_ARCHER_DRAC = new GearSet(6379, 512, 6380, 6381, 6594, 0);    // Draconic Leather + Draconic Bow
-	private static final GearSet SET_ARCHER_DRAC2 = new GearSet(6379, 512, 6380, 6381, 7577, 0);   // Draconic Leather + Draconic Bow (Focus)
-	private static final GearSet SET_DAGGER_DRAC = new GearSet(6379, 512, 6380, 6381, 6590, 0);    // Draconic Leather + Angel Slayer
-	private static final GearSet SET_DUELIST_IC = new GearSet(6373, 6374, 6375, 6376, 6580, 0);    // Imperial Crusader + Tallum*Dark Legion
-	private static final GearSet SET_TITAN_IC = new GearSet(6373, 6374, 6375, 6376, 6607, 0);      // Imperial Crusader + Heaven's Divider
-	private static final GearSet SET_TANK_IC = new GearSet(6373, 6374, 6375, 6376, 6583, 6377);    // Imperial Crusader + Forgotten Blade + Shield
-	private static final GearSet SET_TANK_IC_BLUNT = new GearSet(6373, 6374, 6375, 6376, 6585, 6377); // Imperial Crusader + Basalt Battlehammer + Shield
-	private static final GearSet SET_WARLORD_IC = new GearSet(6373, 6374, 6375, 6376, 6599, 0);    // Imperial Crusader + Saint Spear
-	private static final GearSet SET_TYRANT_DRAC = new GearSet(6379, 512, 6380, 6381, 6602, 0);    // Draconic Leather + Demon Splinter
-	private static final GearSet SET_SUPPORT_DC = new GearSet(2407, 512, 5767, 5779, 6585, 6377);  // Dark Crystal Robe + Arcana Mace + Shield
+	// Authentic Interlude armor/weapon sets (S grade + DC Robe variation for Mages/Healers)
+	private static final GearSet SET_MAGE_DC = new GearSet(512, 2407, 0, 5767, 5779, 6608, 6377);         // Dark Crystal Robe + Arcana Mace (Acumen) + Shield
+	private static final GearSet SET_MAGE_MA = new GearSet(6386, 6383, 0, 6384, 6385, 6608, 6377);        // Major Arcana Robe + Circlet + Arcana Mace (Acumen) + Shield
+	private static final GearSet SET_ARCHER_DRAC = new GearSet(6382, 6379, 0, 6380, 6381, 7577, 0);       // Draconic Leather + Helmet + Draconic Bow (Focus)
+	private static final GearSet SET_ARCHER_DRAC2 = new GearSet(6382, 6379, 0, 6380, 6381, 7577, 0);      // Draconic Leather + Helmet + Draconic Bow (Focus)
+	private static final GearSet SET_DAGGER_DRAC = new GearSet(6382, 6379, 0, 6380, 6381, 6590, 0);       // Draconic Leather + Helmet + Angel Slayer (Crt. Damage)
+	private static final GearSet SET_DUELIST_IC = new GearSet(6378, 6373, 6374, 6375, 6376, 6580, 0);     // Imperial Crusader + Helmet + Tallum*Dark Legion
+	private static final GearSet SET_TITAN_IC = new GearSet(6378, 6373, 6374, 6375, 6376, 6607, 0);       // Imperial Crusader + Helmet + Heaven's Divider (Focus)
+	private static final GearSet SET_TANK_IC = new GearSet(6378, 6373, 6374, 6375, 6376, 6583, 6377);     // Imperial Crusader + Helmet + Forgotten Blade (Focus) + Shield
+	private static final GearSet SET_TANK_IC_BLUNT = new GearSet(6378, 6373, 6374, 6375, 6376, 6585, 6377); // Imperial Crusader + Helmet + Basalt Battlehammer (Health) + Shield
+	private static final GearSet SET_WARLORD_IC = new GearSet(6378, 6373, 6374, 6375, 6376, 6599, 0);     // Imperial Crusader + Helmet + Saint Spear (Health)
+	private static final GearSet SET_TYRANT_DRAC = new GearSet(6382, 6379, 0, 6380, 6381, 6602, 0);       // Draconic Leather + Helmet + Demon Splinter (Focus)
+	private static final GearSet SET_SUPPORT_DC = new GearSet(512, 2407, 0, 5767, 5779, 6608, 6377);      // Dark Crystal Robe + Arcana Mace (Acumen) + Shield
+	
+	// Thread-safe Anti-Zerg counter: target objectId -> number of Phantoms currently targeting it
+	private static final ConcurrentHashMap<Integer, AtomicInteger> TARGET_ATTACKERS = new ConcurrentHashMap<>();
+	private static final int MAX_ATTACKERS_BEFORE_PENALTY = 3;
 	
 	// Archetype buffer sets (strictly separated; capped by Config.BUFFS_MAX_AMOUNT)
 	private static final int[] BUFFS_FIGHTER =
@@ -237,18 +245,18 @@ public final class PhantomClassProfile
 		// Mages
 		register(new Profile(ClassId.ARCHMAGE, Archetype.MAGE,
 			new int[] { 1083, 1263 },                 // Surrender to Fire, Curse Gloom
-			new int[] { 1230, 1340, 1232, 1234 },     // Prominence, Ice Vortex (fallback), Blazing Circle, Vampiric
-			new int[] { 337 },                        // Arcane Power
+			new int[] { 1230, 1339, 1234 },           // Prominence, Fire Vortex, Vampiric Claw
+			new int[] { 337, 1232 },                  // Arcane Power, Blazing Skin
 			new int[0], 0, 850, SET_MAGE_DC, SET_MAGE_MA));
 		register(new Profile(ClassId.MYSTIC_MUSE, Archetype.MAGE,
 			new int[] { 1071, 1263 },                 // Surrender to Water, Curse Gloom
-			new int[] { 1235, 1341, 1236, 1238 },     // Hydro Blast, Wind Vortex (fallback), Frost Bolt, Freezing Skin
-			new int[] { 337 },                        // Arcane Power
+			new int[] { 1235, 1340, 1236 },           // Hydro Blast, Ice Vortex, Frost Bolt
+			new int[] { 337, 1238 },                  // Arcane Power, Freezing Skin
 			new int[0], 0, 850, SET_MAGE_DC, SET_MAGE_MA));
 		register(new Profile(ClassId.STORM_SCREAMER, Archetype.MAGE,
 			new int[] { 1074, 1263 },                 // Surrender to Wind, Curse Gloom
-			new int[] { 1239, 1342, 1264, 1234 },     // Hurricane, Light Vortex (fallback), Tempest, Vampiric
-			new int[] { 337, 1343 },                  // Arcane Power, Dark Vortex
+			new int[] { 1239, 1341, 1343, 1234 },     // Hurricane, Wind Vortex, Dark Vortex, Vampiric Claw
+			new int[] { 337 },                        // Arcane Power
 			new int[0], 0, 850, SET_MAGE_DC, SET_MAGE_MA));
 		register(new Profile(ClassId.SOULTAKER, Archetype.MAGE,
 			new int[] { 1263, 1269, 1164 },           // Curse Gloom, Curse Disease, Curse Weakness
@@ -320,9 +328,9 @@ public final class PhantomClassProfile
 		
 		// Daggers
 		register(new Profile(ClassId.ADVENTURER, Archetype.DAGGER,
-			new int[] { 358, 356 },                   // Bluff, Freezing Flame (fallback)
+			new int[] { 358 },                        // Bluff
 			new int[] { 263, 30, 344, 15 },           // Deadly Blow, Backstab, Lethal Blow, Charm
-			new int[] { 4, 111, 412 },                // Dash, Ultimate Evasion, Sand Bomb
+			new int[] { 4, 111, 412, 356 },           // Dash, Ultimate Evasion, Sand Bomb, Focus Chance
 			new int[0], 0, 120, SET_DAGGER_DRAC));
 		register(new Profile(ClassId.WIND_RIDER, Archetype.DAGGER,
 			new int[] { 358, 12 },                    // Bluff, Switch
@@ -338,19 +346,19 @@ public final class PhantomClassProfile
 		// Summoners (3rd Class Interlude)
 		register(new Profile(ClassId.ARCANA_LORD, Archetype.SUMMONER,
 			new int[] { 1263, 1349 },                 // Curse Gloom, Final Servitor
-			new int[] { 1234, 1177, 1184 },           // Vampiric Claw, Wind Strike, Ice Bolt
+			new int[] { 1234 },                       // Vampiric Claw
 			new int[] { 1262, 1346 },                 // Transfer Pain, Warrior Servitor
 			new int[] { 1406, 1276 },                 // Summon Feline King, Summon Kai the Cat
 			1346, 750, SET_MAGE_DC, SET_MAGE_MA));
 		register(new Profile(ClassId.ELEMENTAL_MASTER, Archetype.SUMMONER,
 			new int[] { 1263, 1349 },                 // Curse Gloom, Final Servitor
-			new int[] { 1234, 1177, 1184 },           // Vampiric Claw, Wind Strike, Ice Bolt
+			new int[] { 1234 },                       // Vampiric Claw
 			new int[] { 1262, 1347 },                 // Transfer Pain, Wizard Servitor
 			new int[] { 1407, 1277 },                 // Summon Magnus the Unicorn, Summon Merrow the Unicorn
 			1347, 750, SET_MAGE_DC, SET_MAGE_MA));
 		register(new Profile(ClassId.SPECTRAL_MASTER, Archetype.SUMMONER,
 			new int[] { 1263, 1349 },                 // Curse Gloom, Final Servitor
-			new int[] { 1234, 1177, 1184 },           // Vampiric Claw, Wind Strike, Ice Bolt
+			new int[] { 1234 },                       // Vampiric Claw
 			new int[] { 1262, 1346 },                 // Transfer Pain, Warrior Servitor
 			new int[] { 1408, 1333 },                 // Summon Spectral Lord, Summon Nightshade
 			1346, 750, SET_MAGE_DC, SET_MAGE_MA));
@@ -362,8 +370,8 @@ public final class PhantomClassProfile
 			new int[] { 337, 1363 },                  // Arcane Power, Chant of Victory
 			new int[0], 0, 750, SET_SUPPORT_DC, SET_MAGE_MA));
 		register(new Profile(ClassId.CARDINAL, Archetype.SUPPORT,
-			new int[] { 1031, 1028 },                 // Divine Punishment, Might of Heaven
-			new int[] { 1031, 1028, 1401 },           // Divine Punishment, Might of Heaven, Major Heal
+			new int[] { 1028 },                       // Might of Heaven
+			new int[] { 1028 },                       // Might of Heaven (heal handled separately)
 			new int[] { 1418 },                       // Celestial Shield
 			new int[0], 0, 750, SET_SUPPORT_DC, SET_MAGE_MA));
 	}
@@ -409,10 +417,17 @@ public final class PhantomClassProfile
 	public static void equipClassSet(PhantomOld player)
 	{
 		final Profile profile = getProfile(player.getClassId());
-		final GearSet set = profile.gearSets[Rnd.get(profile.gearSets.length)];
+		final GearSet set;
+		if (profile.archetype == Archetype.MAGE || profile.archetype == Archetype.SUPPORT || profile.archetype == Archetype.SUMMONER)
+			set = Rnd.nextBoolean() ? SET_MAGE_DC : SET_MAGE_MA; // Balanced 50% / 50% DC vs MA with Arcana Mace (Acumen) + Shield
+		else
+			set = profile.gearSets[Rnd.get(profile.gearSets.length)];
 		
+		if (set.helmet > 0)
+			equipDummy(player, set.helmet);
 		equipDummy(player, set.chest);
-		equipDummy(player, set.legs);
+		if (set.legs > 0)
+			equipDummy(player, set.legs);
 		equipDummy(player, set.gloves);
 		equipDummy(player, set.boots);
 		if (set.shield > 0)
@@ -625,7 +640,7 @@ public final class PhantomClassProfile
 	}
 	
 	/**
-	 * Realistic auto-potions (CP / HP / MP) with human-jitter thresholds and real cooldowns.
+	 * Realistic auto-potions (CP / HP / MP) with stable per-phantom cooldown timestamps.
 	 */
 	public static void useAutoPotions(PhantomOld player)
 	{
@@ -633,34 +648,34 @@ public final class PhantomClassProfile
 		
 		// CP Potion (5592)
 		final double cpRatio = player.getCurrentCp() / Math.max(1.0, player.getMaxCp());
-		if (cpRatio < 0.78 && now - player.getLastCpPotion() > humanDelay(900, 1400))
+		if (cpRatio < 0.78 && now >= player.getLastCpPotion())
 		{
-			player.setLastCpPotion(now);
+			player.setLastCpPotion(now + humanDelay(900, 1400));
 			player.setCurrentCp(Math.min(player.getMaxCp(), player.getCurrentCp() + 200));
 			player.broadcastPacket(new MagicSkillUse(player, player, 2166, 1, 0, 0));
 		}
 		
 		// Greater Healing Potion (1539)
 		final double hpRatio = player.getCurrentHp() / Math.max(1.0, player.getMaxHp());
-		if (hpRatio < 0.65 && now - player.getLastHpPotion() > humanDelay(4500, 6500))
+		if (hpRatio < 0.65 && now >= player.getLastHpPotion())
 		{
-			player.setLastHpPotion(now);
+			player.setLastHpPotion(now + humanDelay(4500, 6500));
 			player.setCurrentHp(Math.min(player.getMaxHp(), player.getCurrentHp() + 435));
 			player.broadcastPacket(new MagicSkillUse(player, player, 2037, 1, 0, 0));
 		}
 		
 		// Mana Potion (728)
 		final double mpRatio = player.getCurrentMp() / Math.max(1.0, player.getMaxMp());
-		if (mpRatio < 0.35 && now - player.getLastMpPotion() > humanDelay(5000, 7500))
+		if (mpRatio < 0.35 && now >= player.getLastMpPotion())
 		{
-			player.setLastMpPotion(now);
+			player.setLastMpPotion(now + humanDelay(5000, 7500));
 			player.setCurrentMp(Math.min(player.getMaxMp(), player.getCurrentMp() + 500));
 			player.broadcastPacket(new MagicSkillUse(player, player, 2005, 1, 0, 0));
 		}
 	}
 	
 	/**
-	 * Attempts tactical kiting away from close-range targets, validated by GeoEngine.
+	 * Attempts tactical kiting away from close-range targets or nearby attackers, validated by GeoEngine.
 	 * @return true if a kite move was triggered.
 	 */
 	public static boolean tryKiting(PhantomOld player, Creature target, Profile profile)
@@ -668,14 +683,27 @@ public final class PhantomClassProfile
 		if (!profile.isRanged())
 			return false;
 		
-		final double dist = player.getPlanDistanceSq(target.getX(), target.getY());
-		if (dist > 220 * 220)
+		final boolean isRobe = profile.archetype == Archetype.MAGE || profile.archetype == Archetype.SUPPORT;
+		final int triggerDist = isRobe ? 280 : 240;
+		final double triggerDistSq = triggerDist * (double) triggerDist;
+		
+		Creature threat = null;
+		final Player lastAttacker = player.getLastAttacker();
+		if (lastAttacker != null && lastAttacker.isOnline() && !lastAttacker.isDead() && (System.currentTimeMillis() - player.getLastAttackerTime() < 5000L))
+		{
+			if (player.getPlanDistanceSq(lastAttacker.getX(), lastAttacker.getY()) <= triggerDistSq)
+				threat = lastAttacker;
+		}
+		if (threat == null && target != null && !target.isDead() && player.getPlanDistanceSq(target.getX(), target.getY()) <= triggerDistSq)
+			threat = target;
+		
+		if (threat == null)
 			return false;
 		
-		final double dx = player.getX() - target.getX();
-		final double dy = player.getY() - target.getY();
+		final double dx = player.getX() - threat.getX();
+		final double dy = player.getY() - threat.getY();
 		final double len = Math.max(1.0, Math.hypot(dx, dy));
-		final int kiteDist = Rnd.get(260, 340);
+		final int kiteDist = Rnd.get(260, 360);
 		final int nx = player.getX() + (int) ((dx / len) * kiteDist) + Rnd.get(-60, 60);
 		final int ny = player.getY() + (int) ((dy / len) * kiteDist) + Rnd.get(-60, 60);
 		final int nz = player.getZ();
@@ -788,9 +816,11 @@ public final class PhantomClassProfile
 			}
 		}
 		
-		// Opener / debuff / CC if not yet active on target
+		// Opener / debuff / CC if not yet active on target (max 1 attempt per 8s per target to prevent debuff spam)
 		final double targetHpRatio = target.getCurrentHp() / Math.max(1.0, target.getMaxHp());
-		if (targetHpRatio > 0.25)
+		final long now = System.currentTimeMillis();
+		final boolean canAttemptOpener = target.getObjectId() != player.getLastOpenerTargetId() || (now - player.getLastOpenerTime() > 8000L);
+		if (targetHpRatio > 0.25 && canAttemptOpener)
 		{
 			for (int openerId : profile.openerSkills)
 			{
@@ -800,6 +830,7 @@ public final class PhantomClassProfile
 				if (player.getCurrentMp() < opener.getMpConsume())
 					continue;
 				player.setTarget(target);
+				player.recordOpenerAttempt(target.getObjectId(), now);
 				if (player.useMagic(opener, true, false))
 					return humanDelay(750, 1200);
 			}
@@ -836,12 +867,150 @@ public final class PhantomClassProfile
 	}
 	
 	/**
-	 * Utility to select a valid Player target prioritizing the last attacker in PvP.
+	 * Updates the thread-safe Anti-Zerg attacker counter when a phantom changes or clears its target.
+	 */
+	public static void assignTarget(PhantomOld phantom, Player newTarget)
+	{
+		if (phantom == null)
+			return;
+		final int newId = (newTarget != null && !newTarget.isDead()) ? newTarget.getObjectId() : 0;
+		final int prevId = phantom.getTrackedTargetId();
+		if (prevId == newId)
+			return;
+		if (prevId != 0)
+			decrementAttackerCount(prevId);
+		if (newId != 0)
+			TARGET_ATTACKERS.computeIfAbsent(newId, k -> new AtomicInteger(0)).incrementAndGet();
+		phantom.setTrackedTargetId(newId);
+	}
+	
+	/**
+	 * Releases this phantom's tracked target from the Anti-Zerg counter (safe to call multiple times).
+	 */
+	public static void releaseTarget(PhantomOld phantom)
+	{
+		if (phantom == null)
+			return;
+		final int prevId = phantom.getTrackedTargetId();
+		if (prevId != 0)
+		{
+			decrementAttackerCount(prevId);
+			phantom.setTrackedTargetId(0);
+		}
+	}
+	
+	private static void decrementAttackerCount(int targetId)
+	{
+		final AtomicInteger counter = TARGET_ATTACKERS.get(targetId);
+		if (counter == null)
+			return;
+		if (counter.decrementAndGet() <= 0)
+			TARGET_ATTACKERS.remove(targetId, counter);
+	}
+	
+	public static int getAttackerCount(int targetId)
+	{
+		final AtomicInteger counter = TARGET_ATTACKERS.get(targetId);
+		return counter != null ? Math.max(0, counter.get()) : 0;
+	}
+	
+	/**
+	 * Selects a target with balanced weights between real players and Phantoms,
+	 * enforcing Anti-Zerg spread (penalizing targets already focused by 3+ Phantoms),
+	 * LoS preference, invulnerability penalty, and random jitter to prevent synchronized tunnel vision.
+	 */
+	public static Player selectBalancedTarget(Player self, List<Player> candidates)
+	{
+		if (self == null || candidates == null || candidates.isEmpty())
+			return null;
+		
+		final int px = self.getX();
+		final int py = self.getY();
+		final int currentTrackedId = (self instanceof PhantomOld) ? ((PhantomOld) self).getTrackedTargetId() : 0;
+		
+		Player best = null;
+		double bestScore = Double.MAX_VALUE;
+		
+		for (Player candidate : candidates)
+		{
+			if (candidate == null)
+				continue;
+			final double dx = candidate.getX() - px;
+			final double dy = candidate.getY() - py;
+			final double dist = Math.hypot(dx, dy);
+			if (dist >= 6000.0)
+				continue;
+			
+			double score = dist;
+			
+			// Line of sight preference
+			if (!GeoEngine.getInstance().canSeeTarget(self, candidate))
+				score += 1800.0;
+			
+			// Avoid invulnerable targets (Celestial/Medusa) when others exist
+			if (candidate.isInvul())
+				score += 5000.0;
+			
+			// Anti-Zerg penalty (exclude self if already counting toward this target)
+			int attackers = getAttackerCount(candidate.getObjectId());
+			if (currentTrackedId == candidate.getObjectId() && attackers > 0)
+				attackers--;
+			
+			if (attackers >= MAX_ATTACKERS_BEFORE_PENALTY)
+				score += 2200.0 + ((attackers - MAX_ATTACKERS_BEFORE_PENALTY) * 900.0);
+			else
+				score += attackers * 220.0;
+			
+			// Balanced jitter so multiple bots don't pick the exact same target in the same tick
+			score += Rnd.get(0, 450);
+			
+			if (score < bestScore)
+			{
+				bestScore = score;
+				best = candidate;
+			}
+		}
+		return best;
+	}
+	
+	/**
+	 * Determines whether a phantom should periodically re-evaluate and switch targets.
+	 */
+	public static boolean shouldSwitchTarget(PhantomOld phantom, Player activeTarget)
+	{
+		if (phantom == null || activeTarget == null || !activeTarget.isOnline() || activeTarget.isDead())
+			return true;
+		if (activeTarget.isInvul() || activeTarget.isSpawnProtected())
+			return true;
+		
+		final Profile profile = getProfile(phantom.getClassId());
+		final int maxEngageRange = profile.preferredRange + 650;
+		if (!phantom.isInsideRadius(activeTarget.getX(), activeTarget.getY(), activeTarget.getZ(), maxEngageRange, false, false))
+			return true;
+		
+		final long now = System.currentTimeMillis();
+		if (now >= phantom.getNextTargetSwitchTime())
+		{
+			phantom.setNextTargetSwitchTime(now + humanDelay(4000, 7000));
+			if (!GeoEngine.getInstance().canSeeTarget(phantom, activeTarget))
+				return true;
+			if (Rnd.get(100) < 18)
+				return true;
+		}
+		return false;
+	}
+	
+	/**
+	 * Utility to select a valid Player target prioritizing a recent, visible, non-invulnerable attacker.
 	 */
 	public static Player getPriorityAttacker(PhantomOld player)
 	{
 		final Player attacker = player.getLastAttacker();
-		if (attacker != null && attacker.isOnline() && !attacker.isDead() && System.currentTimeMillis() - player.getLastAttackerTime() < 15000L)
+		if (attacker != null && attacker.isOnline() && !attacker.isDead()
+			&& !attacker.isInvul() && !attacker.isSpawnProtected()
+			&& System.currentTimeMillis() - player.getLastAttackerTime() < 6000L
+			&& player.isInsideRadius(attacker.getX(), attacker.getY(), attacker.getZ(), 1100, false, false)
+			&& GeoEngine.getInstance().canSeeTarget(player, attacker))
 			return attacker;
 		return null;
 	}

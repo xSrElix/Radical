@@ -513,7 +513,7 @@ public class Phantom_Farm
 			final int delay = PhantomClassProfile.executeCombatTick(phantom, target);
 			if (delay > 0)
 			{
-				if (target.isDead())
+				if (target.isDead() || phantom.getTarget() == null)
 					scheduleNext(phantom, () -> doCastlist(phantom), delay);
 				else
 					scheduleNext(phantom, () -> doCast(phantom, target), delay);
