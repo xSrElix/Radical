@@ -9,11 +9,15 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import com.l2jmega.Config;
 import com.l2jmega.commons.random.Rnd;
+import com.l2jmega.events.CTF;
+import com.l2jmega.events.TvT;
 import com.l2jmega.gameserver.data.ItemTable;
 import com.l2jmega.gameserver.data.SkillTable;
 import com.l2jmega.gameserver.data.SkillTreeTable;
 import com.l2jmega.gameserver.geoengine.GeoEngine;
+import com.l2jmega.gameserver.instancemanager.CastleManager;
 import com.l2jmega.gameserver.model.L2Augmentation;
+import com.l2jmega.gameserver.model.L2Party;
 import com.l2jmega.gameserver.model.L2Skill;
 import com.l2jmega.gameserver.model.L2SkillLearn;
 import com.l2jmega.gameserver.model.actor.Creature;
@@ -21,6 +25,8 @@ import com.l2jmega.gameserver.model.actor.Summon;
 import com.l2jmega.gameserver.model.actor.ai.CtrlIntention;
 import com.l2jmega.gameserver.model.actor.instance.Player;
 import com.l2jmega.gameserver.model.base.ClassId;
+import com.l2jmega.gameserver.model.entity.Siege;
+import com.l2jmega.gameserver.model.entity.Siege.SiegeSide;
 import com.l2jmega.gameserver.model.item.instance.ItemInstance;
 import com.l2jmega.gameserver.model.item.type.CrystalType;
 import com.l2jmega.gameserver.model.item.type.WeaponType;
@@ -804,6 +810,10 @@ public final class PhantomClassProfile
 				return humanDelay(650, 1100);
 		}
 		
+		// Cardinal / Support prioritizes healing/buffing nearby allies before attacking
+		if (trySupportNearbyAlly(player, profile))
+			return humanDelay(750, 1150);
+		
 		// Cardinal heals self when HP < 55%
 		if (profile.classId == ClassId.CARDINAL && hpRatio < 0.55)
 		{
@@ -1001,17 +1011,137 @@ public final class PhantomClassProfile
 	}
 	
 	/**
+	 * Checks whether two players are allies under the active context:
+	 * - TvT / CTF: exclusively event team rule.
+	 * - Castle Siege: same siege side (ATTACKER or DEFENDER/OWNER) or same Clan/Ally/Party.
+	 * - Open PvP / Farm / RaidBoss: same L2Party, same ClanId or same AllyId.
+	 */
+	public static boolean isAlly(Player self, Player other)
+	{
+		if (self == null || other == null)
+			return false;
+		if (self == other)
+			return true;
+		
+		// Closed team events
+		if (self._inEventTvT && other._inEventTvT && TvT.is_started())
+			return self._teamNameTvT != null && self._teamNameTvT.equals(other._teamNameTvT);
+		if (self._inEventCTF && other._inEventCTF && CTF.is_started())
+			return self._teamNameCTF != null && self._teamNameCTF.equals(other._teamNameCTF);
+		
+		// Same Party
+		final L2Party selfParty = self.getParty();
+		if (selfParty != null && selfParty == other.getParty())
+			return true;
+		
+		// Same Clan or Ally
+		if (self.getClanId() > 0 && self.getClanId() == other.getClanId())
+			return true;
+		if (self.getAllyId() > 0 && self.getAllyId() == other.getAllyId())
+			return true;
+		
+		// Castle Siege same side
+		final Siege siege = CastleManager.getInstance().getSiege(self);
+		if (siege != null && siege.isInProgress() && self.getClan() != null && other.getClan() != null)
+		{
+			final boolean selfAttacker = siege.checkSide(self.getClan(), SiegeSide.ATTACKER);
+			final boolean otherAttacker = siege.checkSide(other.getClan(), SiegeSide.ATTACKER);
+			final boolean selfDefender = siege.checkSides(self.getClan(), SiegeSide.DEFENDER, SiegeSide.OWNER);
+			final boolean otherDefender = siege.checkSides(other.getClan(), SiegeSide.DEFENDER, SiegeSide.OWNER);
+			if ((selfAttacker && otherAttacker) || (selfDefender && otherDefender))
+				return true;
+		}
+		
+		return false;
+	}
+	
+	/**
+	 * Attempts to heal or buff a nearby ally (same Clan / Ally / Party / Siege side).
+	 * Used by CARDINAL and DOMINATOR with priority over attacking gates/towers during Siege.
+	 */
+	public static boolean trySupportNearbyAlly(PhantomOld player, Profile profile)
+	{
+		if (player == null || profile.archetype != Archetype.SUPPORT || !player.isOnline() || player.isDead())
+			return false;
+		
+		if (player.getClassId() == ClassId.CARDINAL)
+		{
+			final L2Skill heal = player.getSkill(1401); // Major Heal
+			if (heal != null && !player.isSkillDisabled(heal) && player.getCurrentMp() >= heal.getMpConsume())
+			{
+				Player lowest = null;
+				double lowestRatio = 0.65;
+				for (Player ally : player.getKnownTypeInRadius(Player.class, 650))
+				{
+					if (ally == null || ally.isDead() || !isAlly(player, ally))
+						continue;
+					final double ratio = ally.getCurrentHp() / Math.max(1.0, ally.getMaxHp());
+					if (ratio < lowestRatio && GeoEngine.getInstance().canSeeTarget(player, ally))
+					{
+						lowestRatio = ratio;
+						lowest = ally;
+					}
+				}
+				if (lowest != null)
+				{
+					player.setTarget(lowest);
+					if (player.useMagic(heal, true, false))
+						return true;
+				}
+			}
+		}
+		else if (player.getClassId() == ClassId.DOMINATOR)
+		{
+			final L2Skill cov = player.getSkill(1363); // Chant of Victory
+			if (cov != null && !player.isSkillDisabled(cov) && player.getCurrentMp() >= cov.getMpConsume())
+			{
+				for (Player ally : player.getKnownTypeInRadius(Player.class, 400))
+				{
+					if (ally == null || ally.isDead() || !isAlly(player, ally))
+						continue;
+					if (ally.getFirstEffect(1363) == null)
+					{
+						if (player.useMagic(cov, true, false))
+							return true;
+					}
+				}
+			}
+		}
+		return false;
+	}
+	
+	/**
 	 * Utility to select a valid Player target prioritizing a recent, visible, non-invulnerable attacker.
 	 */
 	public static Player getPriorityAttacker(PhantomOld player)
 	{
 		final Player attacker = player.getLastAttacker();
 		if (attacker != null && attacker.isOnline() && !attacker.isDead()
+			&& !isAlly(player, attacker)
 			&& !attacker.isInvul() && !attacker.isSpawnProtected()
 			&& System.currentTimeMillis() - player.getLastAttackerTime() < 6000L
 			&& player.isInsideRadius(attacker.getX(), attacker.getY(), attacker.getZ(), 1100, false, false)
 			&& GeoEngine.getInstance().canSeeTarget(player, attacker))
 			return attacker;
+		
+		// Clan / Ally / Party assist when enabled
+		if (Config.PHANTOM_ASSIST_CLAN_ALLY)
+		{
+			for (Player ally : player.getKnownTypeInRadius(Player.class, 900))
+			{
+				if (ally == null || ally == player || ally.isDead() || !(ally instanceof PhantomOld) || !isAlly(player, ally))
+					continue;
+				final PhantomOld allyPhantom = (PhantomOld) ally;
+				final Player allyAttacker = allyPhantom.getLastAttacker();
+				if (allyAttacker != null && allyAttacker.isOnline() && !allyAttacker.isDead()
+					&& !isAlly(player, allyAttacker)
+					&& !allyAttacker.isInvul() && !allyAttacker.isSpawnProtected()
+					&& System.currentTimeMillis() - allyPhantom.getLastAttackerTime() < 5000L
+					&& getAttackerCount(allyAttacker.getObjectId()) < MAX_ATTACKERS_BEFORE_PENALTY
+					&& GeoEngine.getInstance().canSeeTarget(player, allyAttacker))
+					return allyAttacker;
+			}
+		}
 		return null;
 	}
 }

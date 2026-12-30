@@ -411,6 +411,8 @@ public class Phantom_Farm
 		activeChar.onPlayerEnter();
 		PhantomClassProfile.maintainSummonerPet(activeChar, profile);
 		activeChar.heal();
+		PhantomClanManager.getInstance().assignClanOnSpawn(activeChar);
+		PhantomPartyManager.getInstance().registerPhantom(activeChar);
 		startAttack(activeChar);
 		
 		return activeChar;

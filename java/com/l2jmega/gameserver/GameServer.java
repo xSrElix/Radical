@@ -467,6 +467,11 @@ public class GameServer
 		StringUtil.printSection("Phantom Players");
 		PhantomNameManager.INSTANCE.initialise();
 		PhantomTitleManager.INSTANCE.initialise();
+		phantom.PhantomClanManager.getInstance().init();
+		phantom.PhantomPartyManager.getInstance().init();
+		phantom.PhantomRaidBossManager.getInstance().init();
+		phantom.PhantomSiegeManager.getInstance().init();
+		phantom.PhantomEventBridge.getInstance().init();
 	    
 	    if (Config.ALLOW_PHANTOM_PLAYERS) {
 	        Phantom_Town.init();

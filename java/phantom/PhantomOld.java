@@ -206,8 +206,12 @@ public class PhantomOld extends Player
 			// Cancel any scheduled phantom AI task
 			cancelAiTask();
 			
-			// Release Anti-Zerg target counter entry
+			// Release Anti-Zerg target counter entry & ecosystem managers
 			PhantomClassProfile.releaseTarget(this);
+			PhantomPartyManager.getInstance().onPhantomDespawn(this);
+			PhantomClanManager.getInstance().onPhantomDespawn(this);
+			PhantomSiegeManager.getInstance().onPhantomDespawn(this);
+			PhantomEventBridge.getInstance().onPhantomDespawn(this);
 			
 			// abort cast & attack and remove the target. Cancels movement aswell.
 			abortAttack();

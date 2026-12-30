@@ -1713,6 +1713,59 @@ public final class Config
 	public static int COUNT_TVT_MYSTICMUSE;
 	public static int COUNT_TVT_STORMSCREAM;
 	
+	// Phantom Ecosystem (Clans, Ally, Party, RaidBoss, Events, Siege)
+	public static boolean ENABLE_PHANTOM_CLANS = false;
+	public static List<String> PHANTOM_CLAN_NAMES = new ArrayList<>();
+	public static String PHANTOM_CLAN_ALLIANCES = "";
+	public static int PHANTOM_CLAN_INITIAL_LEVEL = 5;
+	public static int PHANTOM_CLAN_MAX_MEMBERS = 25;
+	public static int PHANTOM_CLAN_JOIN_CHANCE = 85;
+	public static boolean PHANTOM_ASSIST_CLAN_ALLY = true;
+	
+	public static boolean ENABLE_PHANTOM_PARTY = false;
+	public static int PHANTOM_PARTY_MAX_SIZE = 9;
+	public static int PHANTOM_PARTY_FORM_INTERVAL = 30;
+	public static boolean PHANTOM_PARTY_PREFER_CLAN_ALLY = true;
+	public static boolean PHANTOM_PARTY_REQUIRE_SUPPORT = true;
+	
+	public static boolean ENABLE_PHANTOM_RAIDBOSS = false;
+	public static int PHANTOM_RAIDBOSS_CHECK_INTERVAL = 120;
+	public static List<Integer> PHANTOM_RAIDBOSS_ALLOWED_IDS = new ArrayList<>();
+	public static List<Integer> PHANTOM_RAIDBOSS_BLOCKED_IDS = new ArrayList<>();
+	public static int PHANTOM_RAIDBOSS_MIN_MEMBERS = 6;
+	public static int PHANTOM_RAIDBOSS_TIMEOUT = 900;
+	
+	public static boolean ENABLE_PHANTOM_OLYMPIAD = false;
+	public static int PHANTOM_OLYMPIAD_MAX_BOTS = 6;
+	public static int PHANTOM_OLYMPIAD_REGISTER_INTERVAL = 45;
+	public static boolean PHANTOM_OLYMPIAD_COUNT_POINTS = false;
+	
+	public static boolean ENABLE_PHANTOM_CTF = false;
+	public static int PHANTOM_CTF_MIN_BOTS = 4;
+	public static int PHANTOM_CTF_MAX_BOTS = 16;
+	public static int PHANTOM_CTF_FLAG_PRIORITY = 70;
+	
+	public static boolean ENABLE_PHANTOM_TOURNAMENT = false;
+	public static int PHANTOM_TOURNAMENT_MIN_BOTS = 2;
+	public static int PHANTOM_TOURNAMENT_MAX_BOTS = 18;
+	public static List<String> PHANTOM_TOURNAMENT_MODES = new ArrayList<>();
+	
+	public static boolean ENABLE_PHANTOM_PVPEVENT = false;
+	public static int PHANTOM_PVPEVENT_MIN_BOTS = 6;
+	public static int PHANTOM_PVPEVENT_MAX_BOTS = 20;
+	
+	public static boolean ENABLE_PHANTOM_BOSSEVENT = false;
+	public static int PHANTOM_BOSSEVENT_MIN_BOTS = 6;
+	public static int PHANTOM_BOSSEVENT_MAX_BOTS = 20;
+	
+	public static boolean ENABLE_PHANTOM_SIEGE = false;
+	public static List<String> PHANTOM_SIEGE_ALLOWED_CASTLES = new ArrayList<>();
+	public static int PHANTOM_SIEGE_MAX_ATTACKER_CLANS = 2;
+	public static int PHANTOM_SIEGE_MAX_DEFENDER_CLANS = 2;
+	public static int PHANTOM_SIEGE_MIN_BOTS_PER_CLAN = 8;
+	public static int PHANTOM_SIEGE_MAX_BOTS_PER_CLAN = 20;
+	public static boolean PHANTOM_SIEGE_CAN_CAPTURE_CASTLE = true;
+	
 	//----------------------------------------
 	//   PvPZone.properties
 	//----------------------------------------
@@ -5736,6 +5789,93 @@ public final class Config
 		COUNT_TVT_ARCHMAGE = Phanton.getProperty("tvt_archmage_count", 0);
 		COUNT_TVT_MYSTICMUSE = Phanton.getProperty("tvt_mysticmuse_count", 0);
 		COUNT_TVT_STORMSCREAM = Phanton.getProperty("tvt_stormscream_count", 0);
+		
+		// Phantom Ecosystem (Clans, Ally, Party, RaidBoss, Events, Siege)
+		ENABLE_PHANTOM_CLANS = Boolean.parseBoolean(Phanton.getProperty("EnablePhantomClans", "False"));
+		PHANTOM_CLAN_NAMES = new ArrayList<>();
+		for (String name : Phanton.getProperty("PhantomClanNames", "").split(","))
+		{
+			final String trimmed = name.trim();
+			if (!trimmed.isEmpty())
+				PHANTOM_CLAN_NAMES.add(trimmed);
+		}
+		PHANTOM_CLAN_ALLIANCES = Phanton.getProperty("PhantomClanAlliances", "").trim();
+		PHANTOM_CLAN_INITIAL_LEVEL = Math.max(0, Math.min(8, Phanton.getProperty("PhantomClanInitialLevel", 5)));
+		PHANTOM_CLAN_MAX_MEMBERS = Math.max(1, Phanton.getProperty("PhantomClanMaxMembers", 25));
+		PHANTOM_CLAN_JOIN_CHANCE = Math.max(0, Math.min(100, Phanton.getProperty("PhantomClanJoinChance", 85)));
+		PHANTOM_ASSIST_CLAN_ALLY = Boolean.parseBoolean(Phanton.getProperty("PhantomAssistClanAlly", "True"));
+		
+		ENABLE_PHANTOM_PARTY = Boolean.parseBoolean(Phanton.getProperty("EnablePhantomParty", "False"));
+		PHANTOM_PARTY_MAX_SIZE = Math.max(2, Math.min(9, Phanton.getProperty("PhantomPartyMaxSize", 9)));
+		PHANTOM_PARTY_FORM_INTERVAL = Math.max(5, Phanton.getProperty("PhantomPartyFormInterval", 30));
+		PHANTOM_PARTY_PREFER_CLAN_ALLY = Boolean.parseBoolean(Phanton.getProperty("PhantomPartyPreferClanAlly", "True"));
+		PHANTOM_PARTY_REQUIRE_SUPPORT = Boolean.parseBoolean(Phanton.getProperty("PhantomPartyRequireSupport", "True"));
+		
+		ENABLE_PHANTOM_RAIDBOSS = Boolean.parseBoolean(Phanton.getProperty("EnablePhantomRaidBoss", "False"));
+		PHANTOM_RAIDBOSS_CHECK_INTERVAL = Math.max(15, Phanton.getProperty("PhantomRaidBossCheckInterval", 120));
+		PHANTOM_RAIDBOSS_ALLOWED_IDS = new ArrayList<>();
+		for (String idStr : Phanton.getProperty("PhantomRaidBossAllowedIds", "").split(","))
+		{
+			final String trimmed = idStr.trim();
+			if (!trimmed.isEmpty())
+			{
+				try { PHANTOM_RAIDBOSS_ALLOWED_IDS.add(Integer.parseInt(trimmed)); } catch (NumberFormatException ignored) {}
+			}
+		}
+		PHANTOM_RAIDBOSS_BLOCKED_IDS = new ArrayList<>();
+		for (String idStr : Phanton.getProperty("PhantomRaidBossBlockedIds", "29001,29006,29014,29020,29022,29028").split(","))
+		{
+			final String trimmed = idStr.trim();
+			if (!trimmed.isEmpty())
+			{
+				try { PHANTOM_RAIDBOSS_BLOCKED_IDS.add(Integer.parseInt(trimmed)); } catch (NumberFormatException ignored) {}
+			}
+		}
+		PHANTOM_RAIDBOSS_MIN_MEMBERS = Math.max(1, Phanton.getProperty("PhantomRaidBossMinMembers", 6));
+		PHANTOM_RAIDBOSS_TIMEOUT = Math.max(60, Phanton.getProperty("PhantomRaidBossTimeout", 900));
+		
+		ENABLE_PHANTOM_OLYMPIAD = Boolean.parseBoolean(Phanton.getProperty("EnablePhantomOlympiad", "False"));
+		PHANTOM_OLYMPIAD_MAX_BOTS = Math.max(0, Phanton.getProperty("PhantomOlympiadMaxBots", 6));
+		PHANTOM_OLYMPIAD_REGISTER_INTERVAL = Math.max(10, Phanton.getProperty("PhantomOlympiadRegisterInterval", 45));
+		PHANTOM_OLYMPIAD_COUNT_POINTS = Boolean.parseBoolean(Phanton.getProperty("PhantomOlympiadCountPoints", "False"));
+		
+		ENABLE_PHANTOM_CTF = Boolean.parseBoolean(Phanton.getProperty("EnablePhantomCTF", "False"));
+		PHANTOM_CTF_MIN_BOTS = Math.max(0, Phanton.getProperty("PhantomCTFMinBots", 4));
+		PHANTOM_CTF_MAX_BOTS = Math.max(PHANTOM_CTF_MIN_BOTS, Phanton.getProperty("PhantomCTFMaxBots", 16));
+		PHANTOM_CTF_FLAG_PRIORITY = Math.max(0, Math.min(100, Phanton.getProperty("PhantomCTFFlagPriority", 70)));
+		
+		ENABLE_PHANTOM_TOURNAMENT = Boolean.parseBoolean(Phanton.getProperty("EnablePhantomTournament", "False"));
+		PHANTOM_TOURNAMENT_MIN_BOTS = Math.max(0, Phanton.getProperty("PhantomTournamentMinBots", 2));
+		PHANTOM_TOURNAMENT_MAX_BOTS = Math.max(PHANTOM_TOURNAMENT_MIN_BOTS, Phanton.getProperty("PhantomTournamentMaxBots", 18));
+		PHANTOM_TOURNAMENT_MODES = new ArrayList<>();
+		for (String mode : Phanton.getProperty("PhantomTournamentModes", "1x1,2x2,5x5,9x9").split(","))
+		{
+			final String trimmed = mode.trim().toLowerCase();
+			if (!trimmed.isEmpty())
+				PHANTOM_TOURNAMENT_MODES.add(trimmed);
+		}
+		
+		ENABLE_PHANTOM_PVPEVENT = Boolean.parseBoolean(Phanton.getProperty("EnablePhantomPvPEvent", "False"));
+		PHANTOM_PVPEVENT_MIN_BOTS = Math.max(0, Phanton.getProperty("PhantomPvPEventMinBots", 6));
+		PHANTOM_PVPEVENT_MAX_BOTS = Math.max(PHANTOM_PVPEVENT_MIN_BOTS, Phanton.getProperty("PhantomPvPEventMaxBots", 20));
+		
+		ENABLE_PHANTOM_BOSSEVENT = Boolean.parseBoolean(Phanton.getProperty("EnablePhantomBossEvent", "False"));
+		PHANTOM_BOSSEVENT_MIN_BOTS = Math.max(0, Phanton.getProperty("PhantomBossEventMinBots", 6));
+		PHANTOM_BOSSEVENT_MAX_BOTS = Math.max(PHANTOM_BOSSEVENT_MIN_BOTS, Phanton.getProperty("PhantomBossEventMaxBots", 20));
+		
+		ENABLE_PHANTOM_SIEGE = Boolean.parseBoolean(Phanton.getProperty("EnablePhantomSiege", "False"));
+		PHANTOM_SIEGE_ALLOWED_CASTLES = new ArrayList<>();
+		for (String castle : Phanton.getProperty("PhantomSiegeAllowedCastles", "Gludio,Dion,Giran,Oren,Aden,Innadril,Goddard,Rune,Schuttgart").split(","))
+		{
+			final String trimmed = castle.trim();
+			if (!trimmed.isEmpty())
+				PHANTOM_SIEGE_ALLOWED_CASTLES.add(trimmed);
+		}
+		PHANTOM_SIEGE_MAX_ATTACKER_CLANS = Math.max(0, Phanton.getProperty("PhantomSiegeMaxAttackerClans", 2));
+		PHANTOM_SIEGE_MAX_DEFENDER_CLANS = Math.max(0, Phanton.getProperty("PhantomSiegeMaxDefenderClans", 2));
+		PHANTOM_SIEGE_MIN_BOTS_PER_CLAN = Math.max(1, Phanton.getProperty("PhantomSiegeMinBotsPerClan", 8));
+		PHANTOM_SIEGE_MAX_BOTS_PER_CLAN = Math.max(PHANTOM_SIEGE_MIN_BOTS_PER_CLAN, Phanton.getProperty("PhantomSiegeMaxBotsPerClan", 20));
+		PHANTOM_SIEGE_CAN_CAPTURE_CASTLE = Boolean.parseBoolean(Phanton.getProperty("PhantomSiegeCanCaptureCastle", "True"));
 		
 	}	
 	

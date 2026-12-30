@@ -395,6 +395,23 @@ public class RaidBossSpawnManager
 		return StatusEnum.UNDEFINED;
 	}
 	
+	/**
+	 * Returns a thread-safe snapshot of all currently alive RaidBoss instances.
+	 */
+	public java.util.List<RaidBoss> getAliveBossesSnapshot()
+	{
+		final java.util.List<RaidBoss> alive = new java.util.ArrayList<>();
+		synchronized (_bosses)
+		{
+			for (RaidBoss boss : _bosses.values())
+			{
+				if (boss != null && !boss.isDead() && boss.getRaidStatus() == StatusEnum.ALIVE)
+					alive.add(boss);
+			}
+		}
+		return alive;
+	}
+	
 	public NpcTemplate getValidTemplate(int bossId)
 	{
 		NpcTemplate template = NpcTable.getInstance().getTemplate(bossId);

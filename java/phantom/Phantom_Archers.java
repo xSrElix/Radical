@@ -378,6 +378,8 @@ public class Phantom_Archers
 		Disconect(activeChar);
 		activeChar.onPlayerEnter();
 		activeChar.heal();
+		PhantomClanManager.getInstance().assignClanOnSpawn(activeChar);
+		PhantomPartyManager.getInstance().registerPhantom(activeChar);
 		startAttack(activeChar);
 		
 		return activeChar;
@@ -403,13 +405,8 @@ public class Phantom_Archers
 			return false;
 		if ((candidate._inEventTvT && (TvT.is_started() || TvT.is_teleport())) || (candidate._inEventCTF && (CTF.is_started() || CTF.is_teleport())))
 			return false;
-		if (player.getClan() != null && candidate.getClan() != null)
-		{
-			if (candidate.getClan().getClanId() == player.getClan().getClanId())
-				return false;
-			if (player.getAllyId() != 0 && candidate.getAllyId() != 0 && candidate.getClan().getAllyId() == player.getClan().getAllyId())
-				return false;
-		}
+		if (PhantomClassProfile.isAlly(player, candidate))
+			return false;
 		return true;
 	}
 	
