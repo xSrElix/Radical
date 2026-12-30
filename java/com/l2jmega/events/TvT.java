@@ -839,7 +839,7 @@ public class TvT implements EventTask
 					
 				}
 				
-				sit();
+				setSitForced(true);
 				
 			}
 		}, 20000);
@@ -870,7 +870,7 @@ public class TvT implements EventTask
 		
 		_started = true;
 		
-		sit();
+		setSitForced(false);
 		
 		synchronized (_players)
 		{
@@ -910,6 +910,8 @@ public class TvT implements EventTask
 					{
 						if (player.isSpawnProtected())
 							player.setSpawnProtection(false);
+						player.setIsInvul(false);
+						player.setStopArena(false);
 						player.setAttackP(false);
 						ThreadPool.schedule(() ->
 						{
@@ -917,6 +919,8 @@ public class TvT implements EventTask
 							{
 								if (player.isSpawnProtected())
 									player.setSpawnProtection(false);
+								player.setIsInvul(false);
+								player.setStopArena(false);
 								player.setAttackP(false);
 								Phantom_TvT.doCastlist(player);
 							}
@@ -1103,7 +1107,7 @@ public class TvT implements EventTask
 				final java.util.List<PhantomOld> toDespawn = new java.util.ArrayList<>();
 				synchronized (_players)
 				{
-					sit();
+					setSitForced(false);
 					
 					try (java.sql.Connection con = L2DatabaseFactory.getInstance().getConnection();
 						PreparedStatement statement = con.prepareStatement("UPDATE characters SET x=?, y=?, z=? WHERE char_name=?"))
@@ -1172,8 +1176,7 @@ public class TvT implements EventTask
 		@Override
 		public void run()
 		{
-			_log.info("Starting " + _eventName + "!");
-			_log.info("Matchs Are Restarted At Every: " + getIntervalBetweenMatchs() + " Minutes.");
+			_log.info("Starting " + _eventName + "! (Agendamento oficial via TVTStartTime)");
 			if (checkAutoEventStartJoinOk() && startJoin() && !_aborted)
 			{
 				if (_joinTime > 0)
@@ -1186,10 +1189,11 @@ public class TvT implements EventTask
 				}
 				if (startTeleport() && !_aborted)
 				{
-					waiter(30 * 1000); // 30 sec wait time until start fight after teleported
+					waitTeleportPhase(21 * 1000); // wait for 20s teleport (+1s buffer) before fight countdown
+					waiter(16 * 1000); // 15s -> 10s -> 3 -> 2 -> 1 till start fight (after teleport)
 					if (startEvent() && !_aborted)
 					{
-						_log.log(Level.WARNING, _eventName + ": waiting.....minutes for event time " + _eventTime);
+						_log.info("[TvT] Luta iniciada! Duracao: " + _eventTime + " min.");
 						
 						waiter(_eventTime * 60 * 1000); // minutes for event time
 						finishEvent();
@@ -1234,7 +1238,8 @@ public class TvT implements EventTask
 			}
 			if (startTeleport() && !_aborted)
 			{
-				waiter(1 * 60 * 1000); // 1 min wait time untill start fight after teleported
+				waitTeleportPhase(21 * 1000); // wait for 20s teleport (+1s buffer) before fight countdown
+				waiter(16 * 1000); // 15s -> 10s -> 3 -> 2 -> 1 till start fight (after teleport)
 				if (startEvent() && !_aborted)
 				{
 					waiter(_eventTime * 60 * 1000); // minutes for event time
@@ -1247,6 +1252,25 @@ public class TvT implements EventTask
 			}
 		}
 		
+	}
+	
+	/**
+	 * Waits silently until the scheduled teleport task completes, respecting abort.
+	 * @param interval duration in milliseconds
+	 */
+	protected static void waitTeleportPhase(long interval)
+	{
+		final long endTime = System.currentTimeMillis() + interval;
+		while (System.currentTimeMillis() < endTime && !_aborted)
+		{
+			try
+			{
+				Thread.sleep(250);
+			}
+			catch (InterruptedException ie)
+			{
+			}
+		}
 	}
 	
 	/**
@@ -1368,15 +1392,19 @@ public class TvT implements EventTask
 	
 	public static void sit()
 	{
-		if (_sitForced)
-			_sitForced = false;
-		else
-			_sitForced = true;
+		setSitForced(!_sitForced);
+	}
+	
+	public static void setSitForced(boolean freeze)
+	{
+		_sitForced = freeze;
 		
 		synchronized (_players)
 		{
 			for (Player player : _players)
 			{
+				if (player == null)
+					continue;
 				if (_sitForced)
 				{
 					player.stopMove(null);

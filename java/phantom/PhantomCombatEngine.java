@@ -101,6 +101,11 @@ public final class PhantomCombatEngine
 			cancelAndRelease(player);
 			return false;
 		}
+		if (mode == Mode.TVT)
+		{
+			player.setIsInvul(false);
+			player.setStopArena(false);
+		}
 		if (mode == Mode.CTF && (!player._inEventCTF || !CTF.is_started()))
 		{
 			cancelAndRelease(player);
@@ -232,6 +237,11 @@ public final class PhantomCombatEngine
 			if (dist >= 6000.0)
 				continue;
 			
+			// In TvT, only pick targets within effective combat range and clear LoS;
+			// otherwise fall through to best == null so GeoEngine.findPath advances around walls/gates.
+			if (mode == Mode.TVT && dist > 1400.0)
+				continue;
+			
 			double score = dist;
 			
 			if (candidate.isInvul())
@@ -252,7 +262,12 @@ public final class PhantomCombatEngine
 			if (score >= bestScore)
 				continue;
 			
-			if (dist > 1800.0 || !GeoEngine.getInstance().canSeeTarget(player, candidate))
+			if (mode == Mode.TVT)
+			{
+				if (!GeoEngine.getInstance().canSeeTarget(player, candidate))
+					continue;
+			}
+			else if (dist > 1800.0 || !GeoEngine.getInstance().canSeeTarget(player, candidate))
 				score += 1800.0;
 			
 			if (score < bestScore)
@@ -287,33 +302,65 @@ public final class PhantomCombatEngine
 						}
 					}
 				}
+				int goalX = 0, goalY = 0, goalZ = player.getZ();
+				boolean hasGoal = false;
+				
 				if (enemy != null)
 				{
-					player.setRunning();
-					player.getAI().setIntention(CtrlIntention.MOVE_TO, new com.l2jmega.gameserver.model.location.Location(
-						enemy.getX() + Rnd.get(-120, 120),
-						enemy.getY() + Rnd.get(-120, 120),
-						enemy.getZ()));
-					scheduleNext(player, () -> findAndEngage(player, mode), PhantomClassProfile.humanDelay(1200, 1800));
-					return false;
+					goalX = enemy.getX();
+					goalY = enemy.getY();
+					goalZ = enemy.getZ();
+					hasGoal = true;
+				}
+				else
+				{
+					final int myTeamIdx = TvT._teams.indexOf(player._teamNameTvT);
+					if (myTeamIdx >= 0 && TvT._teamsX.size() >= 2)
+					{
+						final int oppIdx = (myTeamIdx == 0) ? 1 : 0;
+						goalX = (TvT._teamsX.get(myTeamIdx) + TvT._teamsX.get(oppIdx)) / 2;
+						goalY = (TvT._teamsY.get(myTeamIdx) + TvT._teamsY.get(oppIdx)) / 2;
+						goalZ = (TvT._teamsZ.get(myTeamIdx) + TvT._teamsZ.get(oppIdx)) / 2;
+						hasGoal = true;
+					}
 				}
 				
-				// Fallback: advance directly toward opposing team spawn base in TvT
-				final int myTeamIdx = TvT._teams.indexOf(player._teamNameTvT);
-				if (myTeamIdx >= 0)
+				if (hasGoal)
 				{
-					for (int i = 0; i < TvT._teams.size() && i < TvT._teamsX.size(); i++)
+					final int pz = player.getZ();
+					final double dx = (goalX + Rnd.get(-180, 180)) - px;
+					final double dy = (goalY + Rnd.get(-180, 180)) - py;
+					final double dist = Math.hypot(dx, dy);
+					final double step = Math.min(1200.0, Math.max(1.0, dist));
+					final int stepX = px + (int) ((dx / Math.max(1.0, dist)) * step);
+					final int stepY = py + (int) ((dy / Math.max(1.0, dist)) * step);
+					com.l2jmega.gameserver.model.location.Location moveLoc = GeoEngine.getInstance().canMoveToTargetLoc(px, py, pz, stepX, stepY, goalZ);
+					
+					// If straight-line check is blocked by wall/pillar/Z-step, fall back to real pathfinding
+					if (moveLoc == null || Math.hypot(moveLoc.getX() - px, moveLoc.getY() - py) < 80.0)
 					{
-						if (i == myTeamIdx)
-							continue;
-						player.setRunning();
-						player.getAI().setIntention(CtrlIntention.MOVE_TO, new com.l2jmega.gameserver.model.location.Location(
-							TvT._teamsX.get(i) + Rnd.get(-180, 180),
-							TvT._teamsY.get(i) + Rnd.get(-180, 180),
-							TvT._teamsZ.get(i)));
-						scheduleNext(player, () -> findAndEngage(player, mode), PhantomClassProfile.humanDelay(1200, 1800));
-						return false;
+						final java.util.List<com.l2jmega.gameserver.model.location.Location> path = GeoEngine.getInstance().findPath(px, py, pz, goalX, goalY, goalZ, true);
+						if (path != null && !path.isEmpty())
+						{
+							for (com.l2jmega.gameserver.model.location.Location wp : path)
+							{
+								if (wp != null && Math.hypot(wp.getX() - px, wp.getY() - py) >= 60.0)
+								{
+									moveLoc = wp;
+									break;
+								}
+							}
+						}
 					}
+					
+					player.setRunning();
+					if (moveLoc != null && Math.hypot(moveLoc.getX() - px, moveLoc.getY() - py) >= 60.0)
+						player.getAI().setIntention(CtrlIntention.MOVE_TO, moveLoc);
+					else
+						player.rndWalkMonster();
+					
+					scheduleNext(player, () -> findAndEngage(player, mode), 800L);
+					return false;
 				}
 			}
 			
