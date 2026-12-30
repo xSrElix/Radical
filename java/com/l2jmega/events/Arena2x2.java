@@ -472,11 +472,15 @@ public class Arena2x2 implements Runnable
 		private static void onArenaMemberAttack(Player p, boolean val)
 		{
 			p.setArenaAttack(val);
-			if (val && p.isPhantom())
-				p.getAppearance().setVisible();
+			p.getAppearance().setVisible();
 			p.broadcastUserInfo();
 			if (val && p.isPhantom())
+			{
+				if (p.isSpawnProtected())
+					p.setSpawnProtection(false);
+				p.setAttackP(false);
 				phantom.PhantomCombatEngine.findAndEngage(p, phantom.PhantomCombatEngine.Mode.PVP);
+			}
 		}
 		
 		public void setArenaAttack(boolean val)

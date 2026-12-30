@@ -220,17 +220,21 @@ public final class PhantomEventBridge
 		
 		final int partiesToSpawn = Math.max(Config.PHANTOM_PARTY_ZONE_MIN_PARTIES, Config.PHANTOM_PARTY_ZONE_MAX_PARTIES);
 		final int partySize = Math.max(2, Math.min(9, Config.PHANTOM_PARTY_MAX_SIZE));
+		final List<com.l2jmega.gameserver.model.pledge.Clan> phantomClans = PhantomClanManager.getInstance().getPhantomClans();
 		int totalSpawned = 0;
 		
 		for (int pIdx = 0; pIdx < partiesToSpawn; pIdx++)
 		{
 			final int[] loc = Config.MONSTER_LOCS[pIdx % Config.MONSTER_LOCS_COUNT];
+			final com.l2jmega.gameserver.model.pledge.Clan partyClan = !phantomClans.isEmpty() ? phantomClans.get(pIdx % phantomClans.size()) : null;
 			final List<PhantomOld> members = new ArrayList<>(partySize);
 			for (int m = 0; m < partySize; m++)
 			{
-				final PhantomOld bot = spawnEventPhantom(loc[0], loc[1], loc[2]);
+				final PhantomOld bot = spawnEventPhantom(loc[0], loc[1], loc[2], partyClan == null);
 				if (bot == null)
 					continue;
+				if (partyClan != null)
+					PhantomClanManager.getInstance().assignSpecificClan(bot, partyClan);
 				_partyZoneSpawned.add(bot.getObjectId());
 				members.add(bot);
 				totalSpawned++;
@@ -247,6 +251,11 @@ public final class PhantomEventBridge
 	}
 	
 	private PhantomOld spawnEventPhantom(int x, int y, int z)
+	{
+		return spawnEventPhantom(x, y, z, true);
+	}
+	
+	private PhantomOld spawnEventPhantom(int x, int y, int z, boolean autoAssignClan)
 	{
 		try
 		{
@@ -285,7 +294,8 @@ public final class PhantomEventBridge
 			
 			phantom.spawnMe(x + Rnd.get(-60, 60), y + Rnd.get(-60, 60), z);
 			phantom.onPlayerEnter();
-			PhantomClanManager.getInstance().assignClanOnSpawn(phantom);
+			if (autoAssignClan)
+				PhantomClanManager.getInstance().assignClanOnSpawn(phantom);
 			PhantomClassProfile.maintainSummonerPet(phantom, profile);
 			phantom.heal();
 			

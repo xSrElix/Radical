@@ -908,11 +908,19 @@ public class TvT implements EventTask
 					
 					if (player.isPhantom())
 					{
+						if (player.isSpawnProtected())
+							player.setSpawnProtection(false);
+						player.setAttackP(false);
 						ThreadPool.schedule(() ->
 						{
 							if (player.isOnline() && !player.isDead() && TvT.is_started())
+							{
+								if (player.isSpawnProtected())
+									player.setSpawnProtection(false);
+								player.setAttackP(false);
 								Phantom_TvT.doCastlist(player);
-						}, Rnd.get(1500, 3500));
+							}
+						}, Rnd.get(800, 2200));
 					}
 				}
 			}

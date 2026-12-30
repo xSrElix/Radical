@@ -374,14 +374,15 @@ public class Arena1x1 implements Runnable
 			if (leader != null && leader.isOnline())
 			{
 				leader.setArenaAttack(val);
+				leader.getAppearance().setVisible();
+				leader.broadcastUserInfo();
 				if (val && leader.isPhantom())
 				{
-					leader.getAppearance().setVisible();
-					leader.broadcastUserInfo();
+					if (leader.isSpawnProtected())
+						leader.setSpawnProtection(false);
+					leader.setAttackP(false);
 					phantom.PhantomCombatEngine.findAndEngage(leader, phantom.PhantomCombatEngine.Mode.PVP);
 				}
-				else
-					leader.broadcastUserInfo();
 			}
 		}
 		

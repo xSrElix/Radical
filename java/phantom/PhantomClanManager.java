@@ -289,6 +289,18 @@ public final class PhantomClanManager
 		attachPhantomToClan(phantom, chosen);
 	}
 	
+	/**
+	 * Assigns a Phantom to a specific managed clan (used to keep PartyZone L2Parties cohesive by clan).
+	 */
+	public void assignSpecificClan(PhantomOld phantom, Clan clan)
+	{
+		if (!Config.ENABLE_PHANTOM_CLANS || phantom == null || clan == null || !isPhantomClan(clan.getClanId()))
+			return;
+		if (phantom.getClan() != null)
+			return;
+		attachPhantomToClan(phantom, clan);
+	}
+	
 	private void attachPhantomToClan(PhantomOld phantom, Clan clan)
 	{
 		final int clanId = clan.getClanId();

@@ -51,9 +51,14 @@ public final class PhantomCombatEngine
 	
 	public static boolean isValidPvpTarget(final Player player, final Player candidate)
 	{
-		if (player == null || candidate == null || candidate == player || candidate.isDead() || candidate.isSpawnProtected() || candidate.isPhantomAntBot())
+		if (player == null || candidate == null || candidate == player || candidate.isDead() || candidate.isPhantomAntBot())
 			return false;
 		if (candidate.isGM() && candidate.getAppearance().getInvisible())
+			return false;
+		// Tournament Arena: allow fighting opponent even without PvP flag/karma/spawn protection
+		if (player.isArenaAttack() && candidate.isArenaAttack())
+			return !PhantomClassProfile.isAlly(player, candidate);
+		if (candidate.isSpawnProtected())
 			return false;
 		if (candidate.getPvpFlag() <= 0 && candidate.getKarma() <= 0)
 			return false;
@@ -64,7 +69,7 @@ public final class PhantomCombatEngine
 	
 	public static boolean isValidTvtTarget(final Player player, final Player candidate)
 	{
-		if (player == null || candidate == null || candidate == player || candidate.isDead() || candidate.isSpawnProtected() || candidate.isPhantomAntBot())
+		if (player == null || candidate == null || candidate == player || candidate.isDead() || candidate.isPhantomAntBot())
 			return false;
 		if (candidate.getAppearance().getInvisible())
 			return false;
@@ -75,7 +80,7 @@ public final class PhantomCombatEngine
 	
 	public static boolean isValidCtfTarget(final Player player, final Player candidate)
 	{
-		if (player == null || candidate == null || candidate == player || candidate.isDead() || candidate.isSpawnProtected() || candidate.isPhantomAntBot())
+		if (player == null || candidate == null || candidate == player || candidate.isDead() || candidate.isPhantomAntBot())
 			return false;
 		if (candidate.getAppearance().getInvisible())
 			return false;
@@ -119,13 +124,22 @@ public final class PhantomCombatEngine
 			return false;
 		}
 		
-		// 1. Carrying enemy flag -> sprint straight to own base flag to score
+		// 1. Carrying enemy flag -> deliver via processInFlagRange() when in range, else sprint straight to own base
 		if (player._haveFlagCTF && myTeamIdx < CTF._flagsX.size())
 		{
-			player.setRunning();
-			player.getAI().setIntention(CtrlIntention.MOVE_TO, new com.l2jmega.gameserver.model.location.Location(
-				CTF._flagsX.get(myTeamIdx), CTF._flagsY.get(myTeamIdx), CTF._flagsZ.get(myTeamIdx)));
-			scheduleNext(player, () -> findAndEngage(player, Mode.CTF), PhantomClassProfile.humanDelay(900, 1400));
+			final int fx = CTF._flagsX.get(myTeamIdx);
+			final int fy = CTF._flagsY.get(myTeamIdx);
+			final int fz = CTF._flagsZ.get(myTeamIdx);
+			if (player.isInsideRadius(fx, fy, fz, 150, false, false))
+			{
+				CTF.processInFlagRange(player);
+			}
+			else
+			{
+				player.setRunning();
+				player.getAI().setIntention(CtrlIntention.MOVE_TO, new com.l2jmega.gameserver.model.location.Location(fx, fy, fz));
+			}
+			scheduleNext(player, () -> findAndEngage(player, Mode.CTF), PhantomClassProfile.humanDelay(750, 1200));
 			return true;
 		}
 		
@@ -143,22 +157,41 @@ public final class PhantomCombatEngine
 			}
 		}
 		
-		// 3. Prioritise enemy flag capture or escort ally carrier based on PhantomCTFFlagPriority
+		// 3. If already inside enemy flag range and flag is at base, capture it immediately
+		for (int i = 0; i < CTF._teams.size() && i < CTF._flagsX.size(); i++)
+		{
+			if (i == myTeamIdx)
+				continue;
+			final int ex = CTF._flagsX.get(i);
+			final int ey = CTF._flagsY.get(i);
+			final int ez = CTF._flagsZ.get(i);
+			if (i < CTF._flagsTaken.size() && !CTF._flagsTaken.get(i) && player.isInsideRadius(ex, ey, ez, 150, false, false))
+			{
+				CTF.processInFlagRange(player);
+				scheduleNext(player, () -> findAndEngage(player, Mode.CTF), PhantomClassProfile.humanDelay(700, 1100));
+				return true;
+			}
+		}
+		
+		// 4. Prioritise running to enemy flag based on PhantomCTFFlagPriority
 		if (Rnd.get(100) < Config.PHANTOM_CTF_FLAG_PRIORITY)
 		{
 			for (int i = 0; i < CTF._teams.size() && i < CTF._flagsX.size(); i++)
 			{
 				if (i == myTeamIdx)
 					continue;
-				player.setRunning();
-				player.getAI().setIntention(CtrlIntention.MOVE_TO, new com.l2jmega.gameserver.model.location.Location(
-					CTF._flagsX.get(i) + Rnd.get(-60, 60), CTF._flagsY.get(i) + Rnd.get(-60, 60), CTF._flagsZ.get(i)));
-				scheduleNext(player, () -> findAndEngage(player, Mode.CTF), PhantomClassProfile.humanDelay(1200, 1800));
-				return true;
+				if (i < CTF._flagsTaken.size() && !CTF._flagsTaken.get(i))
+				{
+					player.setRunning();
+					player.getAI().setIntention(CtrlIntention.MOVE_TO, new com.l2jmega.gameserver.model.location.Location(
+						CTF._flagsX.get(i) + Rnd.get(-60, 60), CTF._flagsY.get(i) + Rnd.get(-60, 60), CTF._flagsZ.get(i)));
+					scheduleNext(player, () -> findAndEngage(player, Mode.CTF), PhantomClassProfile.humanDelay(1000, 1600));
+					return true;
+				}
 			}
 		}
 		
-		// 4. Otherwise engage nearest enemy player in CTF
+		// 5. Otherwise engage nearest enemy player in CTF
 		return findAndEngagePlayerTarget(player, Mode.CTF);
 	}
 	
@@ -264,6 +297,24 @@ public final class PhantomCombatEngine
 					scheduleNext(player, () -> findAndEngage(player, mode), PhantomClassProfile.humanDelay(1200, 1800));
 					return false;
 				}
+				
+				// Fallback: advance directly toward opposing team spawn base in TvT
+				final int myTeamIdx = TvT._teams.indexOf(player._teamNameTvT);
+				if (myTeamIdx >= 0)
+				{
+					for (int i = 0; i < TvT._teams.size() && i < TvT._teamsX.size(); i++)
+					{
+						if (i == myTeamIdx)
+							continue;
+						player.setRunning();
+						player.getAI().setIntention(CtrlIntention.MOVE_TO, new com.l2jmega.gameserver.model.location.Location(
+							TvT._teamsX.get(i) + Rnd.get(-180, 180),
+							TvT._teamsY.get(i) + Rnd.get(-180, 180),
+							TvT._teamsZ.get(i)));
+						scheduleNext(player, () -> findAndEngage(player, mode), PhantomClassProfile.humanDelay(1200, 1800));
+						return false;
+					}
+				}
 			}
 			
 			player.stopMove(null);
@@ -319,13 +370,13 @@ public final class PhantomCombatEngine
 			activeTarget = (priority != null && isValidPvpTarget(phantom, priority)) ? priority : target;
 		
 		if (activeTarget == null || !activeTarget.isOnline() || activeTarget.isDead()
-			|| (mode == Mode.PVP && ((activeTarget._inEventTvT && TvT.is_started()) || (activeTarget._inEventCTF && CTF.is_started())))
-			|| PhantomClassProfile.shouldSwitchTarget(phantom, activeTarget))
+			|| (mode == Mode.PVP && !phantom.isArenaAttack() && ((activeTarget._inEventTvT && TvT.is_started()) || (activeTarget._inEventCTF && CTF.is_started())))
+			|| (!phantom.isArenaAttack() && PhantomClassProfile.shouldSwitchTarget(phantom, activeTarget)))
 		{
 			PhantomClassProfile.releaseTarget(phantom);
 			phantom.stopMove(null);
 			phantom.setTarget(null);
-			scheduleNext(phantom, () -> findAndEngage(phantom, mode), PhantomClassProfile.humanDelay(350, 850));
+			scheduleNext(phantom, () -> findAndEngage(phantom, mode), phantom.isArenaAttack() ? PhantomClassProfile.humanDelay(350, 600) : PhantomClassProfile.humanDelay(350, 850));
 			return;
 		}
 		

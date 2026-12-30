@@ -3280,20 +3280,19 @@ public class Player extends Playable
 	 */
 	public void closeNetConnection(boolean closeClient)
 	{
+		if (isPhantom())
+			return;
 		L2GameClient client = _client;
 		if (client != null)
 		{
-			if (client.isDetached() && !isPhantom())
+			if (client.isDetached())
 				client.cleanMe(true);
-			else
+			else if (client.getConnection() != null && !client.getConnection().isClosed())
 			{
-				if (!client.getConnection().isClosed())
-				{
-					if (closeClient)
-						client.close(LeaveWorld.STATIC_PACKET);
-					else
-						client.close(ServerClose.STATIC_PACKET);
-				}
+				if (closeClient)
+					client.close(LeaveWorld.STATIC_PACKET);
+				else
+					client.close(ServerClose.STATIC_PACKET);
 			}
 		}
 	}
@@ -4306,17 +4305,15 @@ public class Player extends Playable
 							
 							if (isPhantom())
 							{
-								ThreadPool.schedule(new Runnable()
+								ThreadPool.schedule(() ->
 								{
-									@Override
-									public void run()
-									{
-										if (isSpawnProtected())
-											setSpawnProtection(false);
-										
-										starAttack();
-									}
-								}, Rnd.get(3000, 4000));
+									if (!isOnline() || isDead() || !TvT.is_started())
+										return;
+									if (isSpawnProtected())
+										setSpawnProtection(false);
+									setAttackP(false);
+									Phantom_TvT.doCastlist(Player.this);
+								}, Rnd.get(1200, 2500));
 							}
 						}
 					}
@@ -4353,17 +4350,15 @@ public class Player extends Playable
 									
 									if (isPhantom())
 									{
-										ThreadPool.schedule(new Runnable()
+										ThreadPool.schedule(() ->
 										{
-											@Override
-											public void run()
-											{
-												if (isSpawnProtected())
-													setSpawnProtection(false);
-												
-												starAttack();
-											}
-										}, Rnd.get(3000, 4000));
+											if (!isOnline() || isDead() || !CTF.is_started())
+												return;
+											if (isSpawnProtected())
+												setSpawnProtection(false);
+											setAttackP(false);
+											phantom.PhantomCombatEngine.findAndEngage(Player.this, phantom.PhantomCombatEngine.Mode.CTF);
+										}, Rnd.get(1200, 2500));
 									}
 								}
 								else if (CTF.is_teleport())

@@ -901,22 +901,6 @@ public class CTF implements EventTask
 	protected static void afterTeleportOperations()
 	{
 		spawnAllFlags();
-		
-		// Start CTF AI for all participating Phantoms
-		synchronized (_players)
-		{
-			for (Player player : _players)
-			{
-				if (player != null && player.isOnline() && player.isPhantom())
-				{
-					ThreadPool.schedule(() ->
-					{
-						if (player.isOnline() && !player.isDead() && CTF.is_started())
-							phantom.PhantomCombatEngine.findAndEngage(player, phantom.PhantomCombatEngine.Mode.CTF);
-					}, Rnd.get(1500, 3500));
-				}
-			}
-		}
 	}
 	
 	/**
@@ -964,6 +948,23 @@ public class CTF implements EventTask
 					
 					if (player.getMountType() != 0)
 						player.dismount();
+					
+					if (player.isPhantom())
+					{
+						if (player.isSpawnProtected())
+							player.setSpawnProtection(false);
+						player.setAttackP(false);
+						ThreadPool.schedule(() ->
+						{
+							if (player.isOnline() && !player.isDead() && CTF.is_started())
+							{
+								if (player.isSpawnProtected())
+									player.setSpawnProtection(false);
+								player.setAttackP(false);
+								phantom.PhantomCombatEngine.findAndEngage(player, phantom.PhantomCombatEngine.Mode.CTF);
+							}
+						}, Rnd.get(800, 2200));
+					}
 				}
 			}
 		}
@@ -3166,6 +3167,8 @@ public class CTF implements EventTask
 	 */
 	public static void processInFlagRange(final Player _player)
 	{
+		if (_player == null || !_player.isOnline() || !_player._inEventCTF)
+			return;
 		try
 		{
 			for (final String team : _teams)
@@ -3206,63 +3209,11 @@ public class CTF implements EventTask
 							Announce("Team: " + Statistics + " - Flags taken: " + _flag);
 						}
 						
-						ThreadPool.schedule(new Runnable()
-						{
-							@Override
-							public void run()
-							{
-								Announcement.AnnounceEvents(""+Config.NAME_CTF+" The teams were repositioned at their bases..");
-								
-								for (final Player player : World.getInstance().getPlayers())
-								{
-									if (player != null && player.isOnline() && player._inEventCTF)
-									{
-										if (player.isDead())
-											player.doRevive();
-										
-										final int offset = Config.CTF_SPAWN_OFFSET;
-										player.teleToLocation(_teamsX.get(_teams.indexOf(player._teamNameCTF)) + Rnd.get(-offset, offset), _teamsY.get(_teams.indexOf(player._teamNameCTF)) + Rnd.get(-offset, offset), _teamsZ.get(_teams.indexOf(player._teamNameCTF)), 0);
-										
-										if (Config.CTF_ON_START_REMOVE_ALL_EFFECTS)
-											player.stopAllEffects();
-										
-										player.add_buff_event();
-										player._reuseTimeStamps.clear();
-										player.getDisabledSkills().clear();
-										player.sendPacket(new SkillCoolTime(player));
-										
-										player.stopMove(null);
-										player.setIsInvul(true);
-										player.setStopArena(true);
-										
-										if (player._haveFlagCTF)
-											removeFlagFromPlayer(player);				
-	
-									}
-								}
-								
-								spawnFlag(_player._teamNameHaveFlagCTF);
-																
-								stop_batte(20 * 1000);
-								
-								if (_started)
-								{
-									synchronized (_players)
-									{
-										for (Player player : _players)
-										{
-											if (player == null)
-												continue;
-											if (Config.SCREN_MSG)
-												player.sendPacket(new ExShowScreenMessage("Capture the Flags!!", 3 * 1000, ExShowScreenMessage.SMPOS.MIDDLE_LEFT, false));
-											player.setIsInvul(false);
-											player.setStopArena(false);
-										}
-									}
-								}
-								
-							}
-						}, 1500);
+						// Continuous CTF flow: respawn enemy flag immediately without freezing/teleporting teams
+						final String enemyTeamName = _player._teamNameHaveFlagCTF;
+						_player._teamNameHaveFlagCTF = null;
+						if (enemyTeamName != null)
+							spawnFlag(enemyTeamName);
 						
 					}
 				}

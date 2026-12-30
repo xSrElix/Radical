@@ -144,15 +144,26 @@ public class BossEvent
         bossId = Rnd.get(Config.BOSS_EVENT_BOSS_LIST);
         bossName = NpcTable.getInstance().getTemplate(bossId).getName();
 
-        for (Player p : eventPlayers)
+        final Location targetLoc = loc;
+        ThreadPool.schedule(() ->
         {
-            if (p != null && p.isOnline())
-                ThreadPool.schedule(() ->
+            for (Player p : eventPlayers)
+            {
+                if (p == null || !p.isOnline())
+                    continue;
+                if (p.isDead())
+                    p.doRevive();
+                p.teleToLocation(targetLoc, 300);
+                p.getAppearance().setVisible();
+                p.broadcastUserInfo();
+                if (p.isPhantom())
                 {
-                    if (p.isOnline())
-                        p.teleToLocation(loc, 300);
-                }, Config.BOSS_EVENT_TIME_TO_TELEPORT_PLAYERS * 1000L);
-        }
+                    if (p.isSpawnProtected())
+                        p.setSpawnProtection(false);
+                    p.setAttackP(false);
+                }
+            }
+        }, Config.BOSS_EVENT_TIME_TO_TELEPORT_PLAYERS * 1000L);
 
         ThreadPool.schedule(this::startFight, (Config.BOSS_EVENT_TIME_TO_TELEPORT_PLAYERS + Config.BOSS_EVENT_TIME_TO_WAIT) * 1000L);
     }
@@ -185,8 +196,17 @@ public class BossEvent
             final com.l2jmega.gameserver.model.actor.Npc spawnedBoss = bossSpawn.getNpc();
             for (Player p : eventPlayers)
             {
-                if (p != null && p.isOnline() && p.isPhantom() && !p.isDead())
+                if (p != null && p.isOnline() && p.isPhantom())
                 {
+                    if (p.isDead())
+                        p.doRevive();
+                    if (loc != null && !p.isInsideRadius(loc.getX(), loc.getY(), loc.getZ(), 1200, false, false))
+                        p.teleToLocation(loc, 250);
+                    p.getAppearance().setVisible();
+                    p.broadcastUserInfo();
+                    if (p.isSpawnProtected())
+                        p.setSpawnProtection(false);
+                    p.setAttackP(false);
                     p.setTarget(spawnedBoss);
                     phantom.PhantomCombatEngine.findAndEngage(p, phantom.PhantomCombatEngine.Mode.FARM);
                 }
@@ -210,30 +230,30 @@ public class BossEvent
     {
         started = false;
 
-        // === ANÚNCIOS FINAIS BONITOS E CLÁSSICOS ===
-        NextBossEvent.announce("§cBoss Event has ended! Thanks for participating!");
+        // === ANÚNCIOS FINAIS LIMPOS (SEM §) ===
+        NextBossEvent.announce("Boss Event has ended! Thanks for participating!");
 
         if (bossKilled)
         {
-            NextBossEvent.announce("§eThe boss " + bossName + " has been defeated!");
+            NextBossEvent.announce("The boss " + bossName + " has been defeated!");
             
             if (Config.BOSS_EVENT_REWARD_LAST_ATTACKER && lastAttacker != null)
-                NextBossEvent.announce("§eLast Hit: §a" + lastAttacker.getName());
+                NextBossEvent.announce("Last Hit: " + lastAttacker.getName());
 
             if (Config.BOSS_EVENT_REWARD_MAIN_DAMAGE_DEALER)
             {
                 Player top = getMainDamageDealer();
                 if (top != null && top.getBossEventDamage() > 0)
-                    NextBossEvent.announce("§eTop Damage: §a" + top.getName() + " §e(" + top.getBossEventDamage() + " damage)");
+                    NextBossEvent.announce("Top Damage: " + top.getName() + " (" + top.getBossEventDamage() + " damage)");
             }
         }
         else
         {
-            NextBossEvent.announce("§eThe boss escaped! No one was strong enough!");
+            NextBossEvent.announce("The boss escaped! No one was strong enough!");
         }
 
         // === PRÓXIMO EVENTO ===
-        NextBossEvent.announce("§eNext Boss Event in §a" + NextBossEvent.getTimeRemaining());
+        NextBossEvent.announce("Next Boss Event in " + NextBossEvent.getTimeRemaining());
 
         // === REAGENDAR PRÓXIMO EVENTO AUTOMÁTICO (ESSENCIAL!) ===
         NextBossEvent.getInstance().startCalculationOfNextEventTime();
@@ -252,18 +272,26 @@ public class BossEvent
         if (despawnBoss != null)
             despawnBoss.cancel(true);
 
-        // === TELEPORTE DE VOLTA ===
+        // === TELEPORTE DE VOLTA E DESPAWN ASSÍNCRONO DOS BOTS ===
         ThreadPool.schedule(() ->
         {
+            final List<phantom.PhantomOld> toDespawn = new ArrayList<>();
             try
             {
                 for (Player p : eventPlayers)
                 {
                     if (p != null && p.isOnline())
                     {
-                        if (p.isDead())
-                            p.doRevive();
-                        p.teleToLocation(new Location(83374, 148081, -3407), 300);
+                        if (p.isPhantom())
+                        {
+                            toDespawn.add((phantom.PhantomOld) p);
+                        }
+                        else
+                        {
+                            if (p.isDead())
+                                p.doRevive();
+                            p.teleToLocation(new Location(83374, 148081, -3407), 300);
+                        }
                     }
                 }
             }
@@ -274,7 +302,23 @@ public class BossEvent
                 lastAttacker = null;
                 setState(EventState.INACTIVE);
             }
+            if (!toDespawn.isEmpty())
+                despawnBatchAsync(toDespawn, 0);
         }, Config.BOSS_EVENT_TIME_TO_TELEPORT_PLAYERS * 1000L);
+    }
+    
+    private static void despawnBatchAsync(final List<phantom.PhantomOld> phantoms, final int startIndex)
+    {
+        final int batchSize = 5;
+        final int endIndex = Math.min(phantoms.size(), startIndex + batchSize);
+        for (int i = startIndex; i < endIndex; i++)
+        {
+            final phantom.PhantomOld p = phantoms.get(i);
+            if (p != null && p.isOnline())
+                p.despawnPlayer();
+        }
+        if (endIndex < phantoms.size())
+            ThreadPool.schedule(() -> despawnBatchAsync(phantoms, endIndex), 150L);
     }
 
     public Player getMainDamageDealer()
@@ -320,8 +364,8 @@ public class BossEvent
 
     public void announce(String msg, boolean screen)
     {
-        CreatureSay cs = new CreatureSay(0, Say2.CRITICAL_ANNOUNCE, "", msg);
-        for (Player p : eventPlayers)
+        final CreatureSay cs = new CreatureSay(0, Say2.CRITICAL_ANNOUNCE, "Boss Event", msg);
+        for (Player p : com.l2jmega.gameserver.model.World.getInstance().getPlayers())
         {
             if (p != null && p.isOnline())
                 p.sendPacket(cs);
@@ -360,8 +404,13 @@ public class BossEvent
 
             if (secs == timeInSeconds)
             {
-                int min = secs / 60;
-                msg = min == 1 ? "Registration time: 1 minute!" : "Registration time: " + min + " minutes!";
+                if (secs >= 60)
+                {
+                    int min = secs / 60;
+                    msg = min == 1 ? "Time remaining: 1 minute!" : "Time remaining: " + min + " minutes!";
+                }
+                else
+                    msg = "Time remaining: " + secs + " seconds!";
             }
             else if (secs == 300) msg = "5 minutes until teleport!";
             else if (secs == 180) msg = "3 minutes until teleport!";
@@ -372,7 +421,7 @@ public class BossEvent
             else if (secs <= 5)   msg = secs + " seconds until teleport!";
 
             if (msg != null)
-                announce("§e" + msg, screen);
+                announce(msg, screen);
 
         }, 1000, 1000);
     }
