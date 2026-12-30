@@ -209,6 +209,8 @@ public class Phantom_Farm
 	{
 		public static void spawnfarm1()
 		{
+			if (Config.PHANTOM_CONSOLE_LOGS && Config.COUNT_FARM_TOTAL > 0)
+				_log.info("[Phantom][Farm] Iniciando spawn de " + Config.COUNT_FARM_TOTAL + " bots (pool de 23 classes).");
 			spawnNext(Config.COUNT_FARM_TOTAL);
 		}
 		
@@ -633,6 +635,8 @@ public class Phantom_Farm
 	
 	public static int getRandomClan()
 	{
+		if (Config.LIST_CLAN_ID == null || Config.LIST_CLAN_ID.isEmpty())
+			return 0;
 		return Config.LIST_CLAN_ID.get(Rnd.get(Config.LIST_CLAN_ID.size()));
 	}
 	

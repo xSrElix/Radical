@@ -43,7 +43,8 @@ public final class PhantomPartyManager
 		
 		final long intervalMs = Config.PHANTOM_PARTY_FORM_INTERVAL * 1000L;
 		_formTask = ThreadPool.scheduleAtFixedRate(this::formPartiesTick, intervalMs, intervalMs);
-		_log.info("PhantomPartyManager: started with interval=" + Config.PHANTOM_PARTY_FORM_INTERVAL + "s, maxSize=" + Config.PHANTOM_PARTY_MAX_SIZE);
+		if (Config.PHANTOM_CONSOLE_LOGS)
+			_log.info("[Phantom][Party] Iniciado (intervalo=" + Config.PHANTOM_PARTY_FORM_INTERVAL + "s, maxSize=" + Config.PHANTOM_PARTY_MAX_SIZE + ").");
 	}
 	
 	public void registerPhantom(PhantomOld phantom)
@@ -129,6 +130,8 @@ public final class PhantomPartyManager
 				if (member.isOnline() && member.getParty() == null)
 					party.addPartyMember(member);
 			}
+			if (Config.PHANTOM_DEBUG_LOGS)
+				_log.info("[Phantom][Party] Party formada (lider=" + leader.getName() + ", membros=" + members.size() + ").");
 		}
 	}
 	

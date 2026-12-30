@@ -59,7 +59,8 @@ public final class PhantomSiegeManager
 			return;
 		
 		_siegeTask = ThreadPool.scheduleAtFixedRate(this::siegeTick, 15000L, 10000L);
-		_log.info("PhantomSiegeManager: started (canCaptureCastle=" + Config.PHANTOM_SIEGE_CAN_CAPTURE_CASTLE + ").");
+		if (Config.PHANTOM_CONSOLE_LOGS)
+			_log.info("[Phantom][Siege] Iniciado (canCaptureCastle=" + Config.PHANTOM_SIEGE_CAN_CAPTURE_CASTLE + ").");
 	}
 	
 	public void onPhantomDespawn(PhantomOld phantom)
@@ -134,11 +135,15 @@ public final class PhantomSiegeManager
 			{
 				siege.registerClan(clan, SiegeSide.ATTACKER);
 				attCount++;
+				if (Config.PHANTOM_CONSOLE_LOGS)
+					_log.info("[Phantom][Siege] Clan " + clan.getName() + " registrado como ATTACKER em " + castle.getName() + ".");
 			}
 			else if (castle.getOwnerId() > 0 && defCount < Config.PHANTOM_SIEGE_MAX_DEFENDER_CLANS)
 			{
 				siege.registerClan(clan, SiegeSide.DEFENDER);
 				defCount++;
+				if (Config.PHANTOM_CONSOLE_LOGS)
+					_log.info("[Phantom][Siege] Clan " + clan.getName() + " registrado como DEFENDER em " + castle.getName() + ".");
 			}
 		}
 	}

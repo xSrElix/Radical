@@ -176,6 +176,8 @@ public class Phantom_Attack
 	{
 		public static void spawnArchmage()
 		{
+			if (Config.PHANTOM_CONSOLE_LOGS && Config.COUNT_PVP_TOTAL > 0)
+				_log.info("[Phantom][PvP] Iniciando spawn de " + Config.COUNT_PVP_TOTAL + " bots (pool de 23 classes).");
 			spawnNext(Config.COUNT_PVP_TOTAL);
 		}
 		
@@ -622,6 +624,8 @@ public class Phantom_Attack
 	
 	public static int getRandomClan()
 	{
+		if (Config.LIST_CLAN_ID == null || Config.LIST_CLAN_ID.isEmpty())
+			return 0;
 		return Config.LIST_CLAN_ID.get(Rnd.get(Config.LIST_CLAN_ID.size()));
 	}
 	

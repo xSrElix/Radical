@@ -78,7 +78,8 @@ public final class PhantomClanManager
 		
 		applyConfiguredAlliances();
 		_initialized = true;
-		_log.info("PhantomClanManager: initialized " + managedClans.size() + " real phantom clans.");
+		if (Config.PHANTOM_CONSOLE_LOGS)
+			_log.info("[Phantom][Clan] " + managedClans.size() + " clans reais inicializados.");
 	}
 	
 	private Clan createSafePhantomClan(String clanName)

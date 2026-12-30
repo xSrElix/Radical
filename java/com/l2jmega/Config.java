@@ -1705,6 +1705,8 @@ public final class Config
 	public static int PHANTOM_TARGET_SWITCH_CHANCE = 18;
 	public static int PHANTOM_MAGE_DC_CHANCE = 50;
 	public static boolean PHANTOM_KITING_ENABLED = true;
+	public static boolean PHANTOM_CONSOLE_LOGS = true;
+	public static boolean PHANTOM_DEBUG_LOGS = false;
 	
 	// Phantom Ecosystem (Clans, Ally, Party, RaidBoss, Events, Siege)
 	public static boolean ENABLE_PHANTOM_CLANS = false;
@@ -5647,122 +5649,160 @@ public final class Config
 		return auxReturn;
 	}
 	
+	private static int parseIntSafe(String raw, int defaultValue)
+	{
+		if (raw == null)
+			return defaultValue;
+		final String trimmed = raw.trim();
+		if (trimmed.isEmpty())
+			return defaultValue;
+		try
+		{
+			return Integer.parseInt(trimmed);
+		}
+		catch (NumberFormatException e)
+		{
+			return defaultValue;
+		}
+	}
+	
+	private static float parseFloatSafe(String raw, float defaultValue)
+	{
+		if (raw == null)
+			return defaultValue;
+		final String trimmed = raw.trim();
+		if (trimmed.isEmpty())
+			return defaultValue;
+		try
+		{
+			return Float.parseFloat(trimmed);
+		}
+		catch (NumberFormatException e)
+		{
+			return defaultValue;
+		}
+	}
+	
+	private static List<Integer> parseIntListSafe(String raw, int defaultIfEmpty)
+	{
+		final List<Integer> list = new ArrayList<>();
+		if (raw != null && !raw.trim().isEmpty())
+		{
+			for (String part : raw.split(","))
+			{
+				final String trimmed = part.trim();
+				if (trimmed.isEmpty())
+					continue;
+				try
+				{
+					list.add(Integer.parseInt(trimmed));
+				}
+				catch (NumberFormatException ignored)
+				{
+				}
+			}
+		}
+		if (list.isEmpty() && defaultIfEmpty >= 0)
+			list.add(defaultIfEmpty);
+		return list;
+	}
+	
+	private static ArrayList<String> parseStringListSafe(String raw, String defaultIfEmpty)
+	{
+		final ArrayList<String> list = new ArrayList<>();
+		if (raw != null && !raw.trim().isEmpty())
+		{
+			for (String part : raw.split(","))
+			{
+				final String trimmed = part.trim();
+				if (!trimmed.isEmpty())
+					list.add(trimmed);
+			}
+		}
+		if (list.isEmpty() && defaultIfEmpty != null && !defaultIfEmpty.isEmpty())
+			list.add(defaultIfEmpty);
+		return list;
+	}
+	
 	/**
 	 * Loads Phantom settings.
 	 */
 	private static final void load_Phantom()
 	{
 		final ExProperties Phanton = initProperties(PHANTOM_FILE);
-		WALK_PHANTOM_TOWN = Boolean.parseBoolean(Phanton.getProperty("Town_PhantomWalkRandom", "False"));
-		WALK_PHANTOM_TOWN2 = Boolean.parseBoolean(Phanton.getProperty("Town_PhantomWalkNPCs", "False"));
-		ALLOW_PHANTOM_PLAYERS = Boolean.parseBoolean(Phanton.getProperty("AllowPhantom", "False"));
-		ALLOW_PHANTOM_PLAYERS_FARM = Boolean.parseBoolean(Phanton.getProperty("AllowPhantomFarm", "False"));
-		ALLOW_PHANTOM_PLAYERS_MASS_PVP = Boolean.parseBoolean(Phanton.getProperty("AllowPhantom_Mass_PvP", "False"));
-		ALLOW_PHANTOM_PLAYERS_PVPEVENT = Boolean.parseBoolean(Phanton.getProperty("AllowPhantomPvPEvent", "False"));
-		ALLOW_PHANTOM_PLAYERS_TVT = Boolean.parseBoolean(Phanton.getProperty("AllowPhantomTvT", "False"));
-		ALLOW_PHANTOM_PLAYERS_EFFECT_SHOT = Boolean.parseBoolean(Phanton.getProperty("Effect_CP_And_Shots", "False"));
+		WALK_PHANTOM_TOWN = Boolean.parseBoolean(Phanton.getProperty("Town_PhantomWalkRandom", "False").trim());
+		WALK_PHANTOM_TOWN2 = Boolean.parseBoolean(Phanton.getProperty("Town_PhantomWalkNPCs", "False").trim());
+		ALLOW_PHANTOM_PLAYERS = Boolean.parseBoolean(Phanton.getProperty("AllowPhantom", "False").trim());
+		ALLOW_PHANTOM_PLAYERS_FARM = Boolean.parseBoolean(Phanton.getProperty("AllowPhantomFarm", "False").trim());
+		ALLOW_PHANTOM_PLAYERS_MASS_PVP = Boolean.parseBoolean(Phanton.getProperty("AllowPhantom_Mass_PvP", "False").trim());
+		ALLOW_PHANTOM_PLAYERS_PVPEVENT = Boolean.parseBoolean(Phanton.getProperty("AllowPhantomPvPEvent", "False").trim());
+		ALLOW_PHANTOM_PLAYERS_TVT = Boolean.parseBoolean(Phanton.getProperty("AllowPhantomTvT", "False").trim());
+		ALLOW_PHANTOM_PLAYERS_EFFECT_SHOT = Boolean.parseBoolean(Phanton.getProperty("Effect_CP_And_Shots", "False").trim());
 		
-		PHANTOM_CHANCE_SIT = Integer.parseInt(Phanton.getProperty("Phantom_Chance_sitDown", "10"));
+		PHANTOM_CHANCE_SIT = parseIntSafe(Phanton.getProperty("Phantom_Chance_sitDown", "10"), 10);
 		
-		PHANTOM_DISCONNETC_DELAY = TimeUnit.MINUTES.toMillis(Integer.parseInt(Phanton.getProperty("pvp_disconect", "15")));
+		PHANTOM_DISCONNETC_DELAY = TimeUnit.MINUTES.toMillis(Math.max(1, parseIntSafe(Phanton.getProperty("pvp_disconect", "15"), 15)));
 		
-		DISCONNETC_DELAY = TimeUnit.MINUTES.toMillis(Integer.parseInt(Phanton.getProperty("town_disconect", "15")));
+		DISCONNETC_DELAY = TimeUnit.MINUTES.toMillis(Math.max(1, parseIntSafe(Phanton.getProperty("town_disconect", "15"), 15)));
 		
-		FARM_DISCONNETC_DELAY = TimeUnit.MINUTES.toMillis(Integer.parseInt(Phanton.getProperty("farm_disconect", "15")));
+		FARM_DISCONNETC_DELAY = TimeUnit.MINUTES.toMillis(Math.max(1, parseIntSafe(Phanton.getProperty("farm_disconect", "15"), 15)));
 		
-		PHANTOM_PLAYERS_ARGUMENT_ANIM = Boolean.parseBoolean(Phanton.getProperty("PhantomArgumentAnimation", "True"));
+		PHANTOM_PLAYERS_ARGUMENT_ANIM = Boolean.parseBoolean(Phanton.getProperty("PhantomArgumentAnimation", "True").trim());
 		
-		String[] arrayOfString1 = Phanton.getProperty("FakeEnchant", "0,14").split(",");
-		PHANTOM_PLAYERS_ENCHANT_MIN = Integer.parseInt(arrayOfString1[0]);
-		PHANTOM_PLAYERS_ENCHANT_MAX = Integer.parseInt(arrayOfString1[1]);
+		final String[] enchantParts = Phanton.getProperty("FakeEnchant", "0,0").split(",");
+		PHANTOM_PLAYERS_ENCHANT_MIN = enchantParts.length >= 1 ? parseIntSafe(enchantParts[0], 0) : 0;
+		PHANTOM_PLAYERS_ENCHANT_MAX = enchantParts.length >= 2 ? Math.max(PHANTOM_PLAYERS_ENCHANT_MIN, parseIntSafe(enchantParts[1], PHANTOM_PLAYERS_ENCHANT_MIN)) : PHANTOM_PLAYERS_ENCHANT_MIN;
 		
-		NAME_COLOR = Phanton.getProperty("NameColor", "FFFFFF");
-		TITLE_COLOR = Phanton.getProperty("TitleColor", "FFFFFF");
+		NAME_COLOR = Phanton.getProperty("NameColor", "FFFFFF").trim();
+		TITLE_COLOR = Phanton.getProperty("TitleColor", "FFFFFF").trim();
 		
-		PHANTOM_NAME_CLOLORS = Phanton.getProperty("FakeNameColors", "FFFFFF");
-		PHANTOM_PLAYERS_NAME_CLOLORS = new ArrayList<>();
-		for (String type : PHANTOM_NAME_CLOLORS.split(","))
-		{
-			PHANTOM_PLAYERS_NAME_CLOLORS.add(type);
-		}
-		PHANTOM_NAME_CLOLORS = null;
+		PHANTOM_PLAYERS_NAME_CLOLORS = parseStringListSafe(Phanton.getProperty("FakeNameColors", "FFFFFF"), "FFFFFF");
+		PHANTOM_PLAYERS_TITLE_CLOLORS = parseStringListSafe(Phanton.getProperty("FakeTitleColors", "FFFFFF"), "FFFFFF");
 		
-		PHANTOM_TITLE_CLOLORS = Phanton.getProperty("FakeTitleColors", "FFFFFF");
-		PHANTOM_PLAYERS_TITLE_CLOLORS = new ArrayList<>();
-		for (String type : PHANTOM_TITLE_CLOLORS.split(","))
-		{
-			PHANTOM_PLAYERS_TITLE_CLOLORS.add(type);
-		}
-		PHANTOM_TITLE_CLOLORS = null;
+		PHANTOM_TITLE_PHANTOM = Boolean.parseBoolean(Phanton.getProperty("Town_title", "false").trim());
+		PHANTOM_TITLE_PHANTOM_ATK = Boolean.parseBoolean(Phanton.getProperty("PvP_title", "false").trim());
+		PHANTOM_TITLE_CONFIG = Boolean.parseBoolean(Phanton.getProperty("FakeTitleFixo", "false").trim());
 		
-		PHANTOM_TITLE_PHANTOM = Boolean.parseBoolean(Phanton.getProperty("Town_title", "false"));
+		PHANTOM_TITLE = parseStringListSafe(Phanton.getProperty("FakeTitle", "Lineage 2"), "Lineage 2");
 		
-		PHANTOM_TITLE_PHANTOM_ATK = Boolean.parseBoolean(Phanton.getProperty("PvP_title", "false"));
+		ALLOW_PHANTOM_FACE = Boolean.parseBoolean(Phanton.getProperty("PhantomFace", "False").trim());
+		LIST_PHANTOM_FACE = parseIntListSafe(Phanton.getProperty("PhantomFaceList", "0"), 0);
 		
-		PHANTOM_TITLE_CONFIG = Boolean.parseBoolean(Phanton.getProperty("FakeTitleFixo", "false"));
+		ALLOW_PHANTOM_HAIR = Boolean.parseBoolean(Phanton.getProperty("PhantomHair", "False").trim());
+		LIST_PHANTOM_HAIR = parseIntListSafe(Phanton.getProperty("PhantomHairList", "0"), 0);
 		
-		PHANTOM_TITLE_MSG = Phanton.getProperty("FakeTitle", "Lineage 2");
-		PHANTOM_TITLE = new ArrayList<>();
-		for (String type : PHANTOM_TITLE_MSG.split(","))
-		{
-			PHANTOM_TITLE.add(type);
-		}
-		PHANTOM_TITLE_MSG = null;
+		ALLOW_PHANTOM_CREST = Boolean.parseBoolean(Phanton.getProperty("Town_Crests", "false").trim());
+		PHANTOM_PLAYERS_CREST = parseIntSafe(Phanton.getProperty("Town_Crests_Chance", "0"), 0);
 		
-		ALLOW_PHANTOM_FACE = Boolean.parseBoolean(Phanton.getProperty("PhantomFace", "True"));
+		ALLOW_PHANTOM_CREST_ATK = Boolean.parseBoolean(Phanton.getProperty("PvP_Crests", "false").trim());
+		PHANTOM_PLAYERS_CREST_ATK = parseIntSafe(Phanton.getProperty("PvP_Crests_Chance", "0"), 0);
 		
-		PHANTOM_FACE = Phanton.getProperty("PhantomFaceList", "");
-		LIST_PHANTOM_FACE = new ArrayList<>();
-		for (String itemId : PHANTOM_FACE.split(","))
-		{
-			LIST_PHANTOM_FACE.add(Integer.parseInt(itemId));
-		}
-		ALLOW_PHANTOM_HAIR = Boolean.parseBoolean(Phanton.getProperty("PhantomHair", "True"));
+		LIST_CLAN_ID = parseIntListSafe(Phanton.getProperty("ClanIDList", ""), -1);
 		
-		PHANTOM_HAIR = Phanton.getProperty("PhantomHairList", "0");
-		LIST_PHANTOM_HAIR = new ArrayList<>();
-		for (String itemId : PHANTOM_HAIR.split(","))
-		{
-			LIST_PHANTOM_HAIR.add(Integer.parseInt(itemId));
-		}
+		PHANTOM_RANDOM_WALK = parseIntSafe(Phanton.getProperty("town_Walk", "50"), 50);
+		PHANTOM_MAGE_RANDOM_WALK = parseIntSafe(Phanton.getProperty("MageRandon_Walk", "10"), 10);
 		
-		ALLOW_PHANTOM_CREST = Boolean.parseBoolean(Phanton.getProperty("Town_Crests", "true"));
-		PHANTOM_PLAYERS_CREST = Phanton.getProperty("Town_Crests_Chance", 50);
+		PHANTOM_MAGE_RANGE = parseIntSafe(Phanton.getProperty("MageRange", "900"), 900);
 		
-		ALLOW_PHANTOM_CREST_ATK = Boolean.parseBoolean(Phanton.getProperty("PvP_Crests", "true"));
-		PHANTOM_PLAYERS_CREST_ATK = Phanton.getProperty("PvP_Crests_Chance", 50);
+		POWER_PHANTOM = parseIntSafe(Phanton.getProperty("PowerSkill_Phantom", "555"), 555);
+		POWER_PHANTOM_ARCHER = parseFloatSafe(Phanton.getProperty("Power_Archer", "10.0"), 10.0f);
+		PHANTOM_ARCHER_CRITICO_CHANCE = parseIntSafe(Phanton.getProperty("Archer_Crit", "50"), 50);
+		CHANCE_MOVE_ARCHER = parseIntSafe(Phanton.getProperty("Move_Archer", "70"), 70);
 		
-		CLAN_ID = Phanton.getProperty("ClanIDList", "");
-		LIST_CLAN_ID = new ArrayList<>();
-		for (String itemId : CLAN_ID.split(","))
-		{
-			LIST_CLAN_ID.add(Integer.parseInt(itemId));
-		}
+		PHANTOM_ARCHMAGE_PERCENTAGE = parseIntSafe(Phanton.getProperty("ArchMage_Crit", "50"), 50);
+		PHANTOM_ARCHMAGE_DANO_INTERVAL = parseIntSafe(Phanton.getProperty("ArchMage_Interval_Dano", "580"), 580);
+		PHANTOM_ARCHMAGE_EFFECT = parseIntSafe(Phanton.getProperty("ArchMage_Effect_Interval", "538"), 538);
 		
-		PHANTOM_RANDOM_WALK = Phanton.getProperty("town_Walk", 50);
-		PHANTOM_MAGE_RANDOM_WALK = Phanton.getProperty("MageRandon_Walk", 50);
+		PHANTOM_SPELLSINGER_PERCENTAGE = parseIntSafe(Phanton.getProperty("MysticMuse_Crit", "50"), 50);
+		PHANTOM_SPELLSINGER_DANO_INTERVAL = parseIntSafe(Phanton.getProperty("MysticMuse_Interval_Dano", "580"), 580);
+		PHANTOM_SPELLSINGER_EFFECT = parseIntSafe(Phanton.getProperty("MysticMuse_Effect_Interval", "538"), 538);
 		
-		PHANTOM_MAGE_RANGE = Phanton.getProperty("MageRange", 50);
+		PHANTOM_SPELLHOLLER_PERCENTAGE = parseIntSafe(Phanton.getProperty("StormScream_Crit", "50"), 50);
+		PHANTOM_SPELLHOLLER_DANO_INTERVAL = parseIntSafe(Phanton.getProperty("StormScream_Interval_Dano", "580"), 580);
+		PHANTOM_SPELLHOLLER_EFFECT = parseIntSafe(Phanton.getProperty("StormScream_Effect_Interval", "538"), 538);
 		
-		POWER_PHANTOM = Phanton.getProperty("PowerSkill_Phantom", 555);
-		POWER_PHANTOM_ARCHER = Float.parseFloat(Phanton.getProperty("Power_Archer", "10.0"));
-		PHANTOM_ARCHER_CRITICO_CHANCE = Phanton.getProperty("Archer_Crit", 50);
-		CHANCE_MOVE_ARCHER = Phanton.getProperty("Move_Archer", 70);
-		
-		PHANTOM_ARCHMAGE_PERCENTAGE = Phanton.getProperty("ArchMage_Crit", 50);
-		PHANTOM_ARCHMAGE_DANO_INTERVAL = Phanton.getProperty("ArchMage_Interval_Dano", 50);
-		PHANTOM_ARCHMAGE_EFFECT = Phanton.getProperty("ArchMage_Effect_Interval", 50);
-		
-		PHANTOM_SPELLSINGER_PERCENTAGE = Phanton.getProperty("MysticMuse_Crit", 50);
-		PHANTOM_SPELLSINGER_DANO_INTERVAL = Phanton.getProperty("MysticMuse_Interval_Dano", 50);
-		PHANTOM_SPELLSINGER_EFFECT = Phanton.getProperty("MysticMuse_Effect_Interval", 50);
-		
-		PHANTOM_SPELLHOLLER_PERCENTAGE = Phanton.getProperty("StormScream_Crit", 50);
-		PHANTOM_SPELLHOLLER_DANO_INTERVAL = Phanton.getProperty("StormScream_Interval_Dano", 50);
-		PHANTOM_SPELLHOLLER_EFFECT = Phanton.getProperty("StormScream_Effect_Interval", 50);
-		
-		PHANTOM_CHANCE_MALARIA = Phanton.getProperty("Phantom_Chance_MalariaEffect", 60);
-		PHANTOM_CHANCE_TITLE = Phanton.getProperty("Phantom_Chance_Title", 60);
+		PHANTOM_CHANCE_MALARIA = parseIntSafe(Phanton.getProperty("Phantom_Chance_MalariaEffect", "0"), 0);
+		PHANTOM_CHANCE_TITLE = parseIntSafe(Phanton.getProperty("Phantom_Chance_Title", "80"), 80);
 		
 		// Unified bot counts (with fallback to legacy keys if present)
 		COUNT_TOWN = Phanton.getProperty("TownBotCount", Phanton.getProperty("town_count", 10));
@@ -5786,7 +5826,9 @@ public final class Config
 		PHANTOM_MAX_ATTACKERS_PER_TARGET = Math.max(1, Phanton.getProperty("PhantomMaxAttackersPerTarget", 3));
 		PHANTOM_TARGET_SWITCH_CHANCE = Math.max(0, Math.min(100, Phanton.getProperty("PhantomTargetSwitchChance", 18)));
 		PHANTOM_MAGE_DC_CHANCE = Math.max(0, Math.min(100, Phanton.getProperty("PhantomMageDarkCrystalChance", 50)));
-		PHANTOM_KITING_ENABLED = Boolean.parseBoolean(Phanton.getProperty("PhantomKitingEnabled", "True"));
+		PHANTOM_KITING_ENABLED = Boolean.parseBoolean(Phanton.getProperty("PhantomKitingEnabled", "True").trim());
+		PHANTOM_CONSOLE_LOGS = Boolean.parseBoolean(Phanton.getProperty("PhantomConsoleLogs", "True").trim());
+		PHANTOM_DEBUG_LOGS = Boolean.parseBoolean(Phanton.getProperty("PhantomDebugLogs", "False").trim());
 		
 		// Phantom Ecosystem (Clans, Ally, Party, RaidBoss, Events, Siege)
 		ENABLE_PHANTOM_CLANS = Boolean.parseBoolean(Phanton.getProperty("EnablePhantomClans", "False"));

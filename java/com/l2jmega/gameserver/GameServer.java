@@ -473,6 +473,24 @@ public class GameServer
 		phantom.PhantomGrandBossManager.getInstance().init();
 		phantom.PhantomSiegeManager.getInstance().init();
 		phantom.PhantomEventBridge.getInstance().init();
+		if (Config.PHANTOM_CONSOLE_LOGS)
+		{
+			LOGGER.info("[Phantom] Status: Town={} | Farm={} | PvP={} | TvT={} | Clans={} | Party={} | RaidBoss={} | GrandBoss={} | Oly={} | CTF={} | Tour={} | PvPEvent={} | BossEvent={} | Siege={}",
+				Config.ALLOW_PHANTOM_PLAYERS ? "ON" : "OFF",
+				Config.ALLOW_PHANTOM_PLAYERS_FARM ? "ON" : "OFF",
+				Config.ALLOW_PHANTOM_PLAYERS_MASS_PVP ? "ON" : "OFF",
+				Config.ALLOW_PHANTOM_PLAYERS_TVT ? "ON" : "OFF",
+				Config.ENABLE_PHANTOM_CLANS ? "ON" : "OFF",
+				Config.ENABLE_PHANTOM_PARTY ? "ON" : "OFF",
+				Config.ENABLE_PHANTOM_RAIDBOSS ? "ON" : "OFF",
+				Config.ENABLE_PHANTOM_GRANDBOSS ? "ON" : "OFF",
+				Config.ENABLE_PHANTOM_OLYMPIAD ? "ON" : "OFF",
+				Config.ENABLE_PHANTOM_CTF ? "ON" : "OFF",
+				Config.ENABLE_PHANTOM_TOURNAMENT ? "ON" : "OFF",
+				Config.ENABLE_PHANTOM_PVPEVENT ? "ON" : "OFF",
+				Config.ENABLE_PHANTOM_BOSSEVENT ? "ON" : "OFF",
+				Config.ENABLE_PHANTOM_SIEGE ? "ON" : "OFF");
+		}
 	    
 	    if (Config.ALLOW_PHANTOM_PLAYERS) {
 	        Phantom_Town.init();

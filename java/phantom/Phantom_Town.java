@@ -520,6 +520,8 @@ public class Phantom_Town
 	
 	public static int getRandomClan()
 	{
+		if (Config.LIST_CLAN_ID == null || Config.LIST_CLAN_ID.isEmpty())
+			return 0;
 		return Config.LIST_CLAN_ID.get(Rnd.get(Config.LIST_CLAN_ID.size()));
 	}
 	

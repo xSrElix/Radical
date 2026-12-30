@@ -53,7 +53,8 @@ public final class PhantomEventBridge
 		
 		final long intervalMs = Math.max(15000L, Config.PHANTOM_OLYMPIAD_REGISTER_INTERVAL * 1000L);
 		_bridgeTask = ThreadPool.scheduleAtFixedRate(this::bridgeTick, 20000L, intervalMs);
-		_log.info("PhantomEventBridge: started.");
+		if (Config.PHANTOM_CONSOLE_LOGS)
+			_log.info("[Phantom][Event] Ponte de eventos iniciada.");
 	}
 	
 	public void onPhantomDespawn(PhantomOld phantom)

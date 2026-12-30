@@ -47,7 +47,8 @@ public final class PhantomGrandBossManager
 		
 		final long intervalMs = Config.PHANTOM_GRANDBOSS_CHECK_INTERVAL * 1000L;
 		_checkTask = ThreadPool.scheduleAtFixedRate(this::grandBossTick, intervalMs, intervalMs);
-		_log.info("PhantomGrandBossManager: started with interval=" + Config.PHANTOM_GRANDBOSS_CHECK_INTERVAL + "s.");
+		if (Config.PHANTOM_CONSOLE_LOGS)
+			_log.info("[Phantom][GrandBoss] Iniciado (intervalo=" + Config.PHANTOM_GRANDBOSS_CHECK_INTERVAL + "s).");
 	}
 	
 	/**
@@ -127,6 +128,7 @@ public final class PhantomGrandBossManager
 			PhantomClassProfile.executeCombatTick(phantom, chosen);
 		}
 		
-		_log.info("PhantomGrandBossManager: dispatched " + groupSize + " phantoms to GrandBoss " + chosen.getName() + " (" + _activeBossId + ").");
+		if (Config.PHANTOM_CONSOLE_LOGS)
+			_log.info("[Phantom][GrandBoss] " + groupSize + " bots autorizados na L2BossZone para " + chosen.getName() + " (" + _activeBossId + ").");
 	}
 }

@@ -43,7 +43,8 @@ public final class PhantomRaidBossManager
 		
 		final long intervalMs = Config.PHANTOM_RAIDBOSS_CHECK_INTERVAL * 1000L;
 		_checkTask = ThreadPool.scheduleAtFixedRate(this::raidCheckTick, intervalMs, intervalMs);
-		_log.info("PhantomRaidBossManager: started with interval=" + Config.PHANTOM_RAIDBOSS_CHECK_INTERVAL + "s, minMembers=" + Config.PHANTOM_RAIDBOSS_MIN_MEMBERS);
+		if (Config.PHANTOM_CONSOLE_LOGS)
+			_log.info("[Phantom][RaidBoss] Iniciado (intervalo=" + Config.PHANTOM_RAIDBOSS_CHECK_INTERVAL + "s, minMembros=" + Config.PHANTOM_RAIDBOSS_MIN_MEMBERS + ").");
 	}
 	
 	private void raidCheckTick()
@@ -106,6 +107,7 @@ public final class PhantomRaidBossManager
 			PhantomClassProfile.executeCombatTick(phantom, chosen);
 		}
 		
-		_log.info("PhantomRaidBossManager: dispatched " + groupSize + " phantoms to RaidBoss " + chosen.getName() + " (" + _activeBossId + ").");
+		if (Config.PHANTOM_CONSOLE_LOGS)
+			_log.info("[Phantom][RaidBoss] " + groupSize + " bots enviados para " + chosen.getName() + " (" + _activeBossId + ").");
 	}
 }
